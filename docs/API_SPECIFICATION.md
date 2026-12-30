@@ -1,6 +1,6 @@
 # API Specification — BusinessOS v1
 
-**Status:** proposed contract, not a generated OpenAPI document or running API. **Trace:** E03-10, E03, E05–E19, E22. Align actual DRF serializers, routes and generated OpenAPI with this document in implementation. Resource IDs are UUIDs unless noted; `{id}` placeholders denote path parameters.
+**Status:** proposed full v1 contract. Implemented routes currently generate `contracts/openapi.v1.json` for `/api/v1/health` and `/api/v1/ready` only. **Trace:** E03-10, E03, E04-11, E05–E19, E22. Align actual DRF serializers, routes and generated OpenAPI with this document in implementation. Resource IDs are UUIDs unless noted; `{id}` placeholders denote path parameters.
 
 ## 1. Transport and shared conventions
 
@@ -207,7 +207,7 @@ File upload allocates private random object key with tenant binding and limits. 
 
 ## 7. Contract test checklist
 
-- [ ] Generate OpenAPI from actual serializers/routes and validate examples against schema.
+- [x] Generate OpenAPI from actual serializers/routes and validate examples against schema. Evidence: `contracts/openapi.v1.json`, `GET /api/v1/schema`, Pytest schema checks and `infrastructure/scripts/check-openapi.sh`. Remaining endpoint families are still unimplemented.
 - [ ] Test auth/CSRF, tenant selector mismatch, foreign resource 404, field masks and revocation on every endpoint family.
 - [ ] Test invalid input, unknown keys, decimal/date precision, stale revisions, key replay/different body.
 - [ ] Test cursor misuse, bounded queries, data migration/version conflicts and export masking.

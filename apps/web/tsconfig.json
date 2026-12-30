@@ -19,8 +19,7 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"],
-      "@businessos/formix-ui": ["../../packages/formix-ui/src/index.ts"]
+      "@/*": ["./src/*"]
     }
   },
   "include": [
@@ -29,9 +28,7 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "**/*.mts",
-    "../../packages/formix-ui/src/**/*.ts",
-    "../../packages/formix-ui/src/**/*.tsx"
+    "**/*.mts"
   ],
   "exclude": ["node_modules"]
 }

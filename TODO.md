@@ -401,8 +401,8 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
     - [ ] **E04-01** — Initialize private repository or authorized repository with license, README, contribution rules and branch protection. Evidence: proprietary [LICENSE](LICENSE), [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md), remote `git@github.com:adarshatl03/business-os.git` with `develop` pushed at `db6b4e8`. Branch protection remains open: GitHub CLI is unavailable and the unauthenticated API cannot set protection rules.
     - [x] **E04-02** — Create apps/web, apps/api, packages, templates, infrastructure, docs and tests/e2e directories as needed. Evidence: directories exist, including `.github/workflows`.
-    - [x] **E04-03** — Initialize Next.js/TypeScript and Django/DRF projects; choose mutually compatible supported versions and commit lockfiles. Evidence: `apps/web/package-lock.json`, `packages/formix-ui/package-lock.json`, `apps/api/requirements.txt`, [ADR-009](docs/adr/0009-pinned-runtimes-and-packages.md). Verified: `manage.py check`, `manage.py test health bootstrap`, `npm run lint`, `npm run typecheck`, `npm run build`.
-    - [x] **E04-04** — Configure Tailwind and FormixUI adapter, React Hook Form/Zod, TanStack Query/Table and Zustand only where required. Evidence: Tailwind in `apps/web`, internal adapter `packages/formix-ui`, [FORMIXUI_AUDIT.md](docs/FORMIXUI_AUDIT.md). Public FormixUI 0.0.8 is not vendored. Zustand omitted because designer state is not required. Browser: adapter preview validation, valid submit, and synthetic table on `http://localhost:3001/`.
+    - [x] **E04-03** — Initialize Next.js/TypeScript and Django/DRF projects; choose mutually compatible supported versions and commit lockfiles. Evidence: `apps/web/package-lock.json`, `apps/api/requirements.txt`, [ADR-009](docs/adr/0009-pinned-runtimes-and-packages.md). Verified: `manage.py check`, `manage.py test health bootstrap`, `npm run lint`, `npm run typecheck`, `npm run build`.
+    - [x] **E04-04** — Configure Tailwind and FormixUI adapter, React Hook Form/Zod, TanStack Query/Table and Zustand only where required. Evidence: Tailwind in `apps/web`, vendored FormixUI native-control source in `apps/web/src/vendor/formix-ui`, [FORMIXUI_AUDIT.md](docs/FORMIXUI_AUDIT.md). No `formix-ui` package dependency. Zustand omitted because designer state is not required. Verified: web lint/format/typecheck/Vitest, `infrastructure/scripts/check.sh`, `infrastructure/scripts/e2e.sh`, and browser preview of native input/select/checkbox validation and submit on `http://localhost:3001/`.
 
 - [x] **US-04-02 — Run reproducible local environments**
 
@@ -434,9 +434,9 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
     **Implementation tasks:**
 
-    - [ ] **E04-08** — Configure lint, formatting, type checks, frontend tests and Pytest; include PostgreSQL integration tests rather than SQLite-only tests.
-    - [ ] **E04-09** — Set up Playwright harness with test fixtures and isolated test database/tenants.
-    - [ ] **E04-10** — Configure CI to run checks, build packages and scan dependencies/secrets; pin CI permissions and protect release credentials.
+    - [x] **E04-08** — Configure lint, formatting, type checks, frontend tests and Pytest; include PostgreSQL integration tests rather than SQLite-only tests. Evidence: `infrastructure/scripts/check.sh` exit 0. Ruff, Prettier, `tsc`, Vitest (3 tests), Pytest 4 passed on PostgreSQL. `config.settings_test` raises `ImproperlyConfigured` without `DATABASE_URL`.
+    - [x] **E04-09** — Set up Playwright harness with test fixtures and isolated test database/tenants. Evidence: `infrastructure/scripts/e2e.sh` exit 0; 2 Chromium tests passed against isolated `businessos_e2e`. Tenant A/B fixtures remain reserved for E06; see `tests/e2e/fixtures/README.md`.
+    - [ ] **E04-10** — Configure CI to run checks, build packages and scan dependencies/secrets; pin CI permissions and protect release credentials. Workflow: `.github/workflows/ci.yml` with `contents: read`, pinned action SHAs, gitleaks, npm audit, `check.sh`, web build and Playwright. Local equivalents passed (`scan.sh`, `check.sh`, `e2e.sh`). GitHub Actions has not run because this tree is uncommitted/unpushed.
 
 - [ ] **US-04-04 — Publish development contracts and runbook**
 
@@ -451,9 +451,9 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
     **Implementation tasks:**
 
-    - [ ] **E04-11** — Generate typed API client or shared OpenAPI contract; add schema change checks.
-    - [ ] **E04-12** — Add structured logs with request IDs, safe error handling and minimal health/readiness endpoints.
-    - [ ] **E04-13** — Document local setup, test commands, migration procedure and troubleshooting; verify with fresh checkout.
+    - [x] **E04-11** — Generate typed API client or shared OpenAPI contract; add schema change checks. Evidence: `manage.py export_openapi` wrote `contracts/openapi.v1.json` from implemented `/api/v1/health` and `/api/v1/ready` serializers. `infrastructure/scripts/check-openapi.sh` exit 0. Pytest 6 passed including schema/live-response checks. Vitest typed client tests passed. `drf-spectacular==0.30.0` generates schema on Django 6.1.4 / DRF 3.18.3 even though its published classifiers stop at Django 6.0 / DRF 3.17.
+    - [x] **E04-12** — Add structured logs with request IDs, safe error handling and minimal health/readiness endpoints. Evidence: `RequestIdMiddleware` accepts `X-Request-Id` matching `^[A-Za-z0-9._-]{8,128}$` or generates one; every response returns the header. JSON logs include request ID and omit Authorization. DRF errors use `{error:{code,message,requestId}}`. Pytest 9 passed. `/api/v1/health` and `/api/v1/ready` remain the minimal probes.
+    - [x] **E04-13** — Document local setup, test commands, migration procedure and troubleshooting; verify with fresh checkout. Evidence: `docs/LOCAL_SETUP.md`. Isolated copy at `/tmp/businessos-e04-13-git` with no preinstalled `.venv`, `node_modules` or `.next` followed the documented install, migrate, seed, `check.sh`, `scan.sh` and `e2e.sh` commands successfully. This was a working-tree copy, not a `git clone` of `origin/develop`, because the E04 changes are uncommitted. Web typecheck now runs `next typegen` first so a clean tree does not depend on generated `.next` types.
 
 ## E05 — Identity, session and account lifecycle
 
@@ -474,7 +474,7 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
     **Implementation tasks:**
 
-    - [ ] **E05-01** — Define custom user model before initial migration; decide normalized email identity, verification and account states.
+    - [x] **E05-01** — Define custom user model before initial migration; decide normalized email identity, verification and account states. Evidence: `identity.User` with UUID PK, `AUTH_USER_MODEL`, trim+casefold unique email, states `pending_verification`/`active`/`deactivated`, [ADR-010](docs/adr/0010-global-email-identity.md) proposed. Verified: `manage.py check`, Pytest 19 passed including unique/concurrent email and DB constraints. Existing local DB with default `auth_user` cannot migrate in place (`InconsistentMigrationHistory`). Isolated e2e DB was recreated and migrated.
     - [ ] **E05-02** — Implement signup, verification token expiry/single use, resend throttling and email enumeration-safe responses.
 
 - [ ] **US-05-02 — Sign in, sign out and recover access**

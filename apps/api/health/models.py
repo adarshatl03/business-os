@@ -1,3 +1,1 @@
-from django.db import models
-
-# Create your models here.
+# Health endpoints have no persisted models.

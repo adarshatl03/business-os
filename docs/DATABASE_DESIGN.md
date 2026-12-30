@@ -1,6 +1,6 @@
 # Database Design — BusinessOS
 
-**Version:** 0.2 • **Status:** proposed logical design; no migrations executed • **Trace:** E03, E06–E12, E16–E19, E22–E24. See [system design](SYSTEM_DESIGN.md) and [ADR-002](adr/0002-tenancy.md), [ADR-003](adr/0003-dynamic-data.md). US-03-02 evidence for persistence, uniqueness, indexes, transactions and migrations is in sections 4–8. This is not a runnable schema.
+**Version:** 0.2 • **Status:** proposed logical design; bootstrap and identity user migrations exist, remaining tables are unimplemented • **Trace:** E03, E05, E06–E12, E16–E19, E22–E24. See [system design](SYSTEM_DESIGN.md) and [ADR-002](adr/0002-tenancy.md), [ADR-003](adr/0003-dynamic-data.md), [ADR-010](adr/0010-global-email-identity.md). US-03-02 evidence for persistence, uniqueness, indexes, transactions and migrations is in sections 4–8. This is not a complete runnable schema.
 
 ## 1. Storage strategy and conventions
 
@@ -45,7 +45,7 @@ Diagram is simplified; all tenant-owned edges include tenant constraints. A work
 
 | Table/group | Essential columns beyond PK and tenant where applicable | Invariant |
 |---|---|---|
-| users, sessions | normalized email, password hash, state; session digest/expiry/revocation | Global identity; no plaintext secrets |
+| users, sessions | UUID user; stored email is trim+casefold; password hash; state `pending_verification` / `active` / `deactivated`; `email_verified_at`; session digest/expiry/revocation | Global identity; unique normalized email; active requires verified email; no plaintext secrets. User table implemented in E05-01. Sessions remain later. |
 | organizations | slug, name, timezone, status, policy revision | Unique slug; last owner protected via transaction |
 | memberships, invitations | user, role grants, active state; invitation digest, expiry, use state | Unique active membership; consume invite once |
 | workspaces | organization, name, default flag | One default per organization initially |

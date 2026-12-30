@@ -1,0 +1,129 @@
+{
+  "components": {
+    "schemas": {
+      "DatabaseEnum": {
+        "description": "* `ok` - ok\n* `unavailable` - unavailable",
+        "enum": [
+          "ok",
+          "unavailable"
+        ],
+        "type": "string"
+      },
+      "Health": {
+        "properties": {
+          "requestId": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/HealthStatusEnum"
+          }
+        },
+        "required": [
+          "requestId",
+          "service",
+          "status"
+        ],
+        "type": "object"
+      },
+      "HealthStatusEnum": {
+        "description": "* `ok` - ok",
+        "enum": [
+          "ok"
+        ],
+        "type": "string"
+      },
+      "Ready": {
+        "properties": {
+          "database": {
+            "$ref": "#/components/schemas/DatabaseEnum"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReadyStatusEnum"
+          }
+        },
+        "required": [
+          "database",
+          "requestId",
+          "service",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ReadyStatusEnum": {
+        "description": "* `ready` - ready\n* `unavailable` - unavailable",
+        "enum": [
+          "ready",
+          "unavailable"
+        ],
+        "type": "string"
+      }
+    }
+  },
+  "info": {
+    "description": "Generated from implemented Django REST routes. Unimplemented contract paths are omitted.",
+    "title": "BusinessOS API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "health_retrieve",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/ready": {
+      "get": {
+        "operationId": "ready_retrieve",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ready"
+                }
+              }
+            },
+            "description": ""
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ready"
+                }
+              }
+            },
+            "description": "Database unavailable"
+          }
+        },
+        "tags": [
+          "ready"
+        ]
+      }
+    }
+  }
+}

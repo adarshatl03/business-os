@@ -1,3 +1,1 @@
-from django.contrib import admin
-
-# Register your models here.
+# Health endpoints have no admin models.

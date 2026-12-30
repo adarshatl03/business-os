@@ -512,7 +512,7 @@ These remain open. Implementation must not treat them as accepted.
 | Permitted file types and scanner | Optional attachments; scanner chosen in E17 | X16 with synthetic fixtures |
 | Email/provider and worker host | Outbox first; Redis optional | T17/T18 with fake provider |
 | Supported browsers and deploy target | Proposed lists in TEST_PLAN/DEPLOYMENT | E04/E25 pin actual versions |
-| FormixUI reuse | Internal rewrite; public 0.0.8 not vendored | [FORMIXUI_AUDIT.md](FORMIXUI_AUDIT.md) |
+| FormixUI reuse | Copied native-control source; package not used | [FORMIXUI_AUDIT.md](FORMIXUI_AUDIT.md) |
 | Retention periods and legal terms | Not hardcoded | Qualified privacy review before real data |
 | Team/department record scope | Not a pilot default | Explicit later design if enabled |
 | Automated billing | Disabled; manual entitlements | Gateway routes absent or T29 if enabled |

@@ -16,7 +16,8 @@ E04 requires mutually compatible supported versions. The local environment curre
 - Node 24 with Next.js 16.5.3, React 19.3.1, TypeScript strict, Tailwind CSS 4.3.3
 - React Hook Form 7.94.0, Zod 4.6.7, TanStack Query 5.109.0, TanStack Table 8.21.3
 - npm lockfile for the web app; pip pins for the API
-- Internal `@businessos/formix-ui` adapter rewritten for React Hook Form; public FormixUI `0.0.8` is not vendored
+- OpenAPI generation via `drf-spectacular` 0.30.0, with committed `contracts/openapi.v1.json`
+- FormixUI controls are copied as source into `apps/web/src/vendor/formix-ui`; neither `formix-ui` nor an internal FormixUI package is a dependency
 - Zustand omitted until designer state requires it
 - Redis/Celery remain deferred per ADR-007
 
@@ -24,7 +25,7 @@ E04 requires mutually compatible supported versions. The local environment curre
 
 - Django 5.2 LTS: compatible with older Python, but this machine is on Python 3.14 and Django 6.1 officially supports 3.14
 - pnpm/yarn: available on the Windows side, but the Linux environment used npm successfully
-- Vendor public FormixUI `0.0.8`: MIT and founder-owned, but Vite/Formik/Yup and 66 open issues make it incompatible with the pinned Next.js / React Hook Form / Zod 4 stack
+- Depend on published FormixUI `0.0.8` or an internal FormixUI package: MIT and founder-owned, but a package update could change the UI. The founder directed copying the needed native-control source instead
 
 ## Consequences and risks
 

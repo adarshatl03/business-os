@@ -47,7 +47,7 @@ PY
 
 if [[ ! -x apps/api/.venv/bin/python ]]; then
   python3 -m venv apps/api/.venv
-  apps/api/.venv/bin/pip install -r apps/api/requirements.txt
+  apps/api/.venv/bin/pip install -r apps/api/requirements-dev.txt
 fi
 
 export DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-config.settings_local}"

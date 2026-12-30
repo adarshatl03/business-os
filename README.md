@@ -21,7 +21,8 @@ A metadata-driven, multi-tenant platform that lets businesses configure applicat
 | [Test plan](docs/TEST_PLAN.md) | Fixtures, all 55 baseline verification scenarios and release evidence |
 | [Deployment](docs/DEPLOYMENT.md) | Environments, CI/CD, backup/restore, monitoring and operations |
 | [ADR index](docs/adr/README.md) | Accepted architecture decisions and alternatives |
-| [FormixUI audit](docs/FORMIXUI_AUDIT.md) | License/compatibility record and internal adapter decision |
+| [FormixUI audit](docs/FORMIXUI_AUDIT.md) | License/compatibility record and vendored source decision |
+| [Local setup](docs/LOCAL_SETUP.md) | Setup, migrations, tests and troubleshooting |
 
 ## Current repository layout
 
@@ -34,16 +35,17 @@ business-os/
 ├── LICENSE
 ├── .env.example
 ├── docs/
+├── contracts/         # Generated OpenAPI for implemented routes
 ├── apps/web/          # Next.js + TypeScript + Tailwind
 ├── apps/api/          # Django + DRF
-├── packages/formix-ui # Internal FormixUI-compatible controls
+├── packages/
 ├── templates/
 ├── infrastructure/    # Compose and local start/reset scripts
 ├── tests/e2e/
 └── .github/workflows/
 ```
 
-This is not a working purchase workflow. Identity, tenancy, metadata runtime and approvals are not implemented yet. ADR-001 through ADR-009 are accepted. The public FormixUI `0.0.8` package is not vendored; the web app uses an internal rewrite documented in [docs/FORMIXUI_AUDIT.md](docs/FORMIXUI_AUDIT.md). The private remote is `git@github.com:adarshatl03/business-os.git`. Branch protection is not configured yet.
+This is not a working purchase workflow. A custom email user model exists; signup, sessions, tenancy, metadata runtime and approvals are not implemented yet. ADR-001 through ADR-009 are accepted. ADR-010 records the proposed identity model. Form controls use copied FormixUI source under `apps/web/src/vendor/formix-ui`. The published `formix-ui` package is not a dependency. See [docs/FORMIXUI_AUDIT.md](docs/FORMIXUI_AUDIT.md). The private remote is `git@github.com:adarshatl03/business-os.git`. Branch protection is not configured yet.
 
 ## Verified local commands
 
@@ -63,14 +65,16 @@ API:
 
 ```bash
 python3 -m venv apps/api/.venv
-apps/api/.venv/bin/pip install -r apps/api/requirements.txt
+apps/api/.venv/bin/pip install -r apps/api/requirements-dev.txt
 export DJANGO_SECRET_KEY='replace-with-a-long-local-only-secret'
 export DJANGO_DEBUG=true
 export DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
 export DATABASE_URL='postgres://businessos:businessos@127.0.0.1:54329/businessos'
 export DJANGO_SETTINGS_MODULE=config.settings_local
 apps/api/.venv/bin/python apps/api/manage.py check
-apps/api/.venv/bin/python apps/api/manage.py test health bootstrap
+apps/api/.venv/bin/ruff check apps/api
+apps/api/.venv/bin/ruff format --check apps/api
+cd apps/api && DJANGO_SETTINGS_MODULE=config.settings_test .venv/bin/pytest
 ```
 
 Web:
@@ -79,10 +83,40 @@ Web:
 cd apps/web
 npm ci
 npm run lint
+npm run format:check
 npm run typecheck
+npm run test
 npm run build
 npm run dev
 ```
+
+Full local quality gate:
+
+```bash
+infrastructure/scripts/check.sh
+```
+
+`check.sh` also regenerates OpenAPI and fails if `contracts/openapi.v1.json` drifted. Refresh the committed contract with:
+
+```bash
+cd apps/api && .venv/bin/python manage.py export_openapi
+```
+
+Dependency and secret scan:
+
+```bash
+infrastructure/scripts/scan.sh
+```
+
+Playwright:
+
+```bash
+infrastructure/scripts/e2e.sh
+```
+
+`e2e.sh` creates the isolated `businessos_e2e` database from `DATABASE_URL`, builds the web app, starts the API on port 8010 and the web app on port 3010, then runs Chromium tests. Tenant fixtures wait for E06.
+
+GitHub Actions workflow `.github/workflows/ci.yml` runs the same checks on `develop`, `main` and pull requests with `contents: read` permissions. It uses ephemeral PostgreSQL, CI-only placeholder credentials and no deploy secrets. `config.settings_test` refuses SQLite. Automated API tests require PostgreSQL.
 
 Destructive local reset:
 
@@ -92,7 +126,7 @@ RESET_CONFIRM=yes infrastructure/scripts/reset-local.sh
 
 That command deletes the local `businessos_postgres_data` volume. It does not touch remote databases.
 
-SQLite remains bootstrap-only when `DATABASE_URL` is unset. Integration tests and seed require PostgreSQL. CI, Playwright, OpenAPI generation and a verified fresh-checkout runbook are still open E04 work.
+SQLite remains bootstrap-only when `DATABASE_URL` is unset. Integration tests and seed require PostgreSQL. GitHub Actions has not been executed on this uncommitted tree. See [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md) for setup, migrations, tests and troubleshooting.
 
 ## Delivery strategy
 

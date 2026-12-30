@@ -1,6 +1,6 @@
 # Architecture Decision Records (ADRs)
 
-**Status:** ADR-001 through ADR-009 accepted by the founder on 2026-12-30. Implementation and test evidence remain outstanding until the related epics complete. Never treat an accepted ADR as tested product functionality.
+**Status:** ADR-001 through ADR-009 accepted by the founder on 2026-12-30. ADR-010 is proposed for the custom user model. Implementation and test evidence remain outstanding until the related epics complete. Never treat an accepted ADR as tested product functionality.
 
 E03-13 record: the required technology choices and rejected alternatives are captured as ADRs. Shared database + RLS is ADR-002. JSONB versus EAV/table-per-entity is ADR-003. Persistent state machine versus BPMN is ADR-005. Deferred Redis/Celery and minimal infrastructure is ADR-007 and ADR-008. Modular monolith versus microservices is ADR-001. Session authentication is ADR-006. Immutable publication is ADR-004. Pinned runtimes are ADR-009.
 
@@ -15,6 +15,7 @@ E03-13 record: the required technology choices and rejected alternatives are cap
 | [ADR-007](0007-durable-events.md) | Transactional outbox and at-least-once jobs | E03-08, E03-11, E16, E19 |
 | [ADR-008](0008-infrastructure-and-scope.md) | Minimal infrastructure and assisted commercial MVP | E02, E04, E21–E26 |
 | [ADR-009](0009-pinned-runtimes-and-packages.md) | Pinned runtimes and packages for repository initialization | E04-03, E04-04 |
+| [ADR-010](0010-global-email-identity.md) | Global email identity and account states | E05-01 |
 
 ## ADR template
 
