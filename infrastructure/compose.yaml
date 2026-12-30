@@ -1,0 +1,25 @@
+name: businessos
+
+services:
+  db:
+    image: postgres:16.6-alpine
+    container_name: businessos-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: businessos
+      POSTGRES_PASSWORD: businessos
+      POSTGRES_DB: businessos
+    ports:
+      # Host port 54329 avoids colliding with a Windows PostgreSQL on 5432.
+      - "54329:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U businessos -d businessos"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
+    name: businessos_postgres_data

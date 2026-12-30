@@ -1,0 +1,109 @@
+# BusinessOS — Dynamic Business Workflow Builder
+
+**Status:** engineering baseline in progress • **Working name:** BusinessOS (not a finalized brand) • **Baseline:** 2026-12-30 • **License:** proprietary
+
+A metadata-driven, multi-tenant platform that lets businesses configure applications, data, forms, views, rules and approvals. The first commercial offering is an assisted purchase request and approval solution for small businesses. The platform is reusable; the purchase process is a versioned configuration package, not a custom backend.
+
+## Start here
+
+| File | Purpose |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Instructions for Codex and other coding agents |
+| [TODO.md](TODO.md) | Authoritative delivery checklist: 30 epics, 101 stories, 363 tasks |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution and safety rules |
+| [LICENSE](LICENSE) | Proprietary license |
+| [Master plan](docs/MASTER_PLAN.md) | Original product strategy, risk register and roadmap |
+| [PRD](docs/PRD.md) | Pilot scope, personas, requirements and acceptance criteria |
+| [System design](docs/SYSTEM_DESIGN.md) | Boundaries, metadata, runtime, async jobs, and the 50-gap design trace |
+| [Database design](docs/DATABASE_DESIGN.md) | Relational/JSONB model, invariants, RLS, locks and migrations |
+| [API specification](docs/API_SPECIFICATION.md) | Proposed v1 endpoints, versioning, errors, pagination, concurrency and idempotency |
+| [Security](docs/SECURITY.md) | Threat model, abuse cases, authorization precedence and production controls |
+| [Test plan](docs/TEST_PLAN.md) | Fixtures, all 55 baseline verification scenarios and release evidence |
+| [Deployment](docs/DEPLOYMENT.md) | Environments, CI/CD, backup/restore, monitoring and operations |
+| [ADR index](docs/adr/README.md) | Accepted architecture decisions and alternatives |
+| [FormixUI audit](docs/FORMIXUI_AUDIT.md) | License/compatibility record and internal adapter decision |
+
+## Current repository layout
+
+```text
+business-os/
+├── README.md
+├── AGENTS.md
+├── TODO.md
+├── CONTRIBUTING.md
+├── LICENSE
+├── .env.example
+├── docs/
+├── apps/web/          # Next.js + TypeScript + Tailwind
+├── apps/api/          # Django + DRF
+├── packages/formix-ui # Internal FormixUI-compatible controls
+├── templates/
+├── infrastructure/    # Compose and local start/reset scripts
+├── tests/e2e/
+└── .github/workflows/
+```
+
+This is not a working purchase workflow. Identity, tenancy, metadata runtime and approvals are not implemented yet. ADR-001 through ADR-009 are accepted. The public FormixUI `0.0.8` package is not vendored; the web app uses an internal rewrite documented in [docs/FORMIXUI_AUDIT.md](docs/FORMIXUI_AUDIT.md).
+
+## Verified local commands
+
+These commands were run on Linux WSL with Python 3.14.4, Node 24.24.0 and npm 11.21.3. Re-run them after checkout; do not assume they pass on another machine until repeated.
+
+Copy `.env.example` to `.env` for local values. Do not commit `.env`.
+
+PostgreSQL:
+
+```bash
+infrastructure/scripts/start-local.sh
+```
+
+`start-local.sh` starts Compose, waits for health, migrates and runs the synthetic seed. If `docker` is unavailable in WSL, the scripts fall back to Docker Desktop's Windows engine. Enable Docker Desktop WSL integration for a native Linux `docker` CLI.
+
+API:
+
+```bash
+python3 -m venv apps/api/.venv
+apps/api/.venv/bin/pip install -r apps/api/requirements.txt
+export DJANGO_SECRET_KEY='replace-with-a-long-local-only-secret'
+export DJANGO_DEBUG=true
+export DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+export DATABASE_URL='postgres://businessos:businessos@127.0.0.1:54329/businessos'
+export DJANGO_SETTINGS_MODULE=config.settings_local
+apps/api/.venv/bin/python apps/api/manage.py check
+apps/api/.venv/bin/python apps/api/manage.py test health bootstrap
+```
+
+Web:
+
+```bash
+cd apps/web
+npm ci
+npm run lint
+npm run typecheck
+npm run build
+npm run dev
+```
+
+Destructive local reset:
+
+```bash
+RESET_CONFIRM=yes infrastructure/scripts/reset-local.sh
+```
+
+That command deletes the local `businessos_postgres_data` volume. It does not touch remote databases.
+
+SQLite remains bootstrap-only when `DATABASE_URL` is unset. Integration tests and seed require PostgreSQL. CI, Playwright, OpenAPI generation and a verified fresh-checkout runbook are still open E04 work.
+
+## Delivery strategy
+
+1. Validate one buyer and paid pilot scope (E01–E02). Keep customer interviews and pricing assumptions separate from evidence.
+2. Architecture decisions ADR-001 through ADR-009 are accepted. Complete remaining repository and CI work (E04).
+3. Build a synthetic vertical slice: two tenants → dynamic entity → published form/grid → generic purchase approval → audit history.
+4. Complete all applicable real-data safety gates, including authorization, tested restore, privacy review, entitlement handling and support readiness.
+5. Onboard one paid pilot; stabilize and measure adoption before adding more templates or visual builders.
+
+## Source of truth and review
+
+The master plan retains the long-term intent; PRD defines the proposed enabled scope; the SDD, data/API/security contracts refine engineering behavior; ADRs record accepted decisions; TODO tracks work. If they conflict, stop the affected implementation, record a decision, align the documents and only then proceed. An unchecked task is not evidence of completion. An accepted ADR must not weaken a release safety gate.
+
+The documents assume a solo founder, approximately 12 hours/week, no initial spend for discovery/prototype, and Indian SMEs as the first market. Actual customer demand, costs, commercial terms, legal obligations and implementation estimates remain unverified. No employer code, customer records or confidential artifacts may be reused without authorization.

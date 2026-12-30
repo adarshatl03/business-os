@@ -1,0 +1,31 @@
+# Secrets and local env
+.env
+.env.*
+!.env.example
+*.pem
+
+# Python
+apps/api/.venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+apps/api/db.sqlite3
+*.egg-info/
+
+# Node
+apps/web/node_modules/
+apps/web/.next/
+apps/web/out/
+apps/web/coverage/
+apps/web/tsconfig.tsbuildinfo
+packages/**/node_modules/
+npm-debug.log*
+
+# Local runtime
+.local/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

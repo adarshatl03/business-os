@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$ROOT"
+
+if [[ ! -f .env ]]; then
+  echo "Copy .env.example to .env before starting local services." >&2
+  exit 1
+fi
+
+set -a
+# shellcheck disable=SC1091
+source .env
+set +a
+
+"$ROOT/infrastructure/scripts/compose.sh" up -d db
+
+echo "Waiting for PostgreSQL health..."
+for _ in $(seq 1 30); do
+  if "$ROOT/infrastructure/scripts/compose.sh" exec -T db pg_isready -U businessos -d businessos >/dev/null 2>&1; then
+    break
+  fi
+  sleep 1
+done
+
+"$ROOT/infrastructure/scripts/compose.sh" exec -T db pg_isready -U businessos -d businessos
+
+python3 - <<'PY'
+import os, socket, sys
+from urllib.parse import urlparse
+url = os.environ.get("DATABASE_URL", "")
+parsed = urlparse(url)
+host = parsed.hostname or "127.0.0.1"
+port = parsed.port or 5432
+sock = socket.socket()
+sock.settimeout(3)
+try:
+    sock.connect((host, port))
+except OSError as exc:
+    print(f"PostgreSQL is not reachable at {host}:{port}: {exc}", file=sys.stderr)
+    sys.exit(1)
+finally:
+    sock.close()
+print(f"PostgreSQL is reachable at {host}:{port}")
+PY
+
+if [[ ! -x apps/api/.venv/bin/python ]]; then
+  python3 -m venv apps/api/.venv
+  apps/api/.venv/bin/pip install -r apps/api/requirements.txt
+fi
+
+export DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-config.settings_local}"
+apps/api/.venv/bin/python apps/api/manage.py migrate
+apps/api/.venv/bin/python apps/api/manage.py seed_synthetic
+
+echo "PostgreSQL is ready. Start the API and web processes separately:"
+echo "  apps/api/.venv/bin/python apps/api/manage.py runserver 8000"
+echo "  cd apps/web && npm run dev"

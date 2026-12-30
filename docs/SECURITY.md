@@ -1,0 +1,159 @@
+# Security, Privacy and Threat Model — BusinessOS
+
+**Status:** proposed security design; no audit, compliance certification or penetration test completed. **Trace:** E03-07, E03-12, E05–E07, E10–E20, E22–E25. Section 2 records authorization precedence. Section 3 records the threat model and abuse cases. No real customer data until applicable controls and tests are evidenced. Reference baselines are in [MASTER_PLAN](MASTER_PLAN.md); validate applicable standards and legal obligations before launch.
+
+## 1. Assets and trust boundaries
+
+Assets: tenant records/attachments, configuration and workflows, credentials/sessions, access grants, billing data, audit history, exports, secrets, backups, operational availability. Actors: tenant members, malicious authenticated tenant user, compromised account, configuration-only builder, privileged operator, worker, external provider, anonymous attacker. Trust boundaries: browser/API, API/DB, worker/queue, file storage, external email/payment, operator access, backup/restore and customer offboarding.
+
+Threat assumptions: attacker can change every request ID/header/body, replay a command, inspect browser code, upload malicious content, issue expensive queries, observe counts/timing and attempt cross-tenant references. Frontend restrictions are not authorization.
+
+## 2. Authorization policy contract
+
+Trace: E03-07. Proposed precedence; E07 implements and tests the combinations.
+
+Default deny. Unknown action, invalid policy, missing tenant context or inactive membership fails closed.
+
+### 2.1 Decision order
+
+Every protected action evaluates all of the following, in order. A later allow cannot repair an earlier failure.
+
+1. Authenticate an active, unrevoked session.
+2. Validate tenant membership and tenant status. Client organization IDs are selectors only.
+3. Check subscription entitlement for the action. Entitlement never grants access by itself.
+4. Resolve application/entity/action grants. Require a positive allow. Explicit deny at the same action and scope overrides allow.
+5. Apply record scope to the queryset before counts, filters, search or export.
+6. Apply field read and write masks independently. Deny on a field wins.
+7. Enforce workflow state and current task eligibility.
+8. Audit sensitive allow and deny outcomes without writing secrets or unauthorized field values.
+
+Record access is the union of valid allow predicates, minus applicable deny predicates. Organization owner, builder, creator and platform operator do not receive implicit production-record rights.
+
+### 2.2 Scopes
+
+| Scope | Pilot predicates | Enforcement |
+|---|---|---|
+| Organization | active membership; tenant not suspended for the action | Server request and DB tenant context |
+| Application/entity | configure, publish, create, read, update, delete as separate grants | Action-specific permission |
+| Record | `own` (created by actor), `assigned` (open workflow task for actor), `all` only with explicit grant | Authorized queryset before counts/filters |
+| Field | `read`, `write`, `hidden` | Serialization and mutation validation; indirect query protection |
+| Workflow | submit, approve, request changes, reject, withdraw, override | Canonical service + current task eligibility |
+| Operator | safe metadata, job operations, scoped support grant | Separate role, MFA, audited expiring grant |
+
+Team/department record scope is not a pilot default. Purchase department is a choice field, not an organization hierarchy. Broader scopes require a later explicit design.
+
+### 2.3 Field masks
+
+- Hidden or unreadable fields are omitted from API responses, history, exports, notifications and error payloads.
+- Unreadable fields cannot be used in user-visible filters, sorts, grouping, search, aggregates or lookup displays that would reveal values.
+- Write requires field `write` and a non-hidden state. Direct API, import, bulk update and workflow edits use the same mask.
+- A trusted workflow guard may read a hidden field only when the workflow definition explicitly authorizes that evaluation and the result does not disclose the value to an unauthorized actor.
+- Historical revisions re-apply current field masks.
+
+### 2.4 Builder versus production data
+
+| Actor | Configuration | Production records |
+|---|---|---|
+| Builder | Draft, preview, publish if granted | Denied unless a separate record grant exists |
+| Organization owner | Tenant administration | Production data only with explicit data grants |
+| Requester / approver / auditor | No Studio publish rights by default | Scoped record/task/history access only |
+| Operator | Control-plane metadata | Denied unless a time-limited audited support grant is active |
+
+Builder preview uses synthetic data by default. Authorized live preview is read-only and still field-masked. Configuration rights never imply export, attachment download or audit-value access.
+
+Every grant revocation increments the relevant policy version, invalidates caches, and applies to subsequent requests and queued user actions. Signed download URLs already issued may remain valid until expiry; use very short TTL or authorized proxy for stronger revocation.
+
+## 3. Threat and mitigation register
+
+| Threat | Controls | Verification / backlog |
+|---|---|---|
+| Cross-tenant IDOR / broken object authorization | Validated membership, scoped resource lookups, composite tenant FKs, RLS | T01/T02/T13, X01; E06/E07 |
+| Indirect data leakage | Query field restrictions, masked aggregates, export/notification scope, no raw errors | T04/T21, X02/X03; E07/E12/E18 |
+| Session theft / fixation / CSRF | Secure HttpOnly SameSite cookies, rotation, revocation, CSRF, TLS, MFA privileged accounts | T20/X14; E05/E20 |
+| Brute force / recovery enumeration | Rate limits, safe uniform responses, expiring single-use digest tokens | X14, E05/E20 |
+| Privilege escalation / mass assignment | Default deny, explicit writable fields, current grants, separate admin/builder | T04/T20, X02/X15; E07 |
+| SQL injection / unsafe formulas | Parameterized queries, typed AST allowlist and bounds, no eval | T24; E12/E13 |
+| XSS / malicious config | Escape text, sanitize approved rich content, CSP; no arbitrary code | E14/E20; add UI negative fixtures |
+| Malicious uploads / object traversal | Private storage, random keys, size/type/hash, quarantine/scan, scoped link and download | T03/T26, X16; E17 |
+| Spreadsheet formula injection / archive bomb | No formula execution/macros, bounded parsers, safe export cells, size/row/time limits | T15/T16; E18 |
+| Replay / duplicate approval | Idempotency receipt, transaction lock, stale state checks | T06/T07/X09/X10; E16 |
+| Worker/cached tenant mix-up | Explicit tenant context, policy/version cache keys, verify membership and tenant state | X01/X12, T18; E19/E20 |
+| Webhook spoof/replay, SSRF | Disabled if not used; signature verification, event dedupe, egress restrictions, DNS/redirect validation | T29/X20; E22/E28 |
+| Noisy neighbor / resource exhaustion | Request/query/job/file caps, per-tenant throttles, atomic quotas | T30/X18; E20/E22 |
+| Unauthorized support access | Separate operator identity, MFA, scoped expiring grant, reason, audit; no unrestricted impersonation | X15; E07/E20/E24 |
+| Secret leakage / dependency attack | Secrets store, least privilege, rotation, locked dependencies, CI scanning, log redaction | X25; E04/E20 |
+| Data loss / ransomware | Encrypted off-server backups, restore verification, least privilege, deletion safeguards | T22/X23; E23 |
+| Privacy retention/offboarding failure | Data inventory, purpose limits, export/purge, documented backup expiry | T21/X17; E24 |
+
+### 3.1 Abuse cases
+
+Trace: E03-12. Each case assumes the attacker can alter IDs, headers, bodies and timing. Expected result is denial without disclosing foreign-tenant existence or restricted values.
+
+| ID | Abuse case | Attack path | Expected result | Evidence |
+|---|---|---|---|---|
+| AC-01 | Tenant escape | Tenant A session requests Tenant B record, search, count, export or file by ID | 404/deny; no B rows, counts or filenames | T01, T02, T21 |
+| AC-02 | IDOR within tenant | Requester fetches another user's record or task by guessing UUID | Deny unless record scope allows | E07 negatives |
+| AC-03 | Export leak | Builder or requester exports entity/org data including hidden fields | Export denied or masked to current grants | T21, X02 |
+| AC-04 | Cache leak | Sequential Tenant A then Tenant B requests on one pooled connection or shared cache key | B never sees A data or metadata | X01, G32 tests |
+| AC-05 | Injection | Query AST, expression, import cell or filename contains SQL/JS/`eval` or formula prefix | Reject or neutralize; no execution | T16, T24 |
+| AC-06 | Privilege escalation | Builder PATCHes role, hidden field, workflow status or `allowedActions` | Server ignores client authority; deny or strip | T04, T20, T27 |
+| AC-07 | File abuse | Upload executable/oversize file, reuse another tenant object key, download before scan | Reject; object stays private and unattached | T03, T26, X16 |
+| AC-08 | Webhook abuse | Unsigned, replayed or SSRF billing/external webhook while disabled or enabled | Disabled routes absent; if enabled, signature/replay/egress checks | T29, X20 |
+| AC-09 | Support abuse | Operator reads production records without support grant | Deny and audit | X15 |
+| AC-10 | Job tenant mix-up | Worker processes a job after tenant switch or with forged payload tenant | Fail closed; no cross-tenant write or notify | T18 |
+
+## 4. Implementation checklist by control family
+
+### Identity and transport
+
+- [ ] Django-supported password hashing, password policy, verify/recovery token expiry and one-time use; revoke sessions after password reset or security-sensitive account change.
+- [ ] Secure cookie attributes, session rotation, TLS, CSRF checks, trusted origins/hosts and secure proxy settings; narrow CORS only if architecture changes.
+- [ ] MFA for privileged tenant and platform accounts; document recovery, enrollment and revocation. Rate limit authentication and invite/recovery endpoints.
+
+### Data and tenant isolation
+
+- [ ] Enforce context on all repositories and workers; validate tenant selector and resource independently. Composite FKs and reviewed RLS with restricted non-owner runtime role, transaction-local context. Test pooled reuse.
+- [ ] Avoid cross-tenant cache keys, implicit global querysets, unsafe counts, logging of restricted fields or tenant-wide exports without explicit grant.
+- [ ] Apply field write checks to direct API, import, bulk update, workflow edits and automation. Server validates unknown/system fields and complete record schema.
+- [ ] Immutable published snapshots and pinned workflow versions; migration dry-run and compatible rollback. Transactions, revision checks and idempotency for sensitive mutations.
+
+### Files, jobs and integrations
+
+- [ ] Validate actual file bytes/type/size; private buckets with blocked public listing, quarantine, fail-closed malware scan, ready-only attachment, short-lived authorized downloads; orphan cleanup and scan failure handling.
+- [ ] Bound parser/resource use; reject executable formats/macros for pilot and prevent CSV/XLSX formula injection. Do not dereference untrusted URLs.
+- [ ] Jobs carry tenant identity and safe references; re-check user access at execution/delivery, no orphan execution for closed tenant. Bounded retries, dead-letter queue, external side-effect reconciliation.
+- [ ] External webhooks disabled by default. If enabled, verify signature and replay window, dedupe provider event, restrict outbound destinations and redirect/DNS behavior. Encrypt integration credentials; redact payload secrets.
+
+### Operations
+
+- [ ] Protected secrets, separate environments, database roles and cloud credentials; rotate secrets and restrict CI deploy privileges. Dependencies/license scan, patch process, production debug disabled.
+- [ ] Audit high-impact actions: login/security changes, grant changes, publish, record mutation, transition, export, support grants, billing, closure. Append-only application audit, protected retention deletion, no passwords/tokens/full sensitive payloads; no claim of tamper-proofing against DB administrators.
+- [ ] Alert suspicious authentication, cross-tenant denial spikes, abnormal downloads/exports, queue failures and backup issues. Verify restore, incident runbook and communication decision process.
+
+## 5. Privacy and retention design
+
+Initial pilot avoids high-risk personal records (Aadhaar, banking, medical and similar documents) unless independently reviewed and specifically permitted. Process only necessary employee/business contact data and purchase records. Complete inventory before customer onboarding:
+
+| Category | Purpose | Required decision |
+|---|---|---|
+| Account/member | Identity and access | Retention, deletion, account linking |
+| Business records | Customer workflow | Ownership, lawful/contractual basis, export and deletion |
+| Attachments | Supporting evidence | Allowed types, scan provider, region, retention |
+| Audit and security logs | Accountability and incident detection | Minimal data, access, expiry and legal hold |
+| Billing | Entitlements and accounting | Tax/retention review; no raw card data |
+| Jobs/exports | Transfer and reporting | Short-lived artifact expiry, access revocation |
+| Backups | Recovery | Encryption, region, expiry and deletion limitations |
+
+Create customer-reviewed privacy notice, terms, DPA where applicable, subprocessors list, data request procedure, support policy and retention schedule. Seek qualified advice on applicable Indian DPDP obligations and effective dates; this is not a legal compliance opinion. For closure: authorized request/re-authentication → export opportunity → cancel sessions/jobs and disable writes → staged purge of DB/files/cache/provider artifacts → reconciliation and minimal completion audit → backup expiry or deletion according to policy. Prevent restored backups from resurrecting already-purged tenants. Record legal holds and exception reasons.
+
+## 6. Incident handling
+
+1. Detect and classify; log time, affected services and safe correlation IDs; restrict ongoing access and preserve evidence.
+2. Contain: suspend affected sessions/credentials/tenant paths as necessary, disable risky endpoints/jobs, rotate exposed secrets. Avoid destructive actions that erase evidence.
+3. Investigate scope and tenant impact, establish recovery plan and authorized contacts. Decide notifications with qualified legal/compliance advice and applicable timelines.
+4. Restore/reconcile, verify data integrity and isolation before reopening writes; monitor recurrence.
+5. Document timeline, root cause, remediation, customer communication and regression tests; track owner and closure.
+
+## 7. Real-data release gate
+
+No unresolved critical/high-severity issue affecting enabled scope; no unexplained data loss or isolation failure. Document exceptions only for genuinely disabled/non-applicable features, with owner, rationale and review date. Require evidence for two-tenant isolation, actual runtime RLS role, revocation, field masking, secure uploads/exports, concurrency/replay, backup recovery, MFA, monitoring, privacy review and customer scope. External review required where appropriate; do not claim OWASP or legal compliance from checklist completion alone.
