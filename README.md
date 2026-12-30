@@ -43,7 +43,7 @@ business-os/
 └── .github/workflows/
 ```
 
-This is not a working purchase workflow. Identity, tenancy, metadata runtime and approvals are not implemented yet. ADR-001 through ADR-009 are accepted. The public FormixUI `0.0.8` package is not vendored; the web app uses an internal rewrite documented in [docs/FORMIXUI_AUDIT.md](docs/FORMIXUI_AUDIT.md).
+This is not a working purchase workflow. Identity, tenancy, metadata runtime and approvals are not implemented yet. ADR-001 through ADR-009 are accepted. The public FormixUI `0.0.8` package is not vendored; the web app uses an internal rewrite documented in [docs/FORMIXUI_AUDIT.md](docs/FORMIXUI_AUDIT.md). The private remote is `git@github.com:adarshatl03/business-os.git`. Branch protection is not configured yet.
 
 ## Verified local commands
 
