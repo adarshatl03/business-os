@@ -21,6 +21,8 @@ PERMITTED_ACTIONS = {
         "transfer",
         "close",
         "export",
+        "applications",
+        "records",
     },
     Organization.Status.SUSPENDED: {"read", "switch", "export"},
     Organization.Status.CLOSING: {

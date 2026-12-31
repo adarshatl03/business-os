@@ -1,9 +1,19 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-export function OrganizationShell({ title, children }: { title: string; children: ReactNode }) {
+export function OrganizationShell({
+  title,
+  children,
+  wide = false,
+}: {
+  title: string;
+  children: ReactNode;
+  wide?: boolean;
+}) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-16">
+    <main
+      className={`mx-auto flex w-full flex-1 flex-col gap-6 px-6 py-16 ${wide ? "max-w-4xl" : "max-w-2xl"}`}
+    >
       <nav aria-label="Organization" className="flex flex-wrap gap-4 text-sm">
         <Link className="underline" href="/">
           BusinessOS

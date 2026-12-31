@@ -1,33 +1,6 @@
-import { readFileSync } from "node:fs";
-
 import { expect, test } from "@playwright/test";
 
-const API_LOG = "/tmp/businessos-e2e-api.log";
-
-async function latestTokenFor(email: string, marker: string, tokenLine = 1): Promise<string> {
-  for (let attempt = 0; attempt < 40; attempt += 1) {
-    const log = readFileSync(API_LOG, "utf8");
-    const recipient = `To: ${email}`;
-    const recipientIndex = log.lastIndexOf(recipient);
-    if (recipientIndex >= 0) {
-      const slice = log.slice(recipientIndex);
-      const markerIndex = slice.indexOf(marker);
-      if (markerIndex >= 0) {
-        const lines = slice
-          .slice(markerIndex)
-          .split(/\r?\n/)
-          .map((line) => line.trim())
-          .filter(Boolean);
-        const token = lines[tokenLine];
-        if (token && token.length >= 8) {
-          return token;
-        }
-      }
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error(`Could not find token for ${email} after "${marker}"`);
-}
+import { latestTokenFor } from "../log-tokens";
 
 async function registerAndSignIn(
   page: import("@playwright/test").Page,

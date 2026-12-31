@@ -5,6 +5,9 @@ from uuid import UUID
 from rest_framework.exceptions import NotFound, PermissionDenied
 
 from identity.models import User
+from policy.actions import LIFECYCLE_POLICY_ACTIONS
+from policy.authorization import authorize
+from policy.resolution import AuthorizationTarget
 from tenancy.db_context import set_db_tenant_id
 from tenancy.lifecycle import READ_STATUSES, require_organization_action
 from tenancy.models import Membership, Organization
@@ -30,20 +33,42 @@ def get_visible_organization(
     return organization, membership
 
 
-def require_owner(*, actor: User, organization_id: UUID) -> tuple[Organization, Membership]:
+def require_authorized(
+    *, actor: User, organization_id: UUID, action: str
+) -> tuple[Organization, Membership]:
     organization, membership = get_visible_organization(
         actor=actor,
         organization_id=organization_id,
     )
-    if membership.role != Membership.Role.OWNER:
+    decision = authorize(
+        membership=membership,
+        action=action,
+        target=AuthorizationTarget(organization_id=organization.id),
+    )
+    if not decision.allowed:
         raise PermissionDenied("You cannot manage this organization.")
     return organization, membership
+
+
+def require_owner(*, actor: User, organization_id: UUID) -> tuple[Organization, Membership]:
+    return require_authorized(
+        actor=actor,
+        organization_id=organization_id,
+        action="organization.members.manage",
+    )
 
 
 def require_owner_action(
     *, actor: User, organization_id: UUID, action: str
 ) -> tuple[Organization, Membership]:
-    organization, membership = require_owner(actor=actor, organization_id=organization_id)
+    policy_action = LIFECYCLE_POLICY_ACTIONS.get(action)
+    if policy_action is None:
+        raise PermissionDenied("You cannot manage this organization.")
+    organization, membership = require_authorized(
+        actor=actor,
+        organization_id=organization_id,
+        action=policy_action,
+    )
     require_organization_action(organization, action)
     return organization, membership
 

@@ -1,0 +1,59 @@
+{
+  "definitions": [
+    {
+      "type": "date",
+      "configuration": {"minDate": "2027-01-01"},
+      "defaultValue": "2027-01-15",
+      "required": true
+    },
+    {
+      "type": "time",
+      "configuration": {"minTime": "09:00:00", "maxTime": "18:00:00"},
+      "defaultValue": "10:30:00",
+      "required": false
+    },
+    {
+      "type": "datetime",
+      "configuration": {"minDateTime": "2027-01-01T00:00:00Z"},
+      "defaultValue": "2027-01-15T04:30:00Z",
+      "required": false
+    }
+  ],
+  "invalidDefinitions": [
+    {
+      "type": "date",
+      "configuration": {"minDate": "2027-02-30"},
+      "defaultValue": null,
+      "required": false
+    },
+    {
+      "type": "time",
+      "configuration": {"minTime": "18:00:00", "maxTime": "09:00:00"},
+      "defaultValue": null,
+      "required": false
+    },
+    {
+      "type": "datetime",
+      "configuration": {},
+      "defaultValue": "2027-01-15T10:30:00",
+      "required": false
+    }
+  ],
+  "values": [
+    {"type": "date", "value": "2027-01-15", "canonical": "2027-01-15", "valid": true},
+    {"type": "date", "value": "2027-01-15T00:00:00Z", "canonical": null, "valid": false},
+    {"type": "date", "value": "2027-02-29", "canonical": null, "valid": false},
+    {"type": "time", "value": "10:30:00", "canonical": "10:30:00", "valid": true},
+    {"type": "time", "value": "10:30", "canonical": null, "valid": false},
+    {"type": "datetime", "value": "2027-01-15T10:00:00+05:30", "canonical": "2027-01-15T04:30:00Z", "valid": true},
+    {"type": "datetime", "value": "2027-01-15T00:00:00Z", "canonical": "2027-01-15T00:00:00Z", "valid": true},
+    {"type": "datetime", "value": "2027-01-15T10:30:00", "canonical": null, "valid": false}
+  ],
+  "display": [
+    {
+      "value": "2027-01-15T00:00:00Z",
+      "timezone": "Asia/Kolkata",
+      "local": "2027-01-15T05:30:00+05:30"
+    }
+  ]
+}

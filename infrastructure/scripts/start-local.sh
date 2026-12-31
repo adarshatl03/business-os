@@ -77,6 +77,17 @@ fi
 
 export DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-config.settings_local}"
 apps/api/.venv/bin/python apps/api/manage.py migrate
+(
+  cd apps/api
+  .venv/bin/python - <<'PY'
+import django
+
+django.setup()
+from tenancy.db_roles import grant_runtime_on_current_database
+
+grant_runtime_on_current_database()
+PY
+)
 apps/api/.venv/bin/python apps/api/manage.py seed_synthetic
 
 echo "PostgreSQL is ready. Start the API and web processes separately:"

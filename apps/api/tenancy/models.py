@@ -123,7 +123,7 @@ class Workspace(models.Model):
 
 
 class Membership(models.Model):
-    """User membership in one organization. Role grants stay provisional until E07."""
+    """User membership in one organization. Policy roles resolve through RoleAssignment."""
 
     class Status(models.TextChoices):
         ACTIVE = "active", "Active"

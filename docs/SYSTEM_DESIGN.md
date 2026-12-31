@@ -275,6 +275,8 @@ Trace: E03-04. Aligned with accepted [ADR-004](adr/0004-publication-and-migratio
 
 Publication of an application freezes the exact entity, form, view, rule, workflow and navigation versions listed in its manifest. Child drafts may continue after publish; they do not alter the live snapshot.
 
+Implemented manifests use UUID identifiers. The shared fixture is `contracts/application-manifest.v1.json`. Illustrative aliases in the example below are not stored IDs:
+
 Example normalized snapshot manifest:
 
 ```json
@@ -301,7 +303,7 @@ Lock app/draft, compare expected draft revision, validate references/AST/types/p
 
 Trace: E03-05 and E03-06. The [master plan](MASTER_PLAN.md) rule example is illustrative. The v1 contract below is authoritative for implementation: keys are `op` / `args` / typed literals, decimal values are strings, and field references are UUIDs.
 
-Records store typed JSONB keyed by immutable field IDs plus relational links, unique-value reservations and revision metadata. See [DATABASE_DESIGN](DATABASE_DESIGN.md) sections 4–5. API serializes decimal values as canonical strings, date as YYYY-MM-DD and instants as UTC RFC 3339 strings. Validate input against published schema, then field permission, workflow edit rules, cross-field constraints and quotas. Default and generated fields resolved by server on create; system values reject direct input. Partial update merges with stored authorized record then validates complete result; unchanged inaccessible fields are preserved. Unknown keys reject; client never receives unauthorized stored values.
+Records store typed JSONB keyed by immutable field IDs plus relational links, unique-value reservations and revision metadata. See [DATABASE_DESIGN](DATABASE_DESIGN.md) sections 4–5. Implemented canonicalization lives in `records.canonical` and the shared fixture `contracts/record-payload.v1.json`. Authoritative write validation lives in `records.validation.validate_record_write`: unknown, archived, read-only, system and invalid typed values are rejected before persistence. API serializes decimal values as canonical strings, date as YYYY-MM-DD and instants as UTC RFC 3339 strings. Validate input against published schema, then field permission, workflow edit rules, cross-field constraints and quotas. Generic record CRUD persists validated payloads through the ORM. Create applies configured defaults. The server assigns record-id, audit and auto-number system fields and rejects client system values. PATCH merges `changes`/`unsetFieldIds` with the stored authorized record, then validates the complete writable result. Updates and deletes require `expectedRecordVersion` or `If-Match`; stale writes return 409 `RECORD_VERSION_CONFLICT` and change nothing. Responses include `ETag: "record-<version>"`. `policy.record_scope.apply_record_scope` applies `own`/`assigned`/`all` before list bounds and before get/update/delete. Assigned currently matches none until workflow tasks exist. Team/department is not a pilot default. `policy.field_masks` omits unreadable fields from record responses and rejects non-writable create/PATCH keys. Unchanged inaccessible fields stay stored. Hidden field IDs are omitted from error payloads. Lookup writes persist same-tenant `record_links` with one target per source field. Delete defaults to restrict, cycles are rejected, and reads mark missing or unauthorized lookup targets. Unique field writes reserve canonical values in `records_recorduniquevalue`; duplicates return 409 `UNIQUE_CONFLICT`. Missing, null and optional blank text skip reservation. Soft delete releases the reservation. Auto-number create locks `records_recordsequence`, writes the formatted value and never reuses committed numbers. Gaps are permitted for later operational repair. Record create requires `Idempotency-Key`; receipts in `records_idempotencyreceipt` are stored in the same transaction, same-key replay re-renders the authorized record, and incompatible reuse returns 409 `IDEMPOTENCY_KEY_REUSED`. Create, update, delete and restore append `records_recordrevision` rows linked to audit events. `GET .../records/{recordId}/history` re-applies current field masks. `GET .../entities/{entityId}/records/deleted` lists scoped recycle-bin records. `POST .../records/{recordId}/restore` requires `record.delete` and revalidates uniqueness and lookup targets; occupied unique values return 409 `UNIQUE_CONFLICT` and leave the record deleted. Soft-deleted rows are retained; there is no record purge route until retention and tenant offboarding are approved. Unknown keys reject; client never receives unauthorized stored values.
 
 ### 5.1 Null, missing and empty
 
@@ -319,6 +321,7 @@ Comparisons other than the explicit null/missing operators return false when eit
 Proposed decision: no implicit coercion across types on write, query or rule evaluation.
 - Integer fields accept JSON integers only.
 - Decimal/currency fields accept canonical decimal strings only; JSON numbers are rejected.
+- Server calculations use `Decimal` through `entities.numeric_fields.calculate_decimal` and revalidate the field scale. Results that exceed the configured scale are rejected.
 - Date fields accept `YYYY-MM-DD` only.
 - Option and lookup fields accept UUIDs only, never labels.
 - Query/rule literals must declare a matching `type`. A decimal field compared with an integer literal is rejected.
@@ -356,7 +359,7 @@ Trace: E03-08. Exact lock order and uniqueness/sequence rules are in [DATABASE_D
 
 | Command | Atomic effects in PostgreSQL | After commit |
 |---|---|---|
-| Record create | quota reservation, auto-number sequence, validated record, links, unique reservations, revision, audit/outbox | Notify/async work |
+| Record create | idempotency receipt, quota reservation, auto-number sequence, validated record, links, unique reservations, revision, audit/outbox | Notify/async work |
 | Record update/delete/restore | lock/version check, policy, validation, links/unique constraints, revision, audit/outbox | Async delivery, orphan cleanup |
 | Publish app | expected draft lock, compatibility validation, immutable snapshots, pointer, audit/outbox | Invalidate versioned caches |
 | Transition / task complete | idempotency receipt, lock record/instance/task, authorization + guard, status, close/create tasks, audit/outbox | Deliver notification |
@@ -450,7 +453,7 @@ Trace: E03-14. This review maps design coverage only. All 50 gaps remain **Open*
 | G03 | Stable field IDs and dependency scan before archive/delete | T11–T12 preserve history and block referenced deletes |
 | G04 | Draft/publish separation and atomic pointer | T23: unpublished draft invisible to runtime |
 | G05 | Server validation after merge; unknown/system fields rejected | Direct API negatives for T04, T10, T24 |
-| G06 | `expectedRecordVersion` / `If-Match` | T14 stale update returns 409, no overwrite |
+| G06 | `expectedRecordVersion` / `If-Match` and record-create idempotency receipts | T14 stale update returns 409, no overwrite; create replay has no duplicate effect |
 | G07 | Canonical transition, locks, idempotency receipt | T06–T07 one committed approval and one outbox/audit |
 | G08 | Pin workflow/rule/schema at submit | T09 in-flight instance ignores later publication |
 | G09 | Persist blocked assignment; no silent approve | T28/X11 exception and audited reassignment |

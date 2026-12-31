@@ -1,0 +1,94 @@
+{
+  "definitions": [
+    {
+      "type": "integer",
+      "configuration": {"minValue": 1, "maxValue": 10000},
+      "defaultValue": 1,
+      "required": true
+    },
+    {
+      "type": "decimal",
+      "configuration": {"precision": 18, "scale": 2, "minValue": "0.00"},
+      "defaultValue": "0.00",
+      "required": false
+    },
+    {
+      "type": "currency",
+      "configuration": {"currency": "INR", "precision": 18, "scale": 2, "minValue": "0.00"},
+      "defaultValue": "60000.00",
+      "required": true
+    },
+    {
+      "type": "percentage",
+      "configuration": {"precision": 7, "scale": 2, "minValue": "0.00", "maxValue": "100.00"},
+      "defaultValue": "18.00",
+      "required": false
+    }
+  ],
+  "invalidDefinitions": [
+    {
+      "type": "integer",
+      "configuration": {"minValue": 10, "maxValue": 1},
+      "defaultValue": null,
+      "required": false
+    },
+    {
+      "type": "decimal",
+      "configuration": {"precision": 4, "scale": 5},
+      "defaultValue": null,
+      "required": false
+    },
+    {
+      "type": "currency",
+      "configuration": {"currency": "inr", "scale": 2},
+      "defaultValue": null,
+      "required": false
+    },
+    {
+      "type": "percentage",
+      "configuration": {"precision": 7, "scale": 2},
+      "defaultValue": 18,
+      "required": false
+    }
+  ],
+  "values": [
+    {"type": "integer", "value": 5, "canonical": 5, "valid": true},
+    {"type": "integer", "value": 5.0, "canonical": null, "valid": false},
+    {"type": "integer", "value": "5", "canonical": null, "valid": false},
+    {"type": "integer", "value": true, "canonical": null, "valid": false},
+    {"type": "decimal", "value": "60000", "canonical": "60000.00", "valid": true},
+    {"type": "decimal", "value": "60000.0", "canonical": "60000.00", "valid": true},
+    {"type": "decimal", "value": "60000.000", "canonical": null, "valid": false},
+    {"type": "decimal", "value": 60000, "canonical": null, "valid": false},
+    {"type": "currency", "value": "60000.00", "canonical": "60000.00", "valid": true},
+    {"type": "currency", "value": 60000.0, "canonical": null, "valid": false},
+    {"type": "percentage", "value": "18.5", "canonical": "18.50", "valid": true},
+    {"type": "percentage", "value": "18.555", "canonical": null, "valid": false}
+  ],
+  "calculations": [
+    {
+      "type": "currency",
+      "operator": "add",
+      "left": "49999.99",
+      "right": "0.01",
+      "canonical": "50000.00",
+      "valid": true
+    },
+    {
+      "type": "decimal",
+      "operator": "multiply",
+      "left": "1.25",
+      "right": "1.25",
+      "canonical": null,
+      "valid": false
+    },
+    {
+      "type": "currency",
+      "operator": "add",
+      "left": 1,
+      "right": "0.01",
+      "canonical": null,
+      "valid": false
+    }
+  ]
+}

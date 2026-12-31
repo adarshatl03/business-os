@@ -15,6 +15,27 @@ TENANT_TABLES = (
     "tenancy_membership",
     "tenancy_invitation",
     "tenancy_organizationdeletionrequest",
+    "policy_role",
+    "policy_roleassignment",
+    "policy_permissionpolicy",
+    "policy_fieldpermission",
+    "policy_supportgrant",
+    "applications_application",
+    "applications_navigationitem",
+    "entities_entity",
+    "entities_entityfield",
+    "entities_entityfieldoption",
+    "records_entityrecord",
+    "records_recordlink",
+    "records_recorduniquevalue",
+    "records_recordsequence",
+    "records_idempotencyreceipt",
+)
+RUNTIME_APPEND_TABLES = (
+    "audit_auditevent",
+    "applications_applicationversion",
+    "entities_entityversion",
+    "records_recordrevision",
 )
 RUNTIME_TABLES = TENANT_TABLES + (
     "identity_user",
@@ -137,6 +158,16 @@ def _grant_with_cursor(cursor, dbname: str) -> None:  # type: ignore[no-untyped-
             continue
         cursor.execute(
             sql.SQL("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE {} TO {}").format(
+                sql.Identifier(table),
+                sql.Identifier(RUNTIME_ROLE),
+            )
+        )
+    for table in RUNTIME_APPEND_TABLES:
+        cursor.execute("SELECT to_regclass(%s)", [f"public.{table}"])
+        if cursor.fetchone()[0] is None:
+            continue
+        cursor.execute(
+            sql.SQL("GRANT SELECT, INSERT ON TABLE {} TO {}").format(
                 sql.Identifier(table),
                 sql.Identifier(RUNTIME_ROLE),
             )

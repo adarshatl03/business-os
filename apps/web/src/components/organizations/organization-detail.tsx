@@ -1,11 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { FormAlert, FormStatus } from "@/components/identity/identity-shell";
+import { PolicyRolesPanel } from "@/components/organizations/policy-roles-panel";
 import { Button, Select, TextField } from "@/components/ui/form-controls";
 import { IdentityApiError, type SessionUser } from "@/lib/identity-api";
 import {
@@ -108,6 +110,10 @@ export function OrganizationDetail({
     ]);
     setOrganization(detail.organization);
     setMembers(memberList.members);
+    settingsForm.reset({
+      name: detail.organization.name,
+      timezone: detail.organization.timezone,
+    });
     const actorIsOwner = memberList.members.some(
       (member) => member.email === sessionUser.email && member.role === "owner",
     );
@@ -117,10 +123,6 @@ export function OrganizationDetail({
     } else {
       setInvitations([]);
     }
-    settingsForm.reset({
-      name: detail.organization.name,
-      timezone: detail.organization.timezone,
-    });
   }
 
   useEffect(() => {
@@ -133,6 +135,10 @@ export function OrganizationDetail({
         }
         setOrganization(detail.organization);
         setMembers(memberList.members);
+        settingsForm.reset({
+          name: detail.organization.name,
+          timezone: detail.organization.timezone,
+        });
         const actorIsOwner = memberList.members.some(
           (member) => member.email === sessionUser.email && member.role === "owner",
         );
@@ -144,10 +150,6 @@ export function OrganizationDetail({
         } else if (!cancelled) {
           setInvitations([]);
         }
-        settingsForm.reset({
-          name: detail.organization.name,
-          timezone: detail.organization.timezone,
-        });
       })
       .catch((caught) => {
         if (!cancelled) {
@@ -178,6 +180,14 @@ export function OrganizationDetail({
       {organization ? (
         <p className="text-sm text-zinc-600">
           {organization.slug} · {organization.timezone} · {organization.status}
+        </p>
+      ) : null}
+      {organization ? (
+        <p className="text-sm">
+          <Link className="underline" href={`/organizations/${organizationId}/applications`}>
+            Applications
+          </Link>
+          . Application configuration requires the builder role.
         </p>
       ) : null}
       {organization && !canWrite ? (
@@ -287,6 +297,15 @@ export function OrganizationDetail({
           </ul>
         )}
       </section>
+      {isOwner && members !== null ? (
+        <PolicyRolesPanel
+          organizationId={organizationId}
+          members={members}
+          canWrite={Boolean(canWrite)}
+          onStatus={setStatus}
+          onError={setError}
+        />
+      ) : null}
       {isOwner ? (
         <form
           className="flex flex-col gap-4"
@@ -319,7 +338,7 @@ export function OrganizationDetail({
             ]}
             {...inviteForm.register("role")}
           />
-          <Button type="submit" disabled={!canWrite}>
+          <Button type="submit" disabled={!canWrite || invitations === null}>
             Send invitation
           </Button>
         </form>

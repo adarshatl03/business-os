@@ -26,6 +26,13 @@ export type Invitation = {
   expiresAt: string;
 };
 
+export type PolicyRole = {
+  id: string;
+  key: string;
+  name: string;
+  isSystem: boolean;
+};
+
 async function parseError(response: Response): Promise<IdentityApiError> {
   try {
     const body = (await response.json()) as ApiErrorBody;
@@ -136,6 +143,39 @@ export function revokeInvitation(organizationId: string, invitationId: string) {
   return sendJson<{ invitation: Invitation }>(
     "POST",
     `/api/v1/organizations/${organizationId}/invitations/${invitationId}/revoke`,
+  );
+}
+
+export function listPolicyRoles(organizationId: string) {
+  return getJson<{ roles: PolicyRole[] }>(`/api/v1/organizations/${organizationId}/roles`);
+}
+
+export function listMemberPolicyRoles(organizationId: string, membershipId: string) {
+  return getJson<{ membershipId: string; roles: PolicyRole[] }>(
+    `/api/v1/organizations/${organizationId}/members/${membershipId}/roles`,
+  );
+}
+
+export function assignMemberPolicyRole(
+  organizationId: string,
+  membershipId: string,
+  roleKey: string,
+) {
+  return sendJson<{ membershipId: string; roles: PolicyRole[] }>(
+    "POST",
+    `/api/v1/organizations/${organizationId}/members/${membershipId}/roles`,
+    { roleKey },
+  );
+}
+
+export function revokeMemberPolicyRole(
+  organizationId: string,
+  membershipId: string,
+  roleKey: string,
+) {
+  return sendJson<{ membershipId: string; roles: PolicyRole[] }>(
+    "DELETE",
+    `/api/v1/organizations/${organizationId}/members/${membershipId}/roles/${roleKey}`,
   );
 }
 

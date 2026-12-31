@@ -49,7 +49,7 @@ def safe_exception_handler(exc, context):
     elif response.status_code == 405:
         code = "METHOD_NOT_ALLOWED"
     elif response.status_code == 409:
-        code = "UNIQUE_CONFLICT"
+        code = default_code.upper() if default_code else "UNIQUE_CONFLICT"
     elif response.status_code == 429:
         code = "RATE_LIMITED"
 

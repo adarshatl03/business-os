@@ -9,4 +9,9 @@ urlpatterns = [
     path("api/v1/", include("health.urls")),
     path("api/v1/", include("identity.urls")),
     path("api/v1/", include("tenancy.urls")),
+    path("api/v1/", include("audit.urls")),
+    path("api/v1/", include("policy.urls")),
+    path("api/v1/", include("applications.urls")),
+    path("api/v1/", include("entities.urls")),
+    path("api/v1/", include("records.urls")),
 ]

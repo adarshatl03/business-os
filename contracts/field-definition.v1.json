@@ -1,0 +1,17 @@
+{
+  "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+  "entityId": "33333333-3333-4333-8333-333333333333",
+  "alias": "amount",
+  "label": "Amount",
+  "description": "Requested amount",
+  "type": "currency",
+  "required": true,
+  "unique": false,
+  "readOnly": false,
+  "searchable": false,
+  "indexed": true,
+  "defaultValue": null,
+  "validation": [{"kind": "min", "value": "0.00"}],
+  "configuration": {"currency": "INR", "scale": 2},
+  "status": "active"
+}

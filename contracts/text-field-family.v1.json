@@ -1,0 +1,71 @@
+{
+  "definitions": [
+    {
+      "type": "text",
+      "configuration": {"minLength": 1, "maxLength": 200, "trim": true},
+      "defaultValue": "Office supplies",
+      "required": true
+    },
+    {
+      "type": "multiline",
+      "configuration": {"minLength": 0, "maxLength": 5000, "trim": false},
+      "defaultValue": null,
+      "required": false
+    },
+    {
+      "type": "email",
+      "configuration": {"minLength": 0, "maxLength": 254, "trim": true},
+      "defaultValue": "builder@example.com",
+      "required": false
+    },
+    {
+      "type": "url",
+      "configuration": {"minLength": 0, "maxLength": 2048, "trim": true},
+      "defaultValue": "https://example.com/request",
+      "required": false
+    },
+    {
+      "type": "phone",
+      "configuration": {"minLength": 0, "maxLength": 32, "trim": true},
+      "defaultValue": "+91 98765 43210",
+      "required": false
+    }
+  ],
+  "invalidDefinitions": [
+    {
+      "type": "text",
+      "configuration": {"maxLength": 0},
+      "defaultValue": null,
+      "required": false
+    },
+    {
+      "type": "text",
+      "configuration": {"minLength": 10, "maxLength": 5},
+      "defaultValue": null,
+      "required": false
+    },
+    {
+      "type": "email",
+      "configuration": {"pattern": ".*"},
+      "defaultValue": null,
+      "required": false
+    },
+    {
+      "type": "url",
+      "configuration": {},
+      "defaultValue": "javascript:alert(1)",
+      "required": false
+    }
+  ],
+  "values": [
+    {"type": "text", "value": "  Chair  ", "canonical": "Chair", "valid": true},
+    {"type": "text", "value": "Line\nbreak", "canonical": null, "valid": false},
+    {"type": "multiline", "value": "Line\nbreak", "canonical": "Line\nbreak", "valid": true},
+    {"type": "email", "value": "not-an-email", "canonical": null, "valid": false},
+    {"type": "email", "value": "user@example.com", "canonical": "user@example.com", "valid": true},
+    {"type": "url", "value": "https://example.com", "canonical": "https://example.com", "valid": true},
+    {"type": "url", "value": "ftp://example.com", "canonical": null, "valid": false},
+    {"type": "phone", "value": "+91 98765 43210", "canonical": "+91 98765 43210", "valid": true},
+    {"type": "phone", "value": "abc", "canonical": null, "valid": false}
+  ]
+}

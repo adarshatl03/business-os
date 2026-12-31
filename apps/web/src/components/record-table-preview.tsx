@@ -24,6 +24,10 @@ const rows: PreviewRow[] = [
 ];
 
 export function RecordTablePreview() {
+  "use no memo";
+  // TanStack Table 8 returns a mutable instance. The compiler already skips this
+  // component; the lint still reports the known-incompatible hook.
+  // eslint-disable-next-line react-hooks/incompatible-library -- opted out with "use no memo"
   const table = useReactTable({
     data: rows,
     columns,

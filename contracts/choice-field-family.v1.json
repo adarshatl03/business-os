@@ -1,0 +1,61 @@
+{
+  "definitions": [
+    {
+      "type": "dropdown",
+      "configuration": {},
+      "defaultValue": null,
+      "required": true
+    },
+    {
+      "type": "radio",
+      "configuration": {},
+      "defaultValue": null,
+      "required": false
+    },
+    {
+      "type": "checkbox_group",
+      "configuration": {},
+      "defaultValue": [],
+      "required": false
+    },
+    {
+      "type": "multi_select",
+      "configuration": {},
+      "defaultValue": [],
+      "required": false
+    },
+    {
+      "type": "boolean",
+      "configuration": {},
+      "defaultValue": false,
+      "required": false
+    }
+  ],
+  "invalidDefinitions": [
+    {
+      "type": "dropdown",
+      "configuration": {"options": ["Operations"]},
+      "defaultValue": null,
+      "required": false
+    },
+    {
+      "type": "boolean",
+      "configuration": {},
+      "defaultValue": "true",
+      "required": false
+    },
+    {
+      "type": "dropdown",
+      "configuration": {},
+      "defaultValue": "Operations",
+      "required": false
+    }
+  ],
+  "values": [
+    {"type": "boolean", "value": true, "canonical": true, "valid": true},
+    {"type": "boolean", "value": 1, "canonical": null, "valid": false},
+    {"type": "boolean", "value": "true", "canonical": null, "valid": false},
+    {"type": "dropdown", "value": "Operations", "canonical": null, "valid": false},
+    {"type": "multi_select", "value": [], "canonical": [], "valid": true}
+  ]
+}

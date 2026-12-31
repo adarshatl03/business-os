@@ -1,10 +1,10 @@
 # Database Design — BusinessOS
 
-**Version:** 0.2 • **Status:** proposed logical design; bootstrap, identity and tenancy model migrations exist, remaining tables are unimplemented • **Trace:** E03, E05, E06–E12, E16–E19, E22–E24. See [system design](SYSTEM_DESIGN.md) and [ADR-002](adr/0002-tenancy.md), [ADR-003](adr/0003-dynamic-data.md), [ADR-010](adr/0010-global-email-identity.md). US-03-02 evidence for persistence, uniqueness, indexes, transactions and migrations is in sections 4–8. This is not a complete runnable schema.
+**Version:** 0.2 • **Status:** proposed logical design; bootstrap, identity, tenancy, policy, audit, application, entity metadata, record storage, record link, unique-value, auto-number sequence, idempotency receipt and record revision migrations exist, remaining tables are unimplemented • **Trace:** E03, E05, E06–E12, E16–E19, E22–E24. See [system design](SYSTEM_DESIGN.md) and [ADR-002](adr/0002-tenancy.md), [ADR-003](adr/0003-dynamic-data.md), [ADR-010](adr/0010-global-email-identity.md). US-03-02 evidence for persistence, uniqueness, indexes, transactions and migrations is in sections 4–8. This is not a complete runnable schema.
 
 ## 1. Storage strategy and conventions
 
-PostgreSQL shared database; tenant-scoped relational tables for integrity and metadata; JSONB dynamic field values. Stable UUID primary IDs; every tenant-owned row has non-null `organization_id`. Use composite unique `(organization_id, id)` on referenced tenant resources and composite FKs with tenant ID on every tenant-owned relationship, including entity/record/version consistency where required. Core global users and platform plan definitions are explicitly classified global; tenant membership joins are protected. No table-per-customer-entity for MVP. No EAV for primary record storage.
+PostgreSQL shared database; tenant-scoped relational tables for integrity and metadata; JSONB dynamic field values keyed by immutable field UUID. Missing keys, JSON null, empty strings and empty lists stay distinct. Stable UUID primary IDs; every tenant-owned row has non-null `organization_id`. Use composite unique `(organization_id, id)` on referenced tenant resources and composite FKs with tenant ID on every tenant-owned relationship, including entity/record/version consistency where required. Core global users and platform plan definitions are explicitly classified global; tenant membership joins are protected. No table-per-customer-entity for MVP. No EAV for primary record storage.
 
 Ownership (E03-03, proposed): organization is the isolation and data-ownership boundary. Each organization has one default workspace in the pilot; workspace is a grouping of applications, not a second tenant. Entities are application-local in the MVP and are not shared across applications. See [system design](SYSTEM_DESIGN.md) section 3.
 
@@ -50,19 +50,19 @@ Diagram is simplified; all tenant-owned edges include tenant constraints. A work
 | memberships, invitations | user, provisional `owner` / `member` role, active/revoked membership; invitation digest, expiry, use state | Unique active membership per organization/user; unique pending invitation per organization/email; consume invite once; invitation secrets stored as digests |
 | workspaces | organization, name, default flag | One default per organization initially; `UNIQUE (organization_id, id)` |
 | organization deletion requests | organization, requested_by, status `pending` / `cancelled` | Unique pending request per organization; creating a request does not delete tenant rows |
-| roles, role_assignments, permission_policies, field_permissions | scope IDs, actions/effect, predicates, field access | Default deny; valid references; version bump on changes |
-| applications | workspace, draft revision, active version pointer, status | Active pointer belongs to same application/tenant |
-| application_versions | app ID, sequence, manifest, checksum, published actor/time | Immutable; unique version sequence |
-| application_modules, navigation_items | app/version, target entity/view, order | Draft vs published representation explicit |
-| entities | app, stable logical ID, archived status | Tenant/app ownership; no reusing IDs |
-| entity_versions | entity, sequence, immutable schema JSON | Unique sequence; schema hash |
-| entity_fields, field_options | stable field IDs, entity, option IDs, archived state | IDs preserved; versioned descriptors in schema snapshot |
+| roles, role_assignments, permission_policies, field_permissions | organization, role key, membership assignment, scope IDs, actions/effect, predicates, field access | Default deny; seeded `owner` / `builder` / `manager` / `employee` / `auditor` roles; composite same-tenant FKs; FORCE RLS. Field permissions store a field UUID. Missing field rows hide the field. Field create seeds employee write, manager read and auditor read. Owner administration does not imply record access. `policy.resolution` combines assigned-role grants: most specific matching scope wins, deny overrides allow at that scope, and hidden field access wins. `policy.authorization` is the central default-deny service used by current organization admin and record routes. `policy.record_scope.apply_record_scope` applies `own`/`assigned`/`all` predicates to record querysets before list bounds. Team/department is not a pilot default. |
+| applications | workspace, draft revision, active version pointer, status | Implemented as `applications_application`: tenant, workspace, slug, name, description, icon, draft revision, status and active version. Composite same-tenant FKs; FORCE RLS. Active pointer belongs to the same application/tenant. Draft status cannot hold a published pointer. |
+| application_versions | app ID, sequence, manifest, checksum, published actor/time | Implemented as `applications_applicationversion`: immutable sequence, format-version-1 manifest JSON, SHA-256 checksum, publisher and published time. Runtime role has SELECT/INSERT only. Draft revisions stay on the application row and do not rewrite a published manifest. |
+| application_modules, navigation_items | app/version, target entity/view, order | Implemented now as draft `applications_navigationitem` rows with label, order and entity/view UUIDs. Published navigation is frozen in the version manifest. Navigation writes require an active entity on the same application. Composite entity/view FKs wait on E09/E15. |
+| entities | app, stable logical ID, archived status | Implemented as `entities_entity`: tenant, application, name, alias, draft revision, status and active version. Composite same-tenant FKs; FORCE RLS. Aliases stay unique per application after archive. |
+| entity_versions | entity, sequence, immutable schema JSON | Implemented as `entities_entityversion`: immutable sequence, schema JSON, checksum, publisher and published time. Runtime role has SELECT/INSERT only. |
+| entity_fields, field_options | stable field IDs, entity, option IDs, archived state | Implemented as `entities_entityfield`: UUID, alias, label, description, type, required/unique/read-only/searchable/indexed, default JSON, validation list, configuration object, `sort_order` and active/deprecated/archived status. Alias and type stay immutable after create. `sort_order` is unique per entity among active and deprecated fields. Text-family configuration stores `minLength`, `maxLength` and `trim`. Numeric configuration stores integer bounds or decimal `precision`/`scale` plus optional bounds; currency also stores a 3-letter code. Date-family configuration stores optional min/max bounds. Implemented as `entities_entityfieldoption`: stable option UUID, field, label, sort order and active/archived status. FORCE RLS and composite same-tenant FKs. Labels stay unique per field after archive. Field aliases stay unique per entity after archive. Archive sets status and keeps the row. |
 | entity_relationships | source/target entity and field, cardinality, delete policy | Same tenant; app-local in MVP |
-| entity_records | entity, schema_version, data JSONB, record_version, creator/updater, deleted_at | Tenant/entity/schema consistent; monotonic version |
-| record_links | source record/field, target record, relationship | Same tenant and configured entity types; canonical lookup link |
-| record_unique_values | entity, field, normalized canonical value, record | Unique tenant/entity/field/value constraint |
-| record_sequences | entity, field, scope, next_value | Atomic allocation; gaps allowed |
-| record_revisions | record, version, schema_version, restricted snapshot/diff, actor/time | Append-only; retention controls |
+| entity_records | entity, schema_version, data JSONB, record_version, creator/updater, deleted_at | Implemented as `records_entityrecord`: tenant, entity, pinned schema version, JSONB object payload, positive `record_version`, creator/updater, timestamps and `deleted_at`. Composite same-tenant FKs require the schema version to belong to the same entity. FORCE RLS. Soft delete keeps the row. Generic CRUD services persist validated canonical payloads through the ORM. Create applies field defaults. The server writes record-id and audit system fields into JSONB. List, get, update and delete apply authorized `own`/`assigned`/`all` record scopes before any bound or lookup. The server assigns auto-number values on create and preserves them on update. |
+| record_links | source record/field, target record, relationship | Implemented as `records_recordlink`: same-tenant source/target records, source field, relationship UUID and FORCE RLS. Composite FKs keep source and target on the configured entities. One target per source field. Create/PATCH rewrite links from validated lookup values. JSONB still stores the lookup UUID as a denormalized copy. Delete defaults to restrict while active incoming links exist. Cycles are rejected. Missing, deleted or unauthorized targets are marked on read. |
+| record_unique_values | entity, field, normalized canonical value, record | Implemented as `records_recorduniquevalue`: same-tenant entity, field, record and canonical text with FORCE RLS and composite FKs. Unique `(organization, entity, field, canonical_value)` enforces uniqueness without scanning JSONB. Create/PATCH reserve non-null, non-missing values. Missing, JSON null and optional blank text skip reservation. Soft delete releases the reservation. Restore re-reserves those values and returns 409 `UNIQUE_CONFLICT` if another active record now holds them. |
+| record_sequences | entity, field, next_value | Implemented as `records_recordsequence`: one same-tenant counter per auto-number field, positive `next_value`, FORCE RLS and composite FKs. Create locks the row, allocates, increments and formats `prefix`/`pad`. Gaps are allowed; committed numbers are never reused. |
+| record_revisions | record, version, schema_version, restricted snapshot/diff, actor/time | Implemented as `records_recordrevision`: append-only create/update/delete/restore snapshots and diffs, linked audit event, FORCE RLS and composite FKs. Runtime role has SELECT/INSERT only. History APIs re-apply current field masks. Retention of raw historical values remains a privacy decision. |
 | forms, form_versions, form_layouts | stable form ID, entity, version, layout/rules | Immutable published config |
 | views, view_versions, saved_filters | stable view ID, entity, config; user filter scope | No authority granted by saved filter |
 | rules, rule_versions, formulas | stable rule ID, version, typed AST | Validated before publication; formulas later |
@@ -71,14 +71,14 @@ Diagram is simplified; all tenant-owned edges include tenant constraints. A work
 | workflow_instances | record, pinned workflow/schema version, state, status, version | One active instance per record/workflow |
 | workflow_tasks | instance, assigned user/role, status, due, completion actor | State/task consistency enforced transactionally |
 | workflow_events | instance, event sequence, transition, actor, comments | Append-only; unique sequence |
-| idempotency_receipts | actor, route/operation, key, request hash, outcome, expiry | Unique scoped key; no duplicate business effect |
+| idempotency_receipts | actor, route/operation, key, request hash, outcome, expiry | Implemented as `records_idempotencyreceipt`: tenant, actor, `record.create` operation, key, request hash, resource type/id and 7-day expiry, with FORCE RLS. Unique `(organization, actor, operation, key)`. Receipts store the created record ID; replay re-renders the current authorized record. |
 | outbox_events, automation_runs | event ID, payload ref, lease, attempts, delivery status | Stable dedupe keys and bounded retries |
 | notifications, notification_deliveries | recipient, event/action key, safe message, outcome | Recipient membership checked; unique delivery keys |
 | files, record_attachments | object key, checksum, size/type, scan status; record/field link | Private; ready only after scan; same tenant |
 | import_jobs, import_errors, export_jobs | actor, schema version, state, counters, manifest, expires_at | Tenant/actor scoped; checkpoints and expiry |
 | plans, subscriptions, invoices, payment_events, usage_metrics | plan limits; period/status; provider event ID; usage reservations | Global plan definitions; tenant subscriptions; deduped verified payment events |
-| audit_logs, configuration_changes | actor, action, resource ID, safe delta, correlation ID, time | Protected append-only writer; scoped reads |
-| data_retention_policies, deletion_requests, support_grants | scope, retention, state, reason, approval/expiry | Controlled retention/authorized purge; time-limited support |
+| audit_logs, configuration_changes | actor, action, resource ID, safe delta, correlation ID, time | Implemented as `audit_auditevent`: tenant, actor, target, event, time, request ID, redacted before/after and reason. Runtime role can SELECT and INSERT only. Model updates/deletes are rejected. `GET /organizations/{id}/audit-events` requires `audit.read` and reapplies redaction. |
+| data_retention_policies, deletion_requests, support_grants | scope, retention, state, reason, approval/expiry | Implemented as `policy_supportgrant`: tenant, operator, requester, approver, reason, `members`/`records` scope, pending/active/revoked/expired, 5–120 minute duration and expiry. FORCE RLS. One open grant per organization and operator. Approval does not create membership. |
 
 Tables for general automation, integrations/webhooks, custom reports and marketplace are later additions. Full column types, constraints, Django models and migrations will be finalized during E03/E04 and relevant implementation tasks. The list is not a requirement to pre-create empty tables.
 
@@ -180,18 +180,18 @@ Relationship rows must also check that `source_field_id` / `relationship_id` bel
 
 ### 4.1 Unique values
 
-- Uniqueness is enforced by `record_unique_values`, not by scanning JSONB.
-- Only non-null, non-missing values reserve a key. Empty string reserves only if the field schema treats blank as a value; required text rejects blank before reservation.
+- Uniqueness is enforced by `record_unique_values`, not by scanning JSONB. Implemented reservation writes live in `records.unique.sync_record_unique_values`.
+- Only non-null, non-missing values reserve a key. Empty string reserves only if the field schema treats blank as a value; required text rejects blank before reservation. Optional blank text is stored and does not reserve.
 - Text default normalization: trim only, case-sensitive. Other normalization must be explicit in field metadata and frozen for that schema version.
-- Decimal/currency canonical form uses the field scale, for example `60000.00`.
+- Decimal/currency canonical form uses the field scale, for example `60000.00`. Record JSONB stores those strings. Server calculations use `Decimal` and revalidate scale, precision and range.
 - Option and lookup uniqueness uses UUID canonical text.
 - Canonical values longer than the configured bound are rejected, or hashed only with a collision-safe reviewed alternative. Silent truncation is forbidden.
-- Soft delete releases the active reservation in the same transaction. Restore reacquires it and fails with `UNIQUE_CONFLICT` if another active record holds the value.
-- Auto-number values are unique per tenant/entity/field and are never reused.
+- Soft delete releases the active reservation in the same transaction. Restore reacquires it and fails with `UNIQUE_CONFLICT` if another active record holds the value. Restore is E10-14.
+- Auto-number values are unique per tenant/entity/field and are never reused. Allocation locks `records_recordsequence` and never uses `MAX()+1`.
 
 ### 4.2 Revision history
 
-Each successful create/update/delete/restore appends a `record_revisions` row for the new `record_version`. Revisions are append-only for the runtime role. The snapshot stores authorized historical field values and link IDs needed to reconstruct the record; it does not grant later readers extra field access. History APIs re-apply current field masks. Retention of raw historical values remains a privacy decision (section 9).
+Each successful create/update/delete appends a `records_recordrevision` row for the new `record_version`. Restore remains E10-14. Revisions are append-only for the runtime role. The snapshot stores historical field values and link IDs needed to reconstruct the record; it does not grant later readers extra field access. History APIs re-apply current field masks. Existing records were backfilled at their current version. Retention of raw historical values remains a privacy decision (section 9).
 
 ## 5. JSONB value contract
 
@@ -206,23 +206,23 @@ Trace: E03-05.
 }
 ```
 
-Keys are immutable field UUIDs. Unknown keys are rejected on write.
+Keys are immutable field UUIDs. Unknown keys are rejected on write by `records.validation.validate_record_write`. Generic CRUD services persist those canonical payloads. |
 
 | Field type | JSONB storage | Notes |
 |---|---|---|
-| Text, multiline, email, URL, phone | JSON string | Max length from schema; default text max 200 for purchase item name |
-| Integer | JSON integer | Reject floats, numeric strings and booleans |
-| Decimal, currency, percentage | Canonical decimal string | Never JSON number; currency scale 2 for INR pilot |
-| Boolean | JSON boolean | |
-| Date | `YYYY-MM-DD` string | Date-only; no timezone conversion |
-| Time | `HH:MM:SS` string | No date component |
-| Datetime | UTC RFC 3339 string | Store/compare in UTC |
-| Choice / radio | Option UUID string | Label is display-only |
+| Text, multiline, email, URL, phone | JSON string | Max length from schema; default text max 200 for purchase item name. Metadata defaults: text 200 (cap 500), multiline 5000 (cap 20000), email 254, URL 2048, phone 32. Values must be strings; configured trim is the only allowed text canonicalization. |
+| Integer | JSON integer | Reject floats, numeric strings and booleans. Values stay within ±(2^53−1). Optional `minValue`/`maxValue`. |
+| Decimal, currency, percentage | Canonical decimal string | Never JSON number. Scale padding is allowed; excess scale is rejected. Defaults: decimal/currency precision 18 scale 2; percentage precision 7 scale 2; currency `INR`. |
+| Boolean | JSON boolean | Reject strings, integers and other truthy values |
+| Date | `YYYY-MM-DD` string | Date-only; no timezone conversion. Optional `minDate`/`maxDate`. |
+| Time | `HH:MM:SS` string | No date component and no timezone. Optional `minTime`/`maxTime`. |
+| Datetime | UTC RFC 3339 string | Store/compare in UTC. Offset input canonicalizes to UTC. Tenant timezone is display-only. Optional `minDateTime`/`maxDateTime`. |
+| Choice / radio | Option UUID string | Label is display-only. IDs stay stable after rename or archive |
 | Multi-select | Array of unique option UUID strings | Empty array is distinct from missing/null |
-| User lookup / record lookup | Not stored as authority in JSONB | Canonical association in `record_links`; API assembles authorized IDs |
+| User lookup / record lookup | Not stored as authority in JSONB | Canonical association in `record_links`; API assembles authorized IDs. Draft metadata stores user lookups with empty configuration and record lookups with `targetEntityId` for an active same-application entity. |
 | Attachment | Not stored as authority in JSONB | `record_attachments` |
-| Auto-number | Canonical string in JSONB plus sequence/unique rows | Server assigned; client input rejected |
-| Workflow status and audit metadata | Relational / derived | Direct PATCH rejected |
+| Auto-number | Canonical string in JSONB plus sequence/unique rows | Server assigned; client input rejected. Metadata requires read-only unique fields with optional `prefix` and `pad`. |
+| Workflow status and audit metadata | Relational / derived | Direct PATCH rejected. Metadata types `record_id`, `created_at`, `updated_at`, `created_by`, `updated_by` and `workflow_status` are read-only and reject client defaults. |
 
 Missing key, JSON `null`, empty string and empty list are distinct. Required means the value is present and not null, and not blank where the type requires a non-blank value. No arbitrary nested objects in scalar fields. Validate against the record's `schema_version_id` on every write.
 
@@ -270,19 +270,20 @@ Trace: E03-08 and E03-09.
 Acquire locks in this order, skipping unused classes:
 1. Organization quota / entitlement reservation, when the command consumes quota
 2. Application or entity maintenance lock, when publishing or migrating
-3. Record row
-4. Workflow instance
-5. Workflow task
-6. Sequence row for auto-number fields, ordered by `field_id`
-7. Unique-reservation and link rows, ordered by `(field_id, canonical_value)` or `(source_field_id, target_record_id)`
+3. Idempotency receipt for replay-sensitive commands
+4. Record row
+5. Workflow instance
+6. Workflow task
+7. Sequence row for auto-number fields, ordered by `field_id`
+8. Unique-reservation and link rows, ordered by `(field_id, canonical_value)` or `(source_field_id, target_record_id)`
 
 Do not lock later classes and then earlier ones. Network calls stay outside the transaction. Deadlock retries are allowed only for replay-safe commands with a bounded attempt count.
 
 ### 8.2 Write path
 
-Create/update validates membership, policy, schema version and expected `record_version`; assigns server fields; validates the complete merged record; inserts or updates the record row; writes links and unique reservations; increments `record_version`; appends revision, audit and outbox. The new record row is inserted before unique/link rows that reference it. Delete of a referenced record defaults to restrict. Soft delete sets `deleted_at`, releases unique reservations, and keeps history. Restore clears `deleted_at` only after uniqueness and relationship checks succeed.
+Create/update validates membership, policy, schema version and expected `record_version`; assigns server fields; validates the complete merged record; inserts or updates the record row; writes links and unique reservations; increments `record_version`; appends revision, audit and outbox. The new record row is inserted before unique/link rows that reference it. Delete of a referenced record defaults to restrict. Soft delete sets `deleted_at`, releases unique reservations, and keeps history. Restore revalidates the stored writable payload and lookup targets, then clears `deleted_at` only after uniqueness and relationship checks succeed. Soft-deleted rows are retained; automatic record purge is disabled until customer-approved retention exists. Tenant purge remains the offboarding sequence.
 
-Auto-number: lock `record_sequences`, allocate `next_value`, increment, write the formatted value, reserve uniqueness. Never use `MAX()+1`. Allocate inside the same record transaction so a rolled-back create does not consume a number. Numbers that were successfully committed are never reused. Gaps remain possible if a later operational repair skips a value; they are acceptable.
+Auto-number: lock `record_sequences`, allocate `next_value`, increment, write the formatted value, reserve uniqueness. Implemented in `records.sequences.allocate_auto_numbers`. Never use `MAX()+1`. Allocate inside the same record transaction so a rolled-back create does not consume a number. Numbers that were successfully committed are never reused. Gaps remain possible if a later operational repair skips a value; they are acceptable.
 
 ### 8.3 Compatibility classes
 

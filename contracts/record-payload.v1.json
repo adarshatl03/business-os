@@ -1,0 +1,132 @@
+{
+  "fields": [
+    {
+      "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      "type": "text",
+      "configuration": {"minLength": 0, "maxLength": 200, "trim": true}
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "type": "integer",
+      "configuration": {"minValue": 1, "maxValue": 10000}
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "type": "currency",
+      "configuration": {"currency": "INR", "precision": 18, "scale": 2, "minValue": "0.00"}
+    },
+    {
+      "id": "44444444-4444-4444-8444-444444444444",
+      "type": "date",
+      "configuration": {}
+    },
+    {
+      "id": "55555555-5555-4555-8555-555555555555",
+      "type": "datetime",
+      "configuration": {}
+    },
+    {
+      "id": "66666666-6666-4666-8666-666666666666",
+      "type": "boolean",
+      "configuration": {}
+    },
+    {
+      "id": "77777777-7777-4777-8777-777777777777",
+      "type": "multi_select",
+      "configuration": {}
+    },
+    {
+      "id": "88888888-8888-4888-8888-888888888888",
+      "type": "lookup",
+      "configuration": {"targetEntityId": "99999999-9999-4999-8999-999999999999"}
+    }
+  ],
+  "states": {
+    "missing": {"present": false, "value": null},
+    "null": {"present": true, "value": null},
+    "emptyString": {"present": true, "value": ""},
+    "emptyList": {"present": true, "value": []}
+  },
+  "validPayloads": [
+    {
+      "name": "canonical-values",
+      "input": {
+        "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1": "  Paper  ",
+        "22222222-2222-4222-8222-222222222222": 5,
+        "33333333-3333-4333-8333-333333333333": "60000.0",
+        "44444444-4444-4444-8444-444444444444": "2027-01-15",
+        "55555555-5555-4555-8555-555555555555": "2027-01-15T05:30:00+05:30",
+        "66666666-6666-4666-8666-666666666666": false,
+        "77777777-7777-4777-8777-777777777777": [
+          "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA"
+        ],
+        "88888888-8888-4888-8888-888888888888": "BBBBBBBB-BBBB-4BBB-8BBB-BBBBBBBBBBBB"
+      },
+      "canonical": {
+        "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1": "Paper",
+        "22222222-2222-4222-8222-222222222222": 5,
+        "33333333-3333-4333-8333-333333333333": "60000.00",
+        "44444444-4444-4444-8444-444444444444": "2027-01-15",
+        "55555555-5555-4555-8555-555555555555": "2027-01-15T00:00:00Z",
+        "66666666-6666-4666-8666-666666666666": false,
+        "77777777-7777-4777-8777-777777777777": [
+          "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        ],
+        "88888888-8888-4888-8888-888888888888": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+      }
+    },
+    {
+      "name": "null-and-empty-are-distinct",
+      "input": {
+        "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1": "",
+        "33333333-3333-4333-8333-333333333333": null,
+        "77777777-7777-4777-8777-777777777777": []
+      },
+      "canonical": {
+        "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1": "",
+        "33333333-3333-4333-8333-333333333333": null,
+        "77777777-7777-4777-8777-777777777777": []
+      }
+    },
+    {
+      "name": "uppercase-field-id-normalizes",
+      "input": {
+        "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAA1": "Desk"
+      },
+      "canonical": {
+        "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1": "Desk"
+      }
+    }
+  ],
+  "invalidPayloads": [
+    {"name": "alias-key", "input": {"amount": "60000.00"}},
+    {
+      "name": "unknown-field-id",
+      "input": {"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb": "x"}
+    },
+    {
+      "name": "currency-json-number",
+      "input": {"33333333-3333-4333-8333-333333333333": 60000}
+    },
+    {
+      "name": "integer-string",
+      "input": {"22222222-2222-4222-8222-222222222222": "5"}
+    },
+    {
+      "name": "boolean-string",
+      "input": {"66666666-6666-4666-8666-666666666666": "true"}
+    },
+    {
+      "name": "date-non-iso",
+      "input": {"44444444-4444-4444-8444-444444444444": "15/01/2027"}
+    },
+    {
+      "name": "lookup-label",
+      "input": {"88888888-8888-4888-8888-888888888888": "Vendor 1"}
+    },
+    {
+      "name": "payload-not-object",
+      "input": ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"]
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "definitions": [
+    {
+      "type": "record_id",
+      "configuration": {},
+      "readOnly": true,
+      "unique": true,
+      "defaultValue": null
+    },
+    {
+      "type": "created_at",
+      "configuration": {},
+      "readOnly": true,
+      "unique": false,
+      "defaultValue": null
+    },
+    {
+      "type": "updated_at",
+      "configuration": {},
+      "readOnly": true,
+      "unique": false,
+      "defaultValue": null
+    },
+    {
+      "type": "created_by",
+      "configuration": {},
+      "readOnly": true,
+      "unique": false,
+      "defaultValue": null
+    },
+    {
+      "type": "updated_by",
+      "configuration": {},
+      "readOnly": true,
+      "unique": false,
+      "defaultValue": null
+    },
+    {
+      "type": "auto_number",
+      "configuration": {"prefix": "PR-", "pad": 4},
+      "readOnly": true,
+      "unique": true,
+      "defaultValue": null
+    },
+    {
+      "type": "workflow_status",
+      "configuration": {},
+      "readOnly": true,
+      "unique": false,
+      "defaultValue": null
+    }
+  ],
+  "invalidDefinitions": [
+    {
+      "type": "auto_number",
+      "configuration": {"prefix": "PR-", "pad": 4},
+      "readOnly": false,
+      "unique": true,
+      "defaultValue": null
+    },
+    {
+      "type": "workflow_status",
+      "configuration": {},
+      "readOnly": true,
+      "unique": false,
+      "defaultValue": "draft"
+    },
+    {
+      "type": "created_at",
+      "configuration": {"timezone": "Asia/Kolkata"},
+      "readOnly": true,
+      "unique": false,
+      "defaultValue": null
+    }
+  ],
+  "values": [
+    {"type": "auto_number", "value": "PR-0001", "valid": false},
+    {"type": "workflow_status", "value": "draft", "valid": false},
+    {"type": "created_by", "value": null, "valid": true}
+  ]
+}

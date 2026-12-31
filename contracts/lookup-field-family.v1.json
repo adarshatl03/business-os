@@ -1,0 +1,52 @@
+{
+  "definitions": [
+    {
+      "type": "user",
+      "configuration": {},
+      "defaultValue": null,
+      "required": true
+    },
+    {
+      "type": "lookup",
+      "configuration": {"targetEntityId": "33333333-3333-4333-8333-333333333333"},
+      "defaultValue": null,
+      "required": false
+    }
+  ],
+  "invalidDefinitions": [
+    {
+      "type": "user",
+      "configuration": {"targetEntityId": "33333333-3333-4333-8333-333333333333"},
+      "defaultValue": null,
+      "required": false
+    },
+    {
+      "type": "lookup",
+      "configuration": {},
+      "defaultValue": null,
+      "required": false
+    },
+    {
+      "type": "lookup",
+      "configuration": {"targetEntityId": "Request"},
+      "defaultValue": null,
+      "required": false
+    }
+  ],
+  "values": [
+    {
+      "type": "user",
+      "value": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "canonical": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "valid": true
+    },
+    {"type": "user", "value": "Owner", "canonical": null, "valid": false},
+    {
+      "type": "lookup",
+      "value": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "canonical": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "valid": true
+    },
+    {"type": "lookup", "value": "Request 12", "canonical": null, "valid": false}
+  ]
+}

@@ -23,10 +23,12 @@ class RequestIdMiddleware:
         self.get_response = get_response
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
+        from audit.context import remember_request_id
         from tenancy.scope import remember_validated_tenant
 
         remember_validated_tenant(None)
         request_id = resolve_request_id(request.headers.get("X-Request-Id"))
+        remember_request_id(request_id)
         request.request_id = request_id  # type: ignore[attr-defined]
         started = time.monotonic()
         response = self.get_response(request)
@@ -54,4 +56,5 @@ class RequestIdMiddleware:
             },
         )
         remember_validated_tenant(None)
+        remember_request_id(None)
         return response

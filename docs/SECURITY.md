@@ -1,6 +1,6 @@
 # Security, Privacy and Threat Model — BusinessOS
 
-**Status:** proposed security design; no audit, compliance certification or penetration test completed. **Trace:** E03-07, E03-12, E05–E07, E10–E20, E22–E25. Section 2 records authorization precedence. Section 3 records the threat model and abuse cases. No real customer data until applicable controls and tests are evidenced. Reference baselines are in [MASTER_PLAN](MASTER_PLAN.md); validate applicable standards and legal obligations before launch.
+**Status:** proposed security design; no audit, compliance certification or penetration test completed. **Trace:** E03-07, E03-12, E05–E07, E10–E20, E22–E25. Section 2 records authorization precedence. E07-02 implements grant combination in `policy.resolution`. E07-03 implements the central `policy.authorization` service. Existing organization admin and record routes use that service. File, workflow and support HTTP routes must call it when those modules land. Section 3 records the threat model and abuse cases. No real customer data until applicable controls and tests are evidenced. Reference baselines are in [MASTER_PLAN](MASTER_PLAN.md); validate applicable standards and legal obligations before launch.
 
 ## 1. Assets and trust boundaries
 
@@ -10,7 +10,7 @@ Threat assumptions: attacker can change every request ID/header/body, replay a c
 
 ## 2. Authorization policy contract
 
-Trace: E03-07. Proposed precedence; E07 implements and tests the combinations.
+Trace: E03-07, E07-02, E07-03, E07-11. Grant combination is implemented in `apps/api/policy/resolution.py`. `apps/api/policy/authorization.py` is the central service: unknown actions deny, and a missing grant denies. Current organization admin and record routes call that service. Owner administration and configuration-only builder roles do not grant record access. `authorize` reloads the membership and may reuse a short tenant-scoped cache entry keyed by policy revision and current role assignments. The owner Policy roles panel is a confirmation UI only; the API still authorizes assignment and revocation. Operator support access requires MFA, owner approval, a 5–120 minute expiry and an unexpired grant. `authorize_support` default-denies missing or expired grants. Members-scope grants cannot authorize `support.records.read`. The operator session is not switched to a tenant member.
 
 Default deny. Unknown action, invalid policy, missing tenant context or inactive membership fails closed.
 
@@ -29,6 +29,22 @@ Every protected action evaluates all of the following, in order. A later allow c
 
 Record access is the union of valid allow predicates, minus applicable deny predicates. Organization owner, builder, creator and platform operator do not receive implicit production-record rights.
 
+### 2.1.1 Role and grant combination
+
+System role keys are labels for seeded policies. They are not a privilege ladder: `owner` does not outrank `auditor`, and holding one role never inherits another role's grants.
+
+For one action and target:
+
+1. Missing membership, inactive membership, tenant mismatch, deleted tenant, blank action or invalid policy denies.
+2. Collect policies from every role assigned to the membership in the same organization.
+3. Keep policies whose scope matches the target. Organization policies match without a scope ID. Workspace, application, entity, record, field and workflow policies match only when the target supplies the same UUID.
+4. The most specific matching scope wins: field, then record or workflow, then entity, then application, then workspace, then organization.
+5. At that winning scope, any explicit deny overrides every allow. Otherwise a matching allow permits the action.
+6. Record-scope predicates on winning allows are unioned (`own`, `assigned`, `all`). An allow with no record-scope predicate is unrestricted for that action.
+7. Field masks combine separately: any `hidden` wins, otherwise `write` outranks `read`, and a missing field row hides the field. A hidden field denies an otherwise allowed action when the target includes that field.
+
+No matching policy denies.
+
 ### 2.2 Scopes
 
 | Scope | Pilot predicates | Enforcement |
@@ -40,7 +56,7 @@ Record access is the union of valid allow predicates, minus applicable deny pred
 | Workflow | submit, approve, request changes, reject, withdraw, override | Canonical service + current task eligibility |
 | Operator | safe metadata, job operations, scoped support grant | Separate role, MFA, audited expiring grant |
 
-Team/department record scope is not a pilot default. Purchase department is a choice field, not an organization hierarchy. Broader scopes require a later explicit design.
+Team/department record scope is not a pilot default. Purchase department is a choice field, not an organization hierarchy. Broader scopes require a later explicit design. Implemented queryset filtering lives in `policy.record_scope.apply_record_scope` and is applied to record list, get, update and delete before any list bound. `own` matches `created_by`. `assigned` unions open workflow-task records and matches none until those tasks exist. `all` requires an explicit grant. Unknown predicates fail closed.
 
 ### 2.3 Field masks
 
@@ -49,6 +65,7 @@ Team/department record scope is not a pilot default. Purchase department is a ch
 - Write requires field `write` and a non-hidden state. Direct API, import, bulk update and workflow edits use the same mask.
 - A trusted workflow guard may read a hidden field only when the workflow definition explicitly authorizes that evaluation and the result does not disclose the value to an unauthorized actor.
 - Historical revisions re-apply current field masks.
+- Implemented record API masks live in `policy.field_masks`. Missing field rows hide the field. Field create seeds employee write (read for read-only/system fields), manager read and auditor read. Owner and builder receive no default field rows. Hidden field IDs are omitted from record error payloads. Import, bulk and workflow paths must use the same helpers when those modules land.
 
 ### 2.4 Builder versus production data
 
@@ -127,7 +144,7 @@ Trace: E03-12. Each case assumes the attacker can alter IDs, headers, bodies and
 ### Operations
 
 - [ ] Protected secrets, separate environments, database roles and cloud credentials; rotate secrets and restrict CI deploy privileges. Dependencies/license scan, patch process, production debug disabled.
-- [ ] Audit high-impact actions: login/security changes, grant changes, publish, record mutation, transition, export, support grants, billing, closure. Append-only application audit, protected retention deletion, no passwords/tokens/full sensitive payloads; no claim of tamper-proofing against DB administrators.
+- [ ] Audit high-impact actions: login/security changes, grant changes, publish, record mutation, transition, export, support grants, billing, closure. Append-only application audit, protected retention deletion, no passwords/tokens/full sensitive payloads; no claim of tamper-proofing against DB administrators. Partial evidence: `audit.append_audit_event` records tenant organization mutations and support-grant request, approval, revoke, deny and member-read events with redacted before/after details. Runtime role cannot UPDATE or DELETE audit rows. `GET /organizations/{id}/audit-events` requires `audit.read` and returns redacted details. Remaining action coverage and retention deletion stay open.
 - [ ] Alert suspicious authentication, cross-tenant denial spikes, abnormal downloads/exports, queue failures and backup issues. Verify restore, incident runbook and communication decision process.
 
 ## 5. Privacy and retention design

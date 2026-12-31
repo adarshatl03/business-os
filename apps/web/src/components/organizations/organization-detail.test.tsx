@@ -22,10 +22,46 @@ const member = {
   mfaEnrollmentRequired: false,
 };
 
+const policyCatalog = [
+  { id: "role-owner", key: "owner", name: "Owner", isSystem: true },
+  { id: "role-builder", key: "builder", name: "Builder", isSystem: true },
+  { id: "role-manager", key: "manager", name: "Manager", isSystem: true },
+  { id: "role-employee", key: "employee", name: "Employee", isSystem: true },
+  { id: "role-auditor", key: "auditor", name: "Auditor", isSystem: true },
+];
+
+function policyRoleResponse(url: string, init?: RequestInit) {
+  if (init?.method && init.method !== "GET") {
+    return null;
+  }
+  if (url.endsWith("/organizations/org-1/roles")) {
+    return {
+      ok: true,
+      json: async () => ({ roles: policyCatalog, requestId: "web" }),
+    };
+  }
+  const match = url.match(/\/members\/([^/]+)\/roles$/);
+  if (!match) {
+    return null;
+  }
+  const roles =
+    match[1] === "mem-owner"
+      ? [policyCatalog[0]]
+      : [{ id: "role-employee", key: "employee", name: "Employee", isSystem: true }];
+  return {
+    ok: true,
+    json: async () => ({ membershipId: match[1], roles, requestId: "web" }),
+  };
+}
+
 describe("OrganizationDetail", () => {
   it("shows a transfer error from the API", async () => {
     const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const policyRoles = policyRoleResponse(url, init);
+      if (policyRoles) {
+        return policyRoles;
+      }
       if (url.endsWith("/switch") && init?.method === "POST") {
         return {
           ok: true,
@@ -107,6 +143,10 @@ describe("OrganizationDetail", () => {
   it("shows a remove-member error from the API", async () => {
     const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const policyRoles = policyRoleResponse(url, init);
+      if (policyRoles) {
+        return policyRoles;
+      }
       if (url.endsWith("/switch") && init?.method === "POST") {
         return {
           ok: true,
@@ -186,6 +226,10 @@ describe("OrganizationDetail", () => {
   it("shows a deletion-request error from the API", async () => {
     const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const policyRoles = policyRoleResponse(url, init);
+      if (policyRoles) {
+        return policyRoles;
+      }
       if (url.endsWith("/switch") && init?.method === "POST") {
         return {
           ok: true,
@@ -267,6 +311,10 @@ describe("OrganizationDetail", () => {
   it("hides owner controls from members", async () => {
     const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const policyRoles = policyRoleResponse(url, init);
+      if (policyRoles) {
+        return policyRoles;
+      }
       if (url.endsWith("/switch") && init?.method === "POST") {
         return {
           ok: true,
@@ -328,6 +376,7 @@ describe("OrganizationDetail", () => {
     expect(screen.queryByRole("heading", { name: "Invite member" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Pending invitations" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Transfer ownership" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Policy roles" })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Remove owner@example.com" }),
     ).not.toBeInTheDocument();
@@ -337,6 +386,10 @@ describe("OrganizationDetail", () => {
   it("hides organization forms after a not-found load", async () => {
     const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const policyRoles = policyRoleResponse(url, init);
+      if (policyRoles) {
+        return policyRoles;
+      }
       if (url.endsWith("/switch") && init?.method === "POST") {
         return {
           ok: false,
@@ -382,6 +435,10 @@ describe("OrganizationDetail", () => {
     ];
     const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const policyRoles = policyRoleResponse(url, init);
+      if (policyRoles) {
+        return policyRoles;
+      }
       if (url.endsWith("/switch") && init?.method === "POST") {
         return {
           ok: true,

@@ -1,0 +1,48 @@
+from django.db import migrations
+
+COMPOSITE_FKS = """
+ALTER TABLE entities_entityfieldoption
+    ADD CONSTRAINT entities_option_field_same_tenant
+    FOREIGN KEY (organization_id, field_id)
+    REFERENCES entities_entityfield (organization_id, id);
+"""
+
+DROP_COMPOSITE_FKS = """
+ALTER TABLE entities_entityfieldoption
+    DROP CONSTRAINT IF EXISTS entities_option_field_same_tenant;
+"""
+
+FORWARD = """
+ALTER TABLE entities_entityfieldoption ENABLE ROW LEVEL SECURITY;
+ALTER TABLE entities_entityfieldoption FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY entities_entityfieldoption_tenant ON entities_entityfieldoption
+    USING (organization_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+    WITH CHECK (organization_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+"""
+
+REVERSE = """
+DROP POLICY IF EXISTS entities_entityfieldoption_tenant ON entities_entityfieldoption;
+ALTER TABLE entities_entityfieldoption NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE entities_entityfieldoption DISABLE ROW LEVEL SECURITY;
+"""
+
+
+def grant_runtime(apps, schema_editor) -> None:  # type: ignore[no-untyped-def]
+    if schema_editor.connection.vendor != "postgresql":
+        return
+    from tenancy.db_roles import grant_runtime_on_current_database
+
+    grant_runtime_on_current_database()
+
+
+class Migration(migrations.Migration):
+    dependencies = [
+        ("entities", "0004_field_options"),
+    ]
+
+    operations = [
+        migrations.RunSQL(COMPOSITE_FKS, DROP_COMPOSITE_FKS),
+        migrations.RunSQL(FORWARD, REVERSE),
+        migrations.RunPython(grant_runtime, migrations.RunPython.noop),
+    ]

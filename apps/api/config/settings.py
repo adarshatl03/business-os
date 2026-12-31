@@ -43,6 +43,11 @@ INSTALLED_APPS = [
     "bootstrap",
     "identity",
     "tenancy",
+    "policy",
+    "audit",
+    "applications",
+    "entities",
+    "records",
 ]
 
 AUTH_USER_MODEL = "identity.User"

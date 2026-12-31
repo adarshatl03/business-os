@@ -286,6 +286,7 @@ class InvitationRevokeView(APIView):
             invitation = revoke_invitation(
                 organization=organization,
                 invitation_id=invitation_id,
+                actor=actor,
             )
         except InvitationFailed as exc:
             raise ValidationError({"invitation": [str(exc) or SAFE_INVITE_FAILURE]}) from exc
@@ -445,6 +446,7 @@ class OrganizationDetailView(APIView):
                 organization=organization,
                 name=serializer.validated_data.get("name"),
                 timezone=serializer.validated_data.get("timezone"),
+                actor=actor,
             )
         except DjangoValidationError as exc:
             if hasattr(exc, "message_dict"):
@@ -502,6 +504,7 @@ class MemberDetailView(APIView):
                 organization=organization,
                 membership_id=membership_id,
                 role=serializer.validated_data["role"],
+                actor=actor,
             )
         except DjangoValidationError as exc:
             if hasattr(exc, "message_dict"):
@@ -528,6 +531,7 @@ class MemberDetailView(APIView):
             membership = revoke_membership(
                 organization=organization,
                 membership_id=membership_id,
+                actor=actor,
             )
         except DjangoValidationError as exc:
             if hasattr(exc, "message_dict"):
@@ -675,7 +679,7 @@ class OrganizationExportView(APIView):
             return _rate_limited(exc, request)
         except ReauthenticationFailed as exc:
             raise ValidationError({"password": [str(exc) or SAFE_REAUTH_FAILURE]}) from exc
-        organization = record_metadata_export(organization=organization)
+        organization = record_metadata_export(organization=organization, actor=actor)
         payload = build_organization_export(organization=organization)
         return Response(
             OrganizationExportSerializer(

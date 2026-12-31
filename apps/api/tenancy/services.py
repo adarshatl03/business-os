@@ -8,6 +8,7 @@ from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from audit.services import append_audit_event
 from identity.email import normalize_email
 from identity.models import User
 from identity.reauth import reauthenticate
@@ -48,11 +49,17 @@ def provision_organization(
                 name=DEFAULT_WORKSPACE_NAME,
                 is_default=True,
             )
-            Membership.objects.create(
+            owner_membership = Membership.objects.create(
                 organization=organization,
                 user=actor,
                 role=Membership.Role.OWNER,
                 status=Membership.Status.ACTIVE,
+            )
+            from policy.seeding import initialize_organization_policy
+
+            initialize_organization_policy(
+                organization=organization,
+                owner_membership=owner_membership,
             )
     except IntegrityError as exc:
         raise UniqueConflict() from exc
@@ -64,13 +71,26 @@ def update_organization_settings(
     organization: Organization,
     name: str | None = None,
     timezone: str | None = None,
+    actor: User | None = None,
 ) -> Organization:
+    before = {"name": organization.name, "timezone": organization.timezone}
     if name is not None:
         organization.name = name
     if timezone is not None:
         organization.timezone = timezone
     organization.full_clean(validate_unique=False)
-    organization.save()
+    with transaction.atomic():
+        organization.save()
+        if actor is not None:
+            append_audit_event(
+                organization=organization,
+                actor=actor,
+                target_type="organization",
+                target_id=organization.id,
+                event="organization.settings.update",
+                before=before,
+                after={"name": organization.name, "timezone": organization.timezone},
+            )
     return organization
 
 
@@ -131,6 +151,7 @@ def assign_membership_role(
     organization: Organization,
     membership_id,
     role: str,
+    actor: User | None = None,
 ) -> Membership:
     if role not in {Membership.Role.OWNER, Membership.Role.MEMBER}:
         raise ValidationError({"role": "Enter a valid membership role."})
@@ -154,13 +175,32 @@ def assign_membership_role(
         ):
             raise ValidationError({"role": "The last owner cannot be demoted."})
         if membership.role != role:
+            previous_role = membership.role
             membership.role = role
             membership.save(update_fields=["role", "updated_at"])
+            from policy.seeding import sync_membership_role_assignment
+
+            sync_membership_role_assignment(membership=membership)
             _bump_policy_revision(locked_organization)
+            if actor is not None:
+                append_audit_event(
+                    organization=locked_organization,
+                    actor=actor,
+                    target_type="membership",
+                    target_id=membership.id,
+                    event="organization.members.role",
+                    before={"role": previous_role},
+                    after={"role": membership.role},
+                )
         return membership
 
 
-def revoke_membership(*, organization: Organization, membership_id) -> Membership:
+def revoke_membership(
+    *,
+    organization: Organization,
+    membership_id,
+    actor: User | None = None,
+) -> Membership:
     with transaction.atomic():
         locked_organization = _lock_organization(organization)
         membership = (
@@ -183,6 +223,16 @@ def revoke_membership(*, organization: Organization, membership_id) -> Membershi
         membership.status = Membership.Status.REVOKED
         membership.save(update_fields=["status", "updated_at"])
         _bump_policy_revision(locked_organization)
+        if actor is not None:
+            append_audit_event(
+                organization=locked_organization,
+                actor=actor,
+                target_type="membership",
+                target_id=membership.id,
+                event="organization.members.revoke",
+                before={"status": Membership.Status.ACTIVE},
+                after={"status": membership.status},
+            )
         return membership
 
 
@@ -229,9 +279,22 @@ def transfer_ownership(
         target.save(update_fields=["role", "updated_at"])
         actor_membership.role = Membership.Role.MEMBER
         actor_membership.save(update_fields=["role", "updated_at"])
+        from policy.seeding import sync_membership_role_assignment
+
+        sync_membership_role_assignment(membership=target)
+        sync_membership_role_assignment(membership=actor_membership)
         if _active_owner_count(organization=locked_organization) < 1:
             raise ValidationError({"membershipId": "The last owner cannot be removed."})
         _bump_policy_revision(locked_organization)
+        append_audit_event(
+            organization=locked_organization,
+            actor=actor,
+            target_type="organization",
+            target_id=locked_organization.id,
+            event="organization.owner.transfer",
+            before={"ownerMembershipId": str(actor_membership.id)},
+            after={"ownerMembershipId": str(target.id)},
+        )
         actor_membership.refresh_from_db()
         target.refresh_from_db()
         return actor_membership, target
@@ -260,14 +323,36 @@ def close_organization(
                 "updated_at",
             ]
         )
+        append_audit_event(
+            organization=locked,
+            actor=actor,
+            target_type="organization",
+            target_id=locked.id,
+            event="organization.close",
+            before={"status": Organization.Status.ACTIVE},
+            after={"status": locked.status},
+        )
         return locked
 
 
-def record_metadata_export(*, organization: Organization) -> Organization:
+def record_metadata_export(
+    *,
+    organization: Organization,
+    actor: User | None = None,
+) -> Organization:
     with transaction.atomic():
         locked = _lock_organization(organization)
         locked.last_metadata_exported_at = timezone.now()
         locked.save(update_fields=["last_metadata_exported_at", "updated_at"])
+        if actor is not None:
+            append_audit_event(
+                organization=locked,
+                actor=actor,
+                target_type="organization",
+                target_id=locked.id,
+                event="organization.export",
+                after={"exported": True},
+            )
         return locked
 
 
@@ -303,11 +388,20 @@ def create_deletion_request(
         if existing is not None:
             raise UniqueConflict("A deletion request is already pending.")
         try:
-            return OrganizationDeletionRequest.objects.create(
+            request_row = OrganizationDeletionRequest.objects.create(
                 organization=locked,
                 requested_by=actor,
                 status=OrganizationDeletionRequest.Status.PENDING,
             )
+            append_audit_event(
+                organization=locked,
+                actor=actor,
+                target_type="deletion_request",
+                target_id=request_row.id,
+                event="organization.deletion.request",
+                after={"status": request_row.status},
+            )
+            return request_row
         except IntegrityError as exc:
             raise UniqueConflict("A deletion request is already pending.") from exc
 
@@ -334,6 +428,15 @@ def reopen_organization(
         locked.status = Organization.Status.ACTIVE
         locked.policy_revision += 1
         locked.save(update_fields=["status", "policy_revision", "updated_at"])
+        append_audit_event(
+            organization=locked,
+            actor=actor,
+            target_type="organization",
+            target_id=locked.id,
+            event="organization.reopen",
+            before={"status": Organization.Status.CLOSING},
+            after={"status": locked.status},
+        )
         return locked
 
 
@@ -473,6 +576,14 @@ def issue_invitation(
                 invited_by=actor,
                 expires_at=now + timedelta(seconds=settings.TENANCY_INVITATION_TTL_SECONDS),
             )
+            append_audit_event(
+                organization=organization,
+                actor=actor,
+                target_type="invitation",
+                target_id=invitation.id,
+                event="organization.invitation.issue",
+                after={"email": invitation.email, "role": invitation.role},
+            )
     except IntegrityError as exc:
         raise UniqueConflict("A pending invitation already exists for that email.") from exc
     _send_invitation_email(invitation=invitation, raw_token=raw_token)
@@ -494,7 +605,12 @@ def list_pending_invitations(*, organization: Organization) -> list[Invitation]:
     )
 
 
-def revoke_invitation(*, organization: Organization, invitation_id) -> Invitation:  # type: ignore[no-untyped-def]
+def revoke_invitation(
+    *,
+    organization: Organization,
+    invitation_id,
+    actor: User | None = None,
+) -> Invitation:  # type: ignore[no-untyped-def]
     now = timezone.now()
     with transaction.atomic():
         invitation = (
@@ -509,6 +625,16 @@ def revoke_invitation(*, organization: Organization, invitation_id) -> Invitatio
         invitation.status = Invitation.Status.REVOKED
         invitation.used_at = now
         invitation.save(update_fields=["status", "used_at", "updated_at"])
+        if actor is not None:
+            append_audit_event(
+                organization=organization,
+                actor=actor,
+                target_type="invitation",
+                target_id=invitation.id,
+                event="organization.invitation.revoke",
+                before={"status": Invitation.Status.PENDING},
+                after={"status": invitation.status},
+            )
         return invitation
 
 
@@ -557,6 +683,9 @@ def accept_invitation(*, actor: User, invitation_id, raw_token: str) -> Membersh
                 role=invitation.role,
                 status=Membership.Status.ACTIVE,
             )
+            from policy.seeding import sync_membership_role_assignment
+
+            sync_membership_role_assignment(membership=membership)
             invitation.status = Invitation.Status.ACCEPTED
             invitation.used_at = now
             invitation.save(update_fields=["status", "used_at", "updated_at"])

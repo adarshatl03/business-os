@@ -33,7 +33,7 @@ The ChatGPT master plan said not to start with a drag-and-drop designer, CRM/ERP
 | Priority | ChatGPT request | This chat |
 |---|---|---|
 | 1 | Freeze first commercial scope in a PRD | Draft exists; founder/customer review missing |
-| 2 | System design, schema and security | Design docs and ADRs exist; implementation only through tenancy |
+| 2 | System design, schema and security | Design docs and ADRs exist; implementation covers identity, tenancy and policy metadata |
 | 3 | Convert requirements into backlog | `TODO.md` has 101 stories / 363 tasks |
 | 4 | Working vertical slice: entity, form, submit, approve, audit | Not started. Current product is accounts + organizations only |
 
@@ -47,21 +47,21 @@ Status meanings:
 
 | Gap | Problem | Status after this chat | What is still missing |
 |---|---|---|---|
-| G01 | Cross-tenant data leakage | Partial | Org APIs, RLS, runtime role, metadata export, deletion requests, pending invitation lists and two-tenant tests for current tenancy objects exist. Record/file/search isolation and E07 are missing. E06-12 is incomplete |
+| G01 | Cross-tenant data leakage | Partial | Org APIs, RLS, runtime role, metadata export, deletion requests, pending invitation lists, policy metadata RLS, record CRUD tenant checks and two-tenant tests for current tenancy objects exist. File/search isolation remains missing. E06-12 is incomplete |
 | G02 | Uncontrolled schema changes | Open | No entity/schema versioning implementation |
 | G03 | Broken field dependencies | Open | No field metadata engine |
 | G04 | Published app changes unexpectedly | Open | No draft/publish runtime |
-| G05 | Dynamic field validation bypass | Open | No record write path |
-| G06 | Concurrent record changes | Open | No record versioning |
+| G05 | Dynamic field validation bypass | Partial | Record CRUD writes call `records.validation.validate_record_write`. Field-permission write masks, imports and workflow writes are still missing |
+| G06 | Concurrent record changes | Partial | `expectedRecordVersion`/`If-Match`, concurrent update tests and record-create idempotency receipts exist; workflow transition idempotency remains E16 |
 | G07 | Duplicate approvals | Open | No workflow engine |
 | G08 | Workflow changes during execution | Open | No workflow instances |
 | G09 | Missing approvers | Open | No approver resolution |
 | G10 | Unauthorized field access | Open | Permission engine not started |
 | G11 | Invalid relationship references | Open | No record links |
-| G12 | Record uniqueness race | Open | No unique-value table |
+| G12 | Record uniqueness race | Partial | Unique reservations, auto-number sequences and restore uniqueness conflicts have tests |
 | G13 | Insecure file downloads | Open | Files not implemented |
 | G14 | Sensitive data in application logs | Partial | Request IDs and some redaction exist. Restricted-field and worker-log review not done |
-| G15 | No historical change tracking | Open | No record revisions or protected audit |
+| G15 | No historical change tracking | Partial | Record create/update/delete/restore revisions and masked history exist; workflow history remains later |
 | G16 | Backup exists but cannot restore | Open | No restore drill |
 | G17 | Broken or partial imports | Open | Import not implemented |
 | G18 | Excel formula injection | Open | Export not implemented |
@@ -70,7 +70,7 @@ Status meanings:
 | G21 | Expired subscriptions mishandle data | Open | Entitlements not implemented |
 | G22 | Tenant deletion leaves data behind | Partial | Close/reopen and [TENANT_OFFBOARDING.md](TENANT_OFFBOARDING.md) exist. Export/purge is not implemented |
 | G23 | Notification delivery failure | Open | Outbox/worker not implemented |
-| G24 | Timezone inconsistencies | Partial | Organization timezone is stored. Record date-only/UTC tests are missing |
+| G24 | Timezone inconsistencies | Partial | Organization timezone is stored. Record create keeps date-only values and canonicalizes offset datetimes to UTC; display formatting remains later |
 | G25 | External automation loops | Deferred | General automation stays disabled |
 | G26 | Webhook replay | Deferred | Webhooks stay disabled |
 | G27 | Uncontrolled resource consumption | Partial | Auth/invite throttles exist. Tenant quotas are missing |
@@ -79,7 +79,7 @@ Status meanings:
 | G30 | No configuration portability | Deferred | Package export/import is later |
 | G31 | Builder modifies live customer data | Open | No builder/preview runtime |
 | G32 | Cross-tenant cache leakage | Partial | Tenant cache-key helpers and reuse tests exist. Gap remains open until full cache/job evidence |
-| G33 | Privileged support misuse | Open | No support-grant path |
+| G33 | Privileged support misuse | Partial | Owner-approved expiring grants and deny/audit exist for the current member support-view. Record support reads remain later |
 | G34 | No incident response process | Open | No tabletop/runbook evidence |
 | G35 | Product becomes too complicated | Open | No assisted onboarding evidence |
 | G36 | Customers will not pay | Open | No paid-pilot evidence |
@@ -91,7 +91,7 @@ Status meanings:
 | G42 | Background jobs lose tenant context | Partial | `tenant_job_scope` helper exists. No worker yet |
 | G43 | Unsafe schema rollback | Open | No schema migration runtime |
 | G44 | Automation changes partial data | Deferred | Automation stays disabled |
-| G45 | Customer accidentally deletes records | Open | No recycle bin |
+| G45 | Customer accidentally deletes records | Partial | Recycle-bin list and restore exist; recycle-bin UI remains later |
 | G46 | No accessible mobile interface | Partial | Identity/org screens exist. No WCAG/mobile report |
 | G47 | Lack of regional language support | Deferred | English-assisted pilot; localization later |
 | G48 | Permission changes not immediately applied | Partial | Session and membership revocation exist. Role/permission cache invalidation is E07 |
@@ -126,7 +126,7 @@ These were not explicit ChatGPT remaining gaps, but they now affect delivery:
 - Staff operators can suspend, unsuspend and mark deleted through reviewed `/api/v1/operator/organizations/{id}/suspend`, `/unsuspend` and `/mark-deleted` routes. Those routes return organization metadata only and do not grant tenant record access. Mark-deleted does not purge rows.
 - E06-12 cannot finish until record joins and tenant exports exist.
 - E05 and E06 parent stories remain incomplete even where child tasks are ticked.
-- E07 cannot honestly start until E06 isolation evidence is complete.
+- E06 isolation for current tenancy objects is evidenced. E06-12 stays open for record joins and record/file export. E07-01 through E07-03 policy metadata, grant resolution and the central authorization service are implemented. E07-09 and E07-10 audit events, append-only storage and authorized redacted reads exist for current organization mutations. E07-11 support grants require MFA, owner approval, reason, expiry and audit; support-view does not impersonate a member. E07-12 permission matrix covers current API surfaces and seeded roles, including application configure. Record scopes and field write masks remain open. E08-01 metadata tables, E08-02 application list/create/detail/update routes, E08-03 draft navigation routes, E08-04 entity attach/detach routes, the E08-05 published snapshot contract, E09-01 entity identity tables, the E09-02 field metadata contract, E09-03 text-family validation, E09-04 numeric-family validation, E09-05 date-family validation and E09-06 choice/boolean option metadata, E09-07 lookup definitions, E09-08 system-field metadata and E09-10 type-specific default validation exist.
 - ChatGPT listed eight ADRs. This repo added ADR-009 pinned runtimes, ADR-010 email identity and ADR-011 MFA secret encryption.
 - ChatGPT assumed FormixUI reuse. This chat vendored native-control source and banned the package dependency.
 
@@ -150,8 +150,8 @@ This chat added or materially changed:
 
 Engineering, still synthetic-only:
 
-1. Finish E06-12 after record joins and record/file export paths exist, or keep E06 open and do not start E07 until isolation evidence is complete. Current tenancy routes now also cover foreign reopen, own-member list isolation, simultaneous runtime connections, and operator mark-deleted leaving the other tenant readable.
-2. Keep E07 as the next isolation/authorization epic after E06.
+1. Attachment metadata E09-09 waits on the E17 file service. Field metadata through E09-13 is in place except attachments. Record storage, canonical payloads, write validation, CRUD APIs, PATCH merge, defaults, system-field protections, decimal-safe storage/calculation, E07-04 record scopes, E07-05 field masks, E10-07 record links, E10-08 lookup restrict/cycle/missing-target behavior, E10-09 unique-value reservations, E10-10 auto-number allocation, E10-11 optimistic concurrency, E10 record storage through E10-15 integrity tests exists. Next unblocked work is E12-01 typed query AST. E07-06 still waits on query APIs. Team/department scope is not a pilot default. Assigned scope currently matches none until workflow tasks exist. E08-06 draft validation still waits on view metadata. Navigation now requires an active entity on the same application; view UUIDs still wait on E15. Keep E06-12 open until record joins and record/file export paths exist.
+2. Keep E06 parent stories open while those remaining isolation tests are blocked on later features.
 
 Founder-side, from [FOUNDER_BLOCKERS.md](FOUNDER_BLOCKERS.md):
 
