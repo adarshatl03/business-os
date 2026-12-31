@@ -10,7 +10,7 @@ function OrganizationDetailRoute({ params }: { params: Promise<{ organizationId:
   const { organizationId } = use(params);
   return (
     <OrganizationShell title="Organization">
-      <RequireSession>
+      <RequireSession requireCompletedMfa>
         {(session) => (
           <OrganizationDetail organizationId={organizationId} sessionUser={session.user} />
         )}

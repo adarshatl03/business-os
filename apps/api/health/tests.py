@@ -35,6 +35,9 @@ class HealthViewTests(SimpleTestCase):
         self.assertEqual(response.json()["service"], "businessos-api")
         self.assertEqual(response.json()["requestId"], "req-test-01")
         self.assertEqual(response["X-Request-Id"], "req-test-01")
+        self.assertEqual(response["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(response["X-Frame-Options"], "DENY")
+        self.assertEqual(response["Referrer-Policy"], "same-origin")
         _validator_for("Health").validate(response.json())
 
     def test_request_log_includes_request_id_and_omits_secrets(self) -> None:
@@ -95,10 +98,15 @@ class HealthViewTests(SimpleTestCase):
                 "/api/v1/auth/verify-email",
                 "/api/v1/health",
                 "/api/v1/invitations/{invitation_id}/accept",
+                "/api/v1/operator/organizations/{organization_id}/mark-deleted",
+                "/api/v1/operator/organizations/{organization_id}/suspend",
+                "/api/v1/operator/organizations/{organization_id}/unsuspend",
                 "/api/v1/organizations",
                 "/api/v1/organizations/current",
                 "/api/v1/organizations/{organization_id}",
                 "/api/v1/organizations/{organization_id}/close",
+                "/api/v1/organizations/{organization_id}/deletion-requests",
+                "/api/v1/organizations/{organization_id}/export",
                 "/api/v1/organizations/{organization_id}/invitations",
                 "/api/v1/organizations/{organization_id}/invitations/{invitation_id}/revoke",
                 "/api/v1/organizations/{organization_id}/members",

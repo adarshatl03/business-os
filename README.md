@@ -24,7 +24,7 @@ A metadata-driven, multi-tenant platform that lets businesses configure applicat
 | [FormixUI audit](docs/FORMIXUI_AUDIT.md) | License/compatibility record and vendored source decision |
 | [Local setup](docs/LOCAL_SETUP.md) | Setup, migrations, tests and troubleshooting |
 | [MFA](docs/MFA.md) | Privileged MFA enrollment, recovery and reset procedure |
-| [Tenant offboarding](docs/TENANT_OFFBOARDING.md) | Designed export and deletion orchestration; close does not delete rows |
+| [Tenant offboarding](docs/TENANT_OFFBOARDING.md) | Metadata export and persisted deletion requests exist; record/file export and purge remain later work; close does not delete rows |
 | [Founder blockers](docs/FOUNDER_BLOCKERS.md) | Checklist of founder-side decisions, access and historical answers |
 | [Chat gap review](docs/CHAT_GAP_REVIEW.md) | Gaps between the ChatGPT plan and this implementation chat |
 
@@ -49,7 +49,7 @@ business-os/
 └── .github/workflows/
 ```
 
-This is not a working purchase workflow. Signup, verification, session login, password reset, MFA and identity screens exist. Authenticated users can create an organization; the server provisions the default workspace and owner membership. Organization screens cover listing, switching, invitations, members, role assignment, owner transfer, close/reopen and settings. Suspended or closing organizations stay readable and reject writes. Current tenancy tables have forced RLS. The API connects as `businessos_app` and sets transaction-local tenant context after membership checks. Migrations and seed still use the owner database role. Metadata runtime and approvals are not implemented yet. ADR-001 through ADR-009 are accepted. ADR-010 records the proposed identity model. Form controls use copied FormixUI source under `apps/web/src/vendor/formix-ui`. The published `formix-ui` package is not a dependency. See [docs/FORMIXUI_AUDIT.md](docs/FORMIXUI_AUDIT.md). The private remote is `git@github.com:adarshatl03/business-os.git`. Branch protection is not configured yet.
+This is not a working purchase workflow. Signup, verification, session login, password reset, MFA and identity screens exist. Authenticated users can create an organization; the server provisions the default workspace and owner membership. Organization screens cover listing, switching, invitations, members, role assignment, owner transfer, close/reopen and settings. Suspended or closing organizations stay readable and reject writes. Current tenancy tables have forced RLS. The API connects as `businessos_app` and sets transaction-local tenant context after membership checks. Migrations and seed still use the owner database role. Metadata runtime and approvals are not implemented yet. ADR-001 through ADR-009 are accepted. ADR-010 records the proposed identity model. ADR-011 records the proposed MFA secret encryption dependency. Form controls use copied FormixUI source under `apps/web/src/vendor/formix-ui`. The published `formix-ui` package is not a dependency. See [docs/FORMIXUI_AUDIT.md](docs/FORMIXUI_AUDIT.md). The private remote is `git@github.com:adarshatl03/business-os.git`. Branch protection is not configured yet.
 
 ## Verified local commands
 
@@ -118,7 +118,7 @@ Playwright:
 infrastructure/scripts/e2e.sh
 ```
 
-`e2e.sh` creates the isolated `businessos_e2e` database from `DATABASE_URL`, builds the web app, starts the API on port 8010 and the web app on port 3010, then runs Chromium tests. Tenant fixtures wait for E06.
+`e2e.sh` creates the isolated `businessos_e2e` database from `DATABASE_URL`, builds the web app, starts the API on port 8010 and the web app on port 3010, then runs Chromium tests, including two-tenant organization isolation.
 
 GitHub Actions workflow `.github/workflows/ci.yml` runs the same checks on `develop`, `main` and pull requests with `contents: read` permissions. It uses ephemeral PostgreSQL, CI-only placeholder credentials and no deploy secrets. `config.settings_test` refuses SQLite. Automated API tests require PostgreSQL.
 
@@ -130,7 +130,7 @@ RESET_CONFIRM=yes infrastructure/scripts/reset-local.sh
 
 That command deletes the local `businessos_postgres_data` volume. It does not touch remote databases.
 
-SQLite remains bootstrap-only when `DATABASE_URL` is unset. Integration tests and seed require PostgreSQL. GitHub Actions has not been executed on this uncommitted tree. See [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md) for setup, migrations, tests and troubleshooting.
+SQLite remains bootstrap-only when `DATABASE_URL` is unset. Integration tests and seed require PostgreSQL. `develop` was pushed at `cd8d638`; GitHub Actions results still need to be read from the private repository. See [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md) for setup, migrations, tests and troubleshooting.
 
 ## Delivery strategy
 

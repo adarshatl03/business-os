@@ -12,18 +12,27 @@ from rest_framework.views import APIView
 
 from identity.authentication import SessionAuthenticationWithChallenge
 from identity.email import normalize_email
-from identity.reauth import SAFE_REAUTH_FAILURE, ReauthenticationFailed
+from identity.reauth import SAFE_REAUTH_FAILURE, ReauthenticationFailed, reauthenticate
 from identity.throttle import RateLimitExceeded
-from tenancy.access import get_visible_organization, require_owner_action
+from tenancy.access import (
+    get_operator_organization,
+    get_visible_organization,
+    require_owner,
+    require_owner_action,
+)
 from tenancy.context import (
     TenantContextInvalid,
     resolve_active_organization,
     set_active_organization,
 )
+from tenancy.db_context import set_db_tenant_id
 from tenancy.serializers import (
     CurrentOrganizationSerializer,
+    DeletionRequestResponseSerializer,
+    DeletionRequestSerializer,
     InvitationAcceptSerializer,
     InvitationCreateSerializer,
+    InvitationListSerializer,
     InvitationResponseSerializer,
     InvitationSerializer,
     MemberListSerializer,
@@ -33,6 +42,7 @@ from tenancy.serializers import (
     MembershipResponseSerializer,
     MembershipSerializer,
     OrganizationCreateSerializer,
+    OrganizationExportSerializer,
     OrganizationLifecycleSerializer,
     OrganizationListSerializer,
     OrganizationResponseSerializer,
@@ -46,14 +56,23 @@ from tenancy.services import (
     InvitationFailed,
     accept_invitation,
     assign_membership_role,
+    build_organization_export,
     close_organization,
+    create_deletion_request,
     issue_invitation,
     list_actor_organizations,
     list_organization_members,
+    list_pending_invitations,
+    mark_organization_deleted,
+    pending_deletion_request,
     provision_organization,
+    record_metadata_export,
     reopen_organization,
     revoke_invitation,
+    revoke_membership,
+    suspend_organization,
     transfer_ownership,
+    unsuspend_organization,
     update_organization_settings,
 )
 from tenancy.throttle import throttle_invite, throttle_invite_accept, throttle_owner_transfer
@@ -71,6 +90,29 @@ def _organization_payload(organization) -> dict:  # type: ignore[no-untyped-def]
         "timezone": organization.timezone,
         "status": organization.status,
         "policyRevision": organization.policy_revision,
+        "lastMetadataExportedAt": organization.last_metadata_exported_at,
+        "pendingDeletionRequestId": (
+            pending.id
+            if (pending := pending_deletion_request(organization=organization)) is not None
+            else None
+        ),
+    }
+
+
+def _listed_organization_payloads(organizations) -> list[dict]:  # type: ignore[no-untyped-def]
+    payloads = []
+    for organization in organizations:
+        set_db_tenant_id(organization.id)
+        payloads.append(_organization_payload(organization))
+    set_db_tenant_id(None)
+    return payloads
+
+
+def _workspace_payload(workspace) -> dict:  # type: ignore[no-untyped-def]
+    return {
+        "id": workspace.id,
+        "name": workspace.name,
+        "isDefault": workspace.is_default,
     }
 
 
@@ -93,9 +135,7 @@ class OrganizationCollectionView(APIView):
         return Response(
             OrganizationListSerializer(
                 {
-                    "organizations": [
-                        _organization_payload(organization) for organization in organizations
-                    ],
+                    "organizations": _listed_organization_payloads(organizations),
                     "requestId": _request_id(request),
                 }
             ).data
@@ -170,6 +210,23 @@ class InvitationCollectionView(APIView):
     authentication_classes = [SessionAuthenticationWithChallenge]
     permission_classes = [IsAuthenticated]
     serializer_class = InvitationCreateSerializer
+
+    @extend_schema(responses={200: InvitationListSerializer})
+    def get(self, request: Request, organization_id) -> Response:  # type: ignore[no-untyped-def]
+        actor = _require_actor(request)
+        organization, _membership = require_owner(
+            actor=actor,
+            organization_id=organization_id,
+        )
+        invitations = list_pending_invitations(organization=organization)
+        return Response(
+            InvitationListSerializer(
+                {
+                    "invitations": [_invitation_payload(invitation) for invitation in invitations],
+                    "requestId": _request_id(request),
+                }
+            ).data
+        )
 
     @method_decorator(csrf_protect)
     @extend_schema(
@@ -460,6 +517,31 @@ class MemberDetailView(APIView):
             ).data
         )
 
+    @method_decorator(csrf_protect)
+    @extend_schema(responses={200: MemberResponseSerializer})
+    def delete(self, request: Request, organization_id, membership_id) -> Response:  # type: ignore[no-untyped-def]
+        actor = _require_actor(request)
+        organization, _membership = require_owner_action(
+            actor=actor, organization_id=organization_id, action="members"
+        )
+        try:
+            membership = revoke_membership(
+                organization=organization,
+                membership_id=membership_id,
+            )
+        except DjangoValidationError as exc:
+            if hasattr(exc, "message_dict"):
+                raise ValidationError(exc.message_dict) from exc
+            raise ValidationError({"non_field_errors": exc.messages}) from exc
+        return Response(
+            MemberResponseSerializer(
+                {
+                    "member": MemberSerializer(_member_payload(membership)).data,
+                    "requestId": _request_id(request),
+                }
+            ).data
+        )
+
 
 class TransferOwnerView(APIView):
     authentication_classes = [SessionAuthenticationWithChallenge]
@@ -561,6 +643,114 @@ class OrganizationCloseView(APIView):
         )
 
 
+class OrganizationExportView(APIView):
+    authentication_classes = [SessionAuthenticationWithChallenge]
+    permission_classes = [IsAuthenticated]
+    serializer_class = OrganizationExportSerializer
+
+    @method_decorator(csrf_protect)
+    @extend_schema(
+        request=OrganizationLifecycleSerializer,
+        responses={200: OrganizationExportSerializer},
+    )
+    def post(self, request: Request, organization_id) -> Response:  # type: ignore[no-untyped-def]
+        actor = _require_actor(request)
+        organization, _membership = require_owner_action(
+            actor=actor, organization_id=organization_id, action="export"
+        )
+        serializer = OrganizationLifecycleSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            throttle_owner_transfer(
+                organization_id=str(organization.id),
+                user_id=str(actor.pk),
+                ip_address=_client_ip(request),
+            )
+            reauthenticate(
+                actor=actor,
+                password=serializer.validated_data["password"],
+                totp_code=serializer.validated_data.get("totpCode") or None,
+            )
+        except RateLimitExceeded as exc:
+            return _rate_limited(exc, request)
+        except ReauthenticationFailed as exc:
+            raise ValidationError({"password": [str(exc) or SAFE_REAUTH_FAILURE]}) from exc
+        organization = record_metadata_export(organization=organization)
+        payload = build_organization_export(organization=organization)
+        return Response(
+            OrganizationExportSerializer(
+                {
+                    "organization": _organization_payload(payload["organization"]),
+                    "workspaces": [
+                        _workspace_payload(workspace) for workspace in payload["workspaces"]
+                    ],
+                    "members": [_member_payload(member) for member in payload["members"]],
+                    "invitations": [
+                        _invitation_payload(invitation) for invitation in payload["invitations"]
+                    ],
+                    "requestId": _request_id(request),
+                }
+            ).data
+        )
+
+
+class OrganizationDeletionRequestView(APIView):
+    authentication_classes = [SessionAuthenticationWithChallenge]
+    permission_classes = [IsAuthenticated]
+    serializer_class = OrganizationLifecycleSerializer
+
+    @method_decorator(csrf_protect)
+    @extend_schema(
+        request=OrganizationLifecycleSerializer,
+        responses={201: DeletionRequestResponseSerializer},
+    )
+    def post(self, request: Request, organization_id) -> Response:  # type: ignore[no-untyped-def]
+        actor = _require_actor(request)
+        organization, _membership = require_owner_action(
+            actor=actor, organization_id=organization_id, action="request_deletion"
+        )
+        serializer = OrganizationLifecycleSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            throttle_owner_transfer(
+                organization_id=str(organization.id),
+                user_id=str(actor.pk),
+                ip_address=_client_ip(request),
+            )
+            deletion_request = create_deletion_request(
+                actor=actor,
+                organization=organization,
+                password=serializer.validated_data["password"],
+                totp_code=serializer.validated_data.get("totpCode") or None,
+            )
+        except RateLimitExceeded as exc:
+            return _rate_limited(exc, request)
+        except ReauthenticationFailed as exc:
+            raise ValidationError({"password": [str(exc) or SAFE_REAUTH_FAILURE]}) from exc
+        except DjangoValidationError as exc:
+            if hasattr(exc, "message_dict"):
+                raise ValidationError(exc.message_dict) from exc
+            raise ValidationError({"non_field_errors": exc.messages}) from exc
+        organization.refresh_from_db()
+        return Response(
+            DeletionRequestResponseSerializer(
+                {
+                    "deletionRequest": DeletionRequestSerializer(
+                        {
+                            "id": deletion_request.id,
+                            "organizationId": deletion_request.organization_id,
+                            "status": deletion_request.status,
+                            "createdAt": deletion_request.created_at,
+                        }
+                    ).data,
+                    "organization": _organization_payload(organization),
+                    "requestId": _request_id(request),
+                }
+            ).data,
+            status=201,
+        )
+
+
 class OrganizationReopenView(APIView):
     authentication_classes = [SessionAuthenticationWithChallenge]
     permission_classes = [IsAuthenticated]
@@ -606,3 +796,77 @@ class OrganizationReopenView(APIView):
                 }
             ).data
         )
+
+
+def _operator_lifecycle_response(
+    request: Request,
+    organization_id,
+    action,
+) -> Response:  # type: ignore[no-untyped-def]
+    actor = _require_actor(request)
+    organization = get_operator_organization(actor=actor, organization_id=organization_id)
+    serializer = OrganizationLifecycleSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    try:
+        reauthenticate(
+            actor=actor,
+            password=serializer.validated_data["password"],
+            totp_code=serializer.validated_data.get("totpCode") or None,
+        )
+        organization = action(organization=organization)
+    except ReauthenticationFailed as exc:
+        raise ValidationError({"password": [str(exc) or SAFE_REAUTH_FAILURE]}) from exc
+    except DjangoValidationError as exc:
+        if hasattr(exc, "message_dict"):
+            raise ValidationError(exc.message_dict) from exc
+        raise ValidationError({"non_field_errors": exc.messages}) from exc
+    return Response(
+        OrganizationResponseSerializer(
+            {
+                "organization": _organization_payload(organization),
+                "requestId": _request_id(request),
+            }
+        ).data
+    )
+
+
+class OperatorSuspendView(APIView):
+    authentication_classes = [SessionAuthenticationWithChallenge]
+    permission_classes = [IsAuthenticated]
+    serializer_class = OrganizationLifecycleSerializer
+
+    @method_decorator(csrf_protect)
+    @extend_schema(
+        request=OrganizationLifecycleSerializer,
+        responses={200: OrganizationResponseSerializer},
+    )
+    def post(self, request: Request, organization_id) -> Response:  # type: ignore[no-untyped-def]
+        return _operator_lifecycle_response(request, organization_id, suspend_organization)
+
+
+class OperatorUnsuspendView(APIView):
+    authentication_classes = [SessionAuthenticationWithChallenge]
+    permission_classes = [IsAuthenticated]
+    serializer_class = OrganizationLifecycleSerializer
+
+    @method_decorator(csrf_protect)
+    @extend_schema(
+        request=OrganizationLifecycleSerializer,
+        responses={200: OrganizationResponseSerializer},
+    )
+    def post(self, request: Request, organization_id) -> Response:  # type: ignore[no-untyped-def]
+        return _operator_lifecycle_response(request, organization_id, unsuspend_organization)
+
+
+class OperatorMarkDeletedView(APIView):
+    authentication_classes = [SessionAuthenticationWithChallenge]
+    permission_classes = [IsAuthenticated]
+    serializer_class = OrganizationLifecycleSerializer
+
+    @method_decorator(csrf_protect)
+    @extend_schema(
+        request=OrganizationLifecycleSerializer,
+        responses={200: OrganizationResponseSerializer},
+    )
+    def post(self, request: Request, organization_id) -> Response:  # type: ignore[no-untyped-def]
+        return _operator_lifecycle_response(request, organization_id, mark_organization_deleted)

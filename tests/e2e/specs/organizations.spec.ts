@@ -64,7 +64,9 @@ test("organization screens create, switch, invite and accept membership", async 
   await registerAndSignIn(ownerPage, ownerEmail, password);
 
   await ownerPage.goto("/organizations");
-  await expect(ownerPage.getByRole("heading", { name: "Organizations" })).toBeVisible();
+  await expect(
+    ownerPage.getByRole("heading", { name: "Organizations", exact: true }),
+  ).toBeVisible();
   await ownerPage.getByLabel("Name").fill("Acme Tools");
   await ownerPage.getByLabel("Slug").fill(slug);
   await ownerPage.getByRole("button", { name: "Create organization" }).click();
@@ -73,6 +75,8 @@ test("organization screens create, switch, invite and accept membership", async 
   await ownerPage.getByLabel("Email").fill(memberEmail);
   await ownerPage.getByRole("button", { name: "Send invitation" }).click();
   await expect(ownerPage.getByRole("status")).toContainText("Invitation sent");
+  await expect(ownerPage.getByRole("heading", { name: "Pending invitations" })).toBeVisible();
+  await expect(ownerPage.getByText(`${memberEmail} · member`)).toBeVisible();
 
   const invitationId = await latestTokenFor(memberEmail, "Use this invitation ID and token", 1);
   const invitationToken = await latestTokenFor(memberEmail, "Use this invitation ID and token", 2);
@@ -86,6 +90,12 @@ test("organization screens create, switch, invite and accept membership", async 
   await memberPage.getByRole("button", { name: "Accept invitation" }).click();
   await expect(memberPage).toHaveURL(/\/organizations\/[0-9a-f-]+$/);
   await expect(memberPage.getByText(memberEmail, { exact: true })).toBeVisible();
+  await expect(memberPage.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(memberPage.getByText("Only an owner can change organization settings.")).toBeVisible();
+  await expect(memberPage.getByRole("button", { name: "Save settings" })).toHaveCount(0);
+  await expect(memberPage.getByRole("button", { name: "Send invitation" })).toHaveCount(0);
+  await expect(memberPage.getByRole("heading", { name: "Pending invitations" })).toHaveCount(0);
+  await expect(memberPage.getByRole("heading", { name: "Transfer ownership" })).toHaveCount(0);
 
   await ownerPage.reload();
   await expect(ownerPage.getByLabel("New owner")).toBeVisible();
@@ -105,9 +115,25 @@ test("organization screens create, switch, invite and accept membership", async 
   await memberPage.getByRole("button", { name: "Close organization" }).click();
   await expect(memberPage.getByText("Organization closing.")).toBeVisible();
   await expect(memberPage.getByText("This organization is closing.")).toBeVisible();
+  await memberPage.getByLabel("Export password").fill(password);
+  await memberPage.getByRole("button", { name: "Export metadata" }).click();
+  await expect(memberPage.getByText("Tenant metadata exported.")).toBeVisible();
+  await memberPage.getByLabel("Deletion password").fill(password);
+  await memberPage.getByRole("button", { name: "Request deletion" }).click();
+  await expect(memberPage.getByText("Deletion requested.")).toBeVisible();
+  await expect(memberPage.getByText("A deletion request is pending.")).toBeVisible();
   await memberPage.getByLabel("Confirm password").fill(password);
   await memberPage.getByRole("button", { name: "Reopen organization" }).click();
   await expect(memberPage.getByText("Organization reopened.")).toBeVisible();
+
+  const organizationUrl = memberPage.url();
+  await memberPage.getByRole("button", { name: `Remove ${ownerEmail}` }).click();
+  await expect(memberPage.getByRole("status")).toContainText("Member removed");
+  await expect(memberPage.getByText(ownerEmail, { exact: true })).toHaveCount(0);
+  await ownerPage.goto(organizationUrl);
+  await expect(ownerPage.getByText("Organization not found.")).toBeVisible();
+  await expect(ownerPage.getByRole("heading", { name: "Settings" })).toHaveCount(0);
+  await expect(ownerPage.getByRole("button", { name: "Save settings" })).toHaveCount(0);
 
   await ownerContext.close();
   await memberContext.close();

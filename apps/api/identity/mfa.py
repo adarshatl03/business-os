@@ -8,7 +8,9 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from identity.mfa_crypto import decrypt_mfa_secret, encrypt_mfa_secret
 from identity.models import MfaChallenge, MfaRecoveryCode, User
+from identity.sessions import revoke_user_sessions
 from identity.tokens import digest_token, generate_token
 from identity.totp import generate_totp_secret, verify_totp
 
@@ -20,8 +22,16 @@ class MfaFailed(Exception):
     pass
 
 
+class MfaAlreadyEnabled(Exception):
+    pass
+
+
+def current_mfa_secret(user: User) -> str:
+    return decrypt_mfa_secret(user.mfa_secret)
+
+
 def user_requires_mfa_challenge(user: User) -> bool:
-    return bool(user.mfa_enabled and user.mfa_secret)
+    return bool(user.mfa_enabled and current_mfa_secret(user))
 
 
 def issue_mfa_challenge(user: User) -> str:
@@ -37,8 +47,10 @@ def issue_mfa_challenge(user: User) -> str:
 
 
 def start_mfa_enrollment(user: User) -> dict[str, str]:
+    if user_requires_mfa_challenge(user):
+        raise MfaAlreadyEnabled("MFA is already enabled.")
     secret = generate_totp_secret()
-    user.mfa_secret = secret
+    user.mfa_secret = encrypt_mfa_secret(secret)
     user.mfa_enabled = False
     user.mfa_confirmed_at = None
     user.save(update_fields=["mfa_secret", "mfa_enabled", "mfa_confirmed_at", "updated_at"])
@@ -58,8 +70,23 @@ def _issue_recovery_codes(user: User) -> list[str]:
     return codes
 
 
+def disable_mfa(user: User) -> int:
+    """Clear MFA material and revoke sessions after an out-of-band operator reset."""
+    with transaction.atomic():
+        user.mfa_enabled = False
+        user.mfa_secret = ""
+        user.mfa_confirmed_at = None
+        user.save(update_fields=["mfa_enabled", "mfa_secret", "mfa_confirmed_at", "updated_at"])
+        MfaRecoveryCode.objects.filter(user=user).delete()
+        MfaChallenge.objects.filter(user=user).delete()
+    return revoke_user_sessions(user)
+
+
 def confirm_mfa_enrollment(*, user: User, code: str) -> list[str]:
-    if not user.mfa_secret or not verify_totp(user.mfa_secret, code):
+    if user_requires_mfa_challenge(user):
+        raise MfaAlreadyEnabled("MFA is already enabled.")
+    secret = current_mfa_secret(user)
+    if not secret or not verify_totp(secret, code):
         raise MfaFailed(SAFE_MFA_FAILURE)
     with transaction.atomic():
         user.mfa_enabled = True
@@ -82,7 +109,7 @@ def verify_mfa_code(*, user: User, code: str) -> bool:
     if not isinstance(code, str) or not code.strip():
         return False
     stripped = code.strip()
-    if verify_totp(user.mfa_secret, stripped):
+    if verify_totp(current_mfa_secret(user), stripped):
         return True
     return _consume_recovery_code(user, stripped)
 
@@ -108,7 +135,7 @@ def complete_mfa_challenge(*, raw_challenge: str, code: str) -> User:
         ):
             raise MfaFailed(SAFE_MFA_FAILURE)
         user = challenge.user
-        totp_ok = verify_totp(user.mfa_secret, code.strip())
+        totp_ok = verify_totp(current_mfa_secret(user), code.strip())
         recovery_ok = False if totp_ok else _consume_recovery_code(user, code)
         if not totp_ok and not recovery_ok:
             raise MfaFailed(SAFE_MFA_FAILURE)

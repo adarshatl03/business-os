@@ -6,10 +6,15 @@ from tenancy.views import (
     InvitationRevokeView,
     MemberCollectionView,
     MemberDetailView,
+    OperatorMarkDeletedView,
+    OperatorSuspendView,
+    OperatorUnsuspendView,
     OrganizationCloseView,
     OrganizationCollectionView,
     OrganizationCurrentView,
+    OrganizationDeletionRequestView,
     OrganizationDetailView,
+    OrganizationExportView,
     OrganizationReopenView,
     OrganizationSwitchView,
     TransferOwnerView,
@@ -43,6 +48,16 @@ urlpatterns = [
         name="organization-reopen",
     ),
     path(
+        "organizations/<uuid:organization_id>/export",
+        OrganizationExportView.as_view(),
+        name="organization-export",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/deletion-requests",
+        OrganizationDeletionRequestView.as_view(),
+        name="organization-deletion-requests",
+    ),
+    path(
         "organizations/<uuid:organization_id>",
         OrganizationDetailView.as_view(),
         name="organization-detail",
@@ -71,5 +86,20 @@ urlpatterns = [
         "invitations/<uuid:invitation_id>/accept",
         InvitationAcceptView.as_view(),
         name="invitation-accept",
+    ),
+    path(
+        "operator/organizations/<uuid:organization_id>/suspend",
+        OperatorSuspendView.as_view(),
+        name="operator-organization-suspend",
+    ),
+    path(
+        "operator/organizations/<uuid:organization_id>/unsuspend",
+        OperatorUnsuspendView.as_view(),
+        name="operator-organization-unsuspend",
+    ),
+    path(
+        "operator/organizations/<uuid:organization_id>/mark-deleted",
+        OperatorMarkDeletedView.as_view(),
+        name="operator-organization-mark-deleted",
     ),
 ]

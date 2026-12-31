@@ -4,8 +4,27 @@ from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from identity.models import User
 
 
+class DeniedUserAdmin(DjangoUserAdmin):
+    """Account rows stay behind reviewed operator routes until support grants exist."""
+
+    def has_module_permission(self, request) -> bool:  # type: ignore[no-untyped-def]
+        return False
+
+    def has_view_permission(self, request, obj=None) -> bool:  # type: ignore[no-untyped-def]
+        return False
+
+    def has_add_permission(self, request) -> bool:  # type: ignore[no-untyped-def]
+        return False
+
+    def has_change_permission(self, request, obj=None) -> bool:  # type: ignore[no-untyped-def]
+        return False
+
+    def has_delete_permission(self, request, obj=None) -> bool:  # type: ignore[no-untyped-def]
+        return False
+
+
 @admin.register(User)
-class UserAdmin(DjangoUserAdmin):
+class UserAdmin(DeniedUserAdmin):
     ordering = ("email",)
     list_display = ("email", "state", "is_staff", "is_superuser", "created_at")
     list_filter = ("state", "is_staff", "is_superuser")

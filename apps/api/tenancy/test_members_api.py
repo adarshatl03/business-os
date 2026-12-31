@@ -133,3 +133,54 @@ class MemberApiTests(TestCase):
         _login(stranger_client, self.stranger.email, self.password)
         response = stranger_client.get(f"/api/v1/organizations/{self.organization_id}/members")
         self.assertEqual(response.status_code, 404)
+
+    def test_owner_can_revoke_member_and_subsequent_access_is_denied(self) -> None:
+        csrf = self.member_client.get("/api/v1/auth/csrf")
+        self.member_client.credentials(HTTP_X_CSRFTOKEN=csrf.json()["csrfToken"])
+        forbidden = self.member_client.delete(
+            f"/api/v1/organizations/{self.organization_id}/members/{self.member_membership_id}",
+        )
+        self.assertEqual(forbidden.status_code, 403)
+        csrf = self.owner_client.get("/api/v1/auth/csrf")
+        self.owner_client.credentials(HTTP_X_CSRFTOKEN=csrf.json()["csrfToken"])
+        self.owner_client.credentials()
+        csrf_blocked = self.owner_client.delete(
+            f"/api/v1/organizations/{self.organization_id}/members/{self.member_membership_id}",
+        )
+        self.assertEqual(csrf_blocked.status_code, 403)
+        csrf = self.owner_client.get("/api/v1/auth/csrf")
+        self.owner_client.credentials(HTTP_X_CSRFTOKEN=csrf.json()["csrfToken"])
+        revoked = self.owner_client.delete(
+            f"/api/v1/organizations/{self.organization_id}/members/{self.member_membership_id}",
+        )
+        self.assertEqual(revoked.status_code, 200)
+        self.assertEqual(revoked.json()["member"]["status"], "revoked")
+        members = self.owner_client.get(f"/api/v1/organizations/{self.organization_id}/members")
+        self.assertEqual(
+            [item["email"] for item in members.json()["members"]],
+            [self.owner.email],
+        )
+        denied = self.member_client.get(f"/api/v1/organizations/{self.organization_id}")
+        self.assertEqual(denied.status_code, 404)
+        listed = self.member_client.get("/api/v1/organizations")
+        self.assertEqual(listed.json()["organizations"], [])
+        bind_tenant(self.organization_id)
+        membership = Membership.objects.get(pk=self.member_membership_id)
+        self.assertEqual(membership.status, Membership.Status.REVOKED)
+
+    def test_last_owner_cannot_be_removed(self) -> None:
+        bind_tenant(self.organization_id)
+        owner_membership = Membership.objects.get(
+            organization_id=self.organization_id,
+            user=self.owner,
+        )
+        csrf = self.owner_client.get("/api/v1/auth/csrf")
+        self.owner_client.credentials(HTTP_X_CSRFTOKEN=csrf.json()["csrfToken"])
+        blocked = self.owner_client.delete(
+            f"/api/v1/organizations/{self.organization_id}/members/{owner_membership.id}",
+        )
+        self.assertEqual(blocked.status_code, 400)
+        bind_tenant(self.organization_id)
+        owner_membership.refresh_from_db()
+        self.assertEqual(owner_membership.status, Membership.Status.ACTIVE)
+        self.assertEqual(owner_membership.role, Membership.Role.OWNER)

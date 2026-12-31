@@ -10,9 +10,9 @@ Close a tenant without losing the only copy of customer data, leaking another te
 
 | State | Tenant writes | Export | Reopen | Purge |
 |---|---|---|---|---|
-| `active` | Allowed | Allowed when E18 exists | Not applicable | Forbidden |
-| `suspended` | Blocked | Operator decision | Operator unsuspend later | Forbidden |
-| `closing` | Blocked | Required before purge | Owner may reopen until purge starts | Only through the orchestrated job |
+| `active` | Allowed | Owner metadata export is available; record/file export remains E18 | Not applicable | Forbidden |
+| `suspended` | Blocked | Owner metadata export remains available; record/file export remains operator/E18 | Operator `POST /operator/organizations/{id}/unsuspend` | Forbidden |
+| `closing` | Blocked | Owner metadata export remains available until purge; record/file export remains E18 | Owner may reopen until purge starts | Only through the orchestrated job |
 | `deleted` | Hidden | Forbidden | Forbidden | Already completed; backups expire on their own schedule |
 
 ## Orchestration
@@ -48,6 +48,10 @@ Close a tenant without losing the only copy of customer data, leaking another te
 
 ## Current implementation
 
-- `POST /organizations/{id}/close` and `/reopen` change status only.
-- `mark_organization_deleted` exists for later orchestration tests and does not remove rows.
-- No tenant route deletes organization, workspace, membership or invitation rows as part of close.
+- `POST /organizations/{id}/close` moves an active organization to `closing` and clears the post-close export marker. Reopen cancels a pending deletion request.
+- `POST /organizations/{id}/export` is an owner-only reauthenticated dump of current tenant metadata. A successful export records `last_metadata_exported_at`. It is not the E18 record/file package and it does not delete rows.
+- `POST /organizations/{id}/deletion-requests` is owner-only, requires `closing`, a successful metadata export after the current close, CSRF and password reauthentication. It persists a pending request and does not delete rows or mark the organization deleted.
+- Staff operators can suspend an active organization and unsuspend a suspended organization with `POST /api/v1/operator/organizations/{id}/suspend` and `/unsuspend`. These routes reauthenticate, bind the requested tenant, and return organization metadata only.
+- Staff operators can mark a closing organization deleted with `POST /api/v1/operator/organizations/{id}/mark-deleted` after a pending deletion request. The route reauthenticates, hides the tenant, and does not remove rows.
+- No tenant route deletes organization, workspace, membership or invitation rows as part of close or a deletion request.
+- Record/file export, legal holds, purge jobs and backup reconciliation remain E18/E19/E23/E24.

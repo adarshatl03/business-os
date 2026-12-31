@@ -24,6 +24,7 @@ def env_bool(name: str, default: bool = False) -> bool:
 
 
 SECRET_KEY = env("DJANGO_SECRET_KEY")
+IDENTITY_MFA_FERNET_KEY = os.environ.get("IDENTITY_MFA_FERNET_KEY", "").strip()
 DEBUG = env_bool("DJANGO_DEBUG", default=False)
 ALLOWED_HOSTS = [
     host.strip() for host in env("DJANGO_ALLOWED_HOSTS", "localhost").split(",") if host.strip()
@@ -53,6 +54,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "identity.middleware.MfaSessionMiddleware",
+    "identity.enrollment_middleware.PrivilegedMfaEnrollmentMiddleware",
     "tenancy.middleware.TenantDatabaseContextMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",

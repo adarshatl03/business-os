@@ -27,11 +27,12 @@ These currently block repository protection, CI evidence, local DB repair, or ar
 
 - [ ] **E04-01 branch protection.** Enable branch protection on `develop`/`main` in GitHub. This private repo is on GitHub Free, so rulesets are not enforced until GitHub Pro or Team. Keep the repository private.
 - [ ] **Install or authorize GitHub admin tooling.** Either install and authenticate `gh` for `adarshatl03/business-os`, or set branch protection yourself in the GitHub UI.
-- [ ] **Authorize commit of the current tree.** Identity, tenancy, RLS and UI work is uncommitted. `develop` is ahead of `origin/develop` by 1, and later work is still local.
-- [ ] **Authorize push after commit.** GitHub Actions for E04-10 has not run because the current tree is uncommitted/unpushed.
+- [ ] **Authorize commit of the current tree.** You asked to commit and push. Identity, tenancy, RLS and UI work was committed as `cd8d638`. Later tenant metadata export, membership revocation, deletion-request, operator lifecycle, MFA hardening and secret-encryption work is still local and uncommitted until you ask again.
+- [ ] **Authorize push after commit.** You asked to push. `cd8d638` is on `origin/develop`. GitHub Actions for E04-10 still need a readable Actions result.
 - [ ] **Set local Git author identity if you want commits under your name.** This environment currently has no `user.name` or `user.email` in Git config. Do not ask the agent to write Git config unless you explicitly want that.
 - [ ] **Authorize local database reset if you want the default `businessos` database repaired.** The local Compose database still has `InconsistentMigrationHistory` and no tenancy tables. Reset is destructive and requires `RESET_CONFIRM=yes infrastructure/scripts/reset-local.sh`. Isolated `businessos_e2e` is the reliable migrate target until then.
 - [ ] **Accept, reject or supersede ADR-010.** Custom email identity is implemented, but [ADR-010](adr/0010-global-email-identity.md) is still Proposed.
+- [ ] **Accept, reject or supersede ADR-011.** MFA TOTP secrets are encrypted with a pinned `cryptography` package, but [ADR-011](adr/0011-mfa-secret-encryption.md) is still Proposed.
 - [ ] **Confirm E02-08 FormixUI audit.** [FORMIXUI_AUDIT.md](FORMIXUI_AUDIT.md) records the copy-source decision. Tick E02-08 in TODO only after you accept that audit.
 - [x] **Optional: enable Docker Desktop WSL integration.** Enabled for Ubuntu on 2026-12-30. Native `/usr/bin/docker` works in a fresh WSL login shell. Existing sessions may still need a new terminal for `docker` group membership.
 
@@ -64,7 +65,7 @@ These do not block current synthetic engineering, but they block Gate A and late
 
 These remain engineering or later-epic work:
 
-- Remaining E06-12 record-join and tenant-export isolation tests, because record joins and tenant exports are not implemented yet
+- Remaining E06-12 record-join and record/file export isolation tests, because those features are not implemented yet. Current tenant metadata export isolation tests exist.
 - E07 permission engine
 - Metadata runtime, workflows, files and notifications
 - Local quality-gate failures after `check.sh` / `e2e.sh` regressions

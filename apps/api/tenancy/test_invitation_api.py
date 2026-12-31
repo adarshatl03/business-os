@@ -124,6 +124,55 @@ class InvitationApiTests(TestCase):
         bind_tenant(self.organization_id)
         self.assertEqual(Invitation.objects.filter(status=Invitation.Status.PENDING).count(), 1)
 
+    def test_owner_can_list_pending_invitations_without_token_secrets(self) -> None:
+        invited = self.owner_client.post(
+            f"/api/v1/organizations/{self.organization_id}/invitations",
+            {"email": "invitee@example.com", "role": "member"},
+            format="json",
+        )
+        self.assertEqual(invited.status_code, 201)
+        listed = self.owner_client.get(f"/api/v1/organizations/{self.organization_id}/invitations")
+        self.assertEqual(listed.status_code, 200)
+        invitations = listed.json()["invitations"]
+        self.assertEqual(len(invitations), 1)
+        self.assertEqual(invitations[0]["id"], invited.json()["invitation"]["id"])
+        self.assertEqual(invitations[0]["email"], "invitee@example.com")
+        self.assertEqual(invitations[0]["status"], "pending")
+        encoded = listed.content.decode()
+        self.assertNotIn("token", encoded.lower())
+        self.assertNotIn("digest", encoded.lower())
+        self.assertNotIn(_token_from_outbox(), encoded)
+
+        member = _activate_user("member@example.com", self.password)
+        bind_tenant(self.organization_id)
+        Membership.objects.create(
+            organization_id=self.organization_id,
+            user=member,
+            role=Membership.Role.MEMBER,
+            status=Membership.Status.ACTIVE,
+        )
+        member_client = _csrf_client()
+        _login(member_client, member.email, self.password)
+        denied = member_client.get(f"/api/v1/organizations/{self.organization_id}/invitations")
+        self.assertEqual(denied.status_code, 403)
+
+        stranger_client = _csrf_client()
+        _login(stranger_client, self.stranger.email, self.password)
+        hidden = stranger_client.get(f"/api/v1/organizations/{self.organization_id}/invitations")
+        self.assertEqual(hidden.status_code, 404)
+
+        csrf = self.owner_client.get("/api/v1/auth/csrf")
+        self.owner_client.credentials(HTTP_X_CSRFTOKEN=csrf.json()["csrfToken"])
+        revoked = self.owner_client.post(
+            f"/api/v1/organizations/{self.organization_id}/invitations/{invitations[0]['id']}/revoke",
+            format="json",
+        )
+        self.assertEqual(revoked.status_code, 200)
+        listed_after = self.owner_client.get(
+            f"/api/v1/organizations/{self.organization_id}/invitations"
+        )
+        self.assertEqual(listed_after.json()["invitations"], [])
+
     def test_stranger_cannot_see_or_invite_into_foreign_organization(self) -> None:
         stranger_client = _csrf_client()
         _login(stranger_client, self.stranger.email, self.password)

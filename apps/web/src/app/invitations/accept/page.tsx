@@ -7,7 +7,7 @@ import { RequireSession } from "@/components/identity/require-session";
 export default function AcceptInvitationPage() {
   return (
     <OrganizationShell title="Accept invitation">
-      <RequireSession>{() => <AcceptInvitationForm />}</RequireSession>
+      <RequireSession requireCompletedMfa>{() => <AcceptInvitationForm />}</RequireSession>
     </OrganizationShell>
   );
 }

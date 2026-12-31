@@ -7,7 +7,7 @@ import { RequireSession } from "@/components/identity/require-session";
 export default function OrganizationsPage() {
   return (
     <OrganizationShell title="Organizations">
-      <RequireSession>{() => <OrganizationHome />}</RequireSession>
+      <RequireSession requireCompletedMfa>{() => <OrganizationHome />}</RequireSession>
     </OrganizationShell>
   );
 }

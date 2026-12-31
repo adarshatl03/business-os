@@ -14,6 +14,7 @@ TENANT_TABLES = (
     "tenancy_workspace",
     "tenancy_membership",
     "tenancy_invitation",
+    "tenancy_organizationdeletionrequest",
 )
 RUNTIME_TABLES = TENANT_TABLES + (
     "identity_user",

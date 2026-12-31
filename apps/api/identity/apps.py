@@ -6,4 +6,10 @@ class IdentityConfig(AppConfig):
     name = "identity"
 
     def ready(self) -> None:
+        from django.contrib import admin
+        from django.contrib.auth.models import Group
+
         from identity import schema  # noqa: F401
+
+        if admin.site.is_registered(Group):
+            admin.site.unregister(Group)

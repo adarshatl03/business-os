@@ -31,6 +31,7 @@ class Organization(models.Model):
         default=Status.ACTIVE,
     )
     policy_revision = models.PositiveIntegerField(default=1)
+    last_metadata_exported_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -265,3 +266,50 @@ class Invitation(models.Model):
     def save(self, *args, **kwargs) -> None:  # type: ignore[no-untyped-def]
         self.email = normalize_email(self.email)
         super().save(*args, **kwargs)
+
+
+class OrganizationDeletionRequest(models.Model):
+    """Persisted tenant deletion request. Creating it does not delete rows."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        CANCELLED = "cancelled", "Cancelled"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(
+        Organization,
+        on_delete=models.CASCADE,
+        related_name="deletion_requests",
+    )
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="organization_deletion_requests",
+    )
+    status = models.CharField(
+        max_length=16,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "id"],
+                name="tenancy_deletion_org_id_uniq",
+            ),
+            models.UniqueConstraint(
+                fields=["organization"],
+                condition=models.Q(status="pending"),
+                name="tenancy_deletion_unique_pending",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status__in=["pending", "cancelled"]),
+                name="tenancy_deletion_status_valid",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"deletion:{self.organization_id}:{self.status}"

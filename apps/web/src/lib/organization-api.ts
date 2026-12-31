@@ -7,6 +7,8 @@ export type Organization = {
   timezone: string;
   status: string;
   policyRevision: number;
+  lastMetadataExportedAt: string | null;
+  pendingDeletionRequestId: string | null;
 };
 
 export type Member = {
@@ -14,6 +16,14 @@ export type Member = {
   email: string;
   role: "owner" | "member";
   status: string;
+};
+
+export type Invitation = {
+  id: string;
+  email: string;
+  role: "owner" | "member";
+  status: string;
+  expiresAt: string;
 };
 
 async function parseError(response: Response): Promise<IdentityApiError> {
@@ -48,7 +58,11 @@ async function getJson<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
-async function sendJson<T>(method: "POST" | "PATCH", path: string, body?: unknown): Promise<T> {
+async function sendJson<T>(
+  method: "POST" | "PATCH" | "DELETE",
+  path: string,
+  body?: unknown,
+): Promise<T> {
   const csrfToken = await getCsrfToken();
   const response = await fetch(path, {
     method,
@@ -104,6 +118,12 @@ export function listMembers(organizationId: string) {
   return getJson<{ members: Member[] }>(`/api/v1/organizations/${organizationId}/members`);
 }
 
+export function listInvitations(organizationId: string) {
+  return getJson<{ invitations: Invitation[] }>(
+    `/api/v1/organizations/${organizationId}/invitations`,
+  );
+}
+
 export function inviteMember(organizationId: string, payload: { email: string; role?: string }) {
   return sendJson<{ invitation: { id: string; email: string } }>(
     "POST",
@@ -112,11 +132,25 @@ export function inviteMember(organizationId: string, payload: { email: string; r
   );
 }
 
+export function revokeInvitation(organizationId: string, invitationId: string) {
+  return sendJson<{ invitation: Invitation }>(
+    "POST",
+    `/api/v1/organizations/${organizationId}/invitations/${invitationId}/revoke`,
+  );
+}
+
 export function assignMemberRole(organizationId: string, membershipId: string, role: string) {
   return sendJson<{ member: Member }>(
     "PATCH",
     `/api/v1/organizations/${organizationId}/members/${membershipId}`,
     { role },
+  );
+}
+
+export function revokeMember(organizationId: string, membershipId: string) {
+  return sendJson<{ member: Member }>(
+    "DELETE",
+    `/api/v1/organizations/${organizationId}/members/${membershipId}`,
   );
 }
 
@@ -148,6 +182,28 @@ export function reopenOrganization(
     `/api/v1/organizations/${organizationId}/reopen`,
     payload,
   );
+}
+
+export function exportOrganization(
+  organizationId: string,
+  payload: { password: string; totpCode?: string },
+) {
+  return sendJson<{
+    organization: Organization;
+    workspaces: Array<{ id: string; name: string; isDefault: boolean }>;
+    members: Member[];
+    invitations: Array<{ id: string; email: string }>;
+  }>("POST", `/api/v1/organizations/${organizationId}/export`, payload);
+}
+
+export function requestOrganizationDeletion(
+  organizationId: string,
+  payload: { password: string; totpCode?: string },
+) {
+  return sendJson<{
+    deletionRequest: { id: string; status: string };
+    organization: Organization;
+  }>("POST", `/api/v1/organizations/${organizationId}/deletion-requests`, payload);
 }
 
 export function transferOwner(

@@ -14,6 +14,8 @@ class OrganizationSerializer(serializers.Serializer):
     timezone = serializers.CharField()
     status = serializers.CharField()
     policyRevision = serializers.IntegerField()
+    lastMetadataExportedAt = serializers.DateTimeField(allow_null=True)
+    pendingDeletionRequestId = serializers.UUIDField(allow_null=True)
 
 
 class OrganizationResponseSerializer(serializers.Serializer):
@@ -41,6 +43,11 @@ class InvitationSerializer(serializers.Serializer):
 
 class InvitationResponseSerializer(serializers.Serializer):
     invitation = InvitationSerializer()
+    requestId = serializers.CharField(allow_blank=True)
+
+
+class InvitationListSerializer(serializers.Serializer):
+    invitations = InvitationSerializer(many=True)
     requestId = serializers.CharField(allow_blank=True)
 
 
@@ -107,3 +114,30 @@ class TransferOwnerResponseSerializer(serializers.Serializer):
 class OrganizationLifecycleSerializer(serializers.Serializer):
     password = serializers.CharField()
     totpCode = serializers.CharField(required=False, allow_blank=True)
+
+
+class WorkspaceSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    isDefault = serializers.BooleanField()
+
+
+class OrganizationExportSerializer(serializers.Serializer):
+    organization = OrganizationSerializer()
+    workspaces = WorkspaceSerializer(many=True)
+    members = MemberSerializer(many=True)
+    invitations = InvitationSerializer(many=True)
+    requestId = serializers.CharField(allow_blank=True)
+
+
+class DeletionRequestSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    organizationId = serializers.UUIDField()
+    status = serializers.CharField()
+    createdAt = serializers.DateTimeField()
+
+
+class DeletionRequestResponseSerializer(serializers.Serializer):
+    deletionRequest = DeletionRequestSerializer()
+    organization = OrganizationSerializer()
+    requestId = serializers.CharField(allow_blank=True)

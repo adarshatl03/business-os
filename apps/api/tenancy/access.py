@@ -46,3 +46,20 @@ def require_owner_action(
     organization, membership = require_owner(actor=actor, organization_id=organization_id)
     require_organization_action(organization, action)
     return organization, membership
+
+
+def get_operator_organization(*, actor: User, organization_id: UUID) -> Organization:
+    """Bind the requested tenant after operator authorization. Hide deleted organizations."""
+    if not actor.is_privileged:
+        raise PermissionDenied("Operator access required.")
+    if not actor.mfa_enabled:
+        raise PermissionDenied("Complete MFA enrollment before using operator access.")
+    set_db_tenant_id(organization_id)
+    organization = (
+        Organization.objects.filter(pk=organization_id)
+        .exclude(status=Organization.Status.DELETED)
+        .first()
+    )
+    if organization is None:
+        raise NotFound("Organization not found.")
+    return organization

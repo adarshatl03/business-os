@@ -6,7 +6,12 @@ from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from drf_spectacular.utils import OpenApiResponse, extend_schema
-from rest_framework.exceptions import AuthenticationFailed, NotAuthenticated, ValidationError
+from rest_framework.exceptions import (
+    APIException,
+    AuthenticationFailed,
+    NotAuthenticated,
+    ValidationError,
+)
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -17,6 +22,7 @@ from identity.csrf import CsrfProtectedAPIView
 from identity.email import normalize_email
 from identity.mfa import (
     SAFE_MFA_FAILURE,
+    MfaAlreadyEnabled,
     MfaFailed,
     complete_mfa_challenge,
     confirm_mfa_enrollment,
@@ -24,6 +30,7 @@ from identity.mfa import (
     start_mfa_enrollment,
     user_requires_mfa_challenge,
 )
+from identity.mfa_session import mark_mfa_verified
 from identity.serializers import (
     AcceptedSerializer,
     CsrfSerializer,
@@ -72,6 +79,12 @@ from identity.throttle import (
     throttle_reset,
     throttle_verify,
 )
+
+
+class MfaAlreadyEnabledError(APIException):
+    status_code = 400
+    default_detail = "MFA is already enabled."
+    default_code = "mfa_already_enabled"
 
 
 def _request_id(request: Request) -> str:
@@ -276,6 +289,7 @@ class LoginView(CsrfProtectedAPIView):
                 ).data
             )
         login(request, user)
+        mark_mfa_verified(request)
         return _session_response(user, request)
 
 
@@ -348,6 +362,7 @@ class MfaVerifyView(CsrfProtectedAPIView):
         except MfaFailed as exc:
             raise ValidationError({"code": [str(exc) or SAFE_MFA_FAILURE]}) from exc
         login(request, user)
+        mark_mfa_verified(request)
         return _session_response(user, request)
 
 
@@ -356,11 +371,19 @@ class MfaEnrollView(CsrfProtectedAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = MfaEnrollSerializer
 
-    @extend_schema(responses={200: MfaEnrollSerializer})
+    @extend_schema(
+        responses={
+            200: MfaEnrollSerializer,
+            400: OpenApiResponse(description="MFA is already enabled"),
+        }
+    )
     def post(self, request: Request) -> Response:
         if not request.user.is_authenticated or not request.user.is_active:
             raise NotAuthenticated("Authentication required.")
-        enrollment = start_mfa_enrollment(request.user)
+        try:
+            enrollment = start_mfa_enrollment(request.user)
+        except MfaAlreadyEnabled as exc:
+            raise MfaAlreadyEnabledError() from exc
         return Response(MfaEnrollSerializer({**enrollment, "requestId": _request_id(request)}).data)
 
 
@@ -369,7 +392,13 @@ class MfaConfirmView(CsrfProtectedAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = MfaConfirmSerializer
 
-    @extend_schema(request=MfaConfirmSerializer, responses={200: MfaConfirmResponseSerializer})
+    @extend_schema(
+        request=MfaConfirmSerializer,
+        responses={
+            200: MfaConfirmResponseSerializer,
+            400: OpenApiResponse(description="Invalid MFA code or MFA already enabled"),
+        },
+    )
     def post(self, request: Request) -> Response:
         if not request.user.is_authenticated or not request.user.is_active:
             raise NotAuthenticated("Authentication required.")
@@ -382,6 +411,8 @@ class MfaConfirmView(CsrfProtectedAPIView):
             )
         except RateLimitExceeded as exc:
             return _rate_limited(exc, request)
+        except MfaAlreadyEnabled as exc:
+            raise MfaAlreadyEnabledError() from exc
         except MfaFailed as exc:
             raise ValidationError({"code": [str(exc) or SAFE_MFA_FAILURE]}) from exc
         return Response(

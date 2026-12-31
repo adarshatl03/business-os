@@ -9,9 +9,16 @@ from django.core.exceptions import ImproperlyConfigured
 os.environ["DJANGO_USE_OWNER_DB"] = "1"
 
 from config.settings import *  # noqa: E402, F403
-from config.settings import DATABASES  # noqa: E402
+from config.settings import DATABASES, IDENTITY_MFA_FERNET_KEY, SECRET_KEY  # noqa: E402
 
 DEBUG = False
+if not IDENTITY_MFA_FERNET_KEY:
+    import base64
+    import hashlib
+
+    IDENTITY_MFA_FERNET_KEY = base64.urlsafe_b64encode(
+        hashlib.sha256(f"businessos-test-mfa:{SECRET_KEY}".encode()).digest()
+    ).decode("ascii")
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 MAILERS = {
     "default": {

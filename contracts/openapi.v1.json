@@ -69,6 +69,51 @@
         ],
         "type": "string"
       },
+      "DeletionRequest": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "organizationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "id",
+          "organizationId",
+          "status"
+        ],
+        "type": "object"
+      },
+      "DeletionRequestResponse": {
+        "properties": {
+          "deletionRequest": {
+            "$ref": "#/components/schemas/DeletionRequest"
+          },
+          "organization": {
+            "$ref": "#/components/schemas/Organization"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deletionRequest",
+          "organization",
+          "requestId"
+        ],
+        "type": "object"
+      },
       "ForgotPassword": {
         "properties": {
           "email": {
@@ -165,6 +210,24 @@
         },
         "required": [
           "email"
+        ],
+        "type": "object"
+      },
+      "InvitationList": {
+        "properties": {
+          "invitations": {
+            "items": {
+              "$ref": "#/components/schemas/Invitation"
+            },
+            "type": "array"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "invitations",
+          "requestId"
         ],
         "type": "object"
       },
@@ -378,7 +441,17 @@
             "format": "uuid",
             "type": "string"
           },
+          "lastMetadataExportedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
           "name": {
+            "type": "string"
+          },
+          "pendingDeletionRequestId": {
+            "format": "uuid",
+            "nullable": true,
             "type": "string"
           },
           "policyRevision": {
@@ -396,7 +469,9 @@
         },
         "required": [
           "id",
+          "lastMetadataExportedAt",
           "name",
+          "pendingDeletionRequestId",
           "policyRevision",
           "slug",
           "status",
@@ -423,6 +498,42 @@
         "required": [
           "name",
           "slug"
+        ],
+        "type": "object"
+      },
+      "OrganizationExport": {
+        "properties": {
+          "invitations": {
+            "items": {
+              "$ref": "#/components/schemas/Invitation"
+            },
+            "type": "array"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/Member"
+            },
+            "type": "array"
+          },
+          "organization": {
+            "$ref": "#/components/schemas/Organization"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "workspaces": {
+            "items": {
+              "$ref": "#/components/schemas/Workspace"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "invitations",
+          "members",
+          "organization",
+          "requestId",
+          "workspaces"
         ],
         "type": "object"
       },
@@ -733,6 +844,26 @@
           "token"
         ],
         "type": "object"
+      },
+      "Workspace": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "isDefault",
+          "name"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -955,6 +1086,9 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "description": "Invalid MFA code or MFA already enabled"
           }
         },
         "security": [
@@ -1000,6 +1134,9 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "description": "MFA is already enabled"
           }
         },
         "security": [
@@ -1337,6 +1474,174 @@
         ]
       }
     },
+    "/api/v1/operator/organizations/{organization_id}/mark-deleted": {
+      "post": {
+        "operationId": "operator_organizations_mark_deleted_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationLifecycle"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationLifecycle"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationLifecycle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "operator"
+        ]
+      }
+    },
+    "/api/v1/operator/organizations/{organization_id}/suspend": {
+      "post": {
+        "operationId": "operator_organizations_suspend_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationLifecycle"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationLifecycle"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationLifecycle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "operator"
+        ]
+      }
+    },
+    "/api/v1/operator/organizations/{organization_id}/unsuspend": {
+      "post": {
+        "operationId": "operator_organizations_unsuspend_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationLifecycle"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationLifecycle"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationLifecycle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "operator"
+        ]
+      }
+    },
     "/api/v1/organizations": {
       "get": {
         "operationId": "organizations_retrieve",
@@ -1578,7 +1883,153 @@
         ]
       }
     },
+    "/api/v1/organizations/{organization_id}/deletion-requests": {
+      "post": {
+        "operationId": "organizations_deletion_requests_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationLifecycle"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationLifecycle"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationLifecycle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionRequestResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/export": {
+      "post": {
+        "operationId": "organizations_export_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationLifecycle"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationLifecycle"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationLifecycle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationExport"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
     "/api/v1/organizations/{organization_id}/invitations": {
+      "get": {
+        "operationId": "organizations_invitations_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      },
       "post": {
         "operationId": "organizations_invitations_create",
         "parameters": [
@@ -1736,6 +2187,49 @@
       }
     },
     "/api/v1/organizations/{organization_id}/members/{membership_id}": {
+      "delete": {
+        "operationId": "organizations_members_destroy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "membership_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      },
       "patch": {
         "operationId": "organizations_members_partial_update",
         "parameters": [

@@ -361,8 +361,8 @@ function MfaEnrollPanel() {
   return (
     <div className="flex flex-col gap-3 rounded border border-zinc-200 p-4">
       <p className="text-sm text-zinc-700">
-        Privileged accounts must enable MFA before real customer data. Enroll an authenticator app,
-        then store the recovery codes.
+        Privileged accounts must enable MFA before organization or operator access. Enroll an
+        authenticator app, then store the recovery codes.
       </p>
       <FormAlert message={error} />
       {!secret ? (

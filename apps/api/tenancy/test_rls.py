@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from identity.models import User
 from tenancy.db_roles import RUNTIME_ROLE, grant_runtime_on_current_database, runtime_connect
-from tenancy.models import Membership, Workspace
+from tenancy.models import Membership, OrganizationDeletionRequest, Workspace
 from tenancy.testing import bind_tenant, create_organization
 
 
@@ -25,6 +25,7 @@ class TenantConstraintCatalogTests(TestCase):
             "tenancy_membership_org_id_uniq",
             "tenancy_invitation_org_id_uniq",
             "tenancy_workspace_org_id_uniq",
+            "tenancy_deletion_org_id_uniq",
         }
         with connection.cursor() as cursor:
             cursor.execute(
@@ -37,7 +38,14 @@ class TenantConstraintCatalogTests(TestCase):
                   AND c.contype = 'u'
                   AND t.relname = ANY(%s)
                 """,
-                [["tenancy_invitation", "tenancy_membership", "tenancy_workspace"]],
+                [
+                    [
+                        "tenancy_invitation",
+                        "tenancy_membership",
+                        "tenancy_organizationdeletionrequest",
+                        "tenancy_workspace",
+                    ]
+                ],
             )
             names = {row[0] for row in cursor.fetchall()}
         self.assertTrue(expected.issubset(names))
@@ -59,6 +67,10 @@ class TenantRlsTests(TransactionTestCase):
                 role=Membership.Role.OWNER,
                 status=Membership.Status.ACTIVE,
             )
+            OrganizationDeletionRequest.objects.create(
+                organization=self.org_a,
+                requested_by=self.owner_a,
+            )
         with transaction.atomic():
             self.org_b = create_organization(name="Tenant B", slug="rls-tenant-b")
             self.workspace_b = Workspace.objects.create(
@@ -69,6 +81,10 @@ class TenantRlsTests(TransactionTestCase):
                 user=self.owner_b,
                 role=Membership.Role.OWNER,
                 status=Membership.Status.ACTIVE,
+            )
+            OrganizationDeletionRequest.objects.create(
+                organization=self.org_b,
+                requested_by=self.owner_b,
             )
 
     def test_runtime_role_cannot_bypass_rls(self) -> None:
@@ -101,12 +117,13 @@ class TenantRlsTests(TransactionTestCase):
                         "tenancy_invitation",
                         "tenancy_membership",
                         "tenancy_organization",
+                        "tenancy_organizationdeletionrequest",
                         "tenancy_workspace",
                     ]
                 ],
             )
             rows = cursor.fetchall()
-        self.assertEqual(len(rows), 4)
+        self.assertEqual(len(rows), 5)
         for _name, enabled, forced, owner in rows:
             self.assertTrue(enabled)
             self.assertTrue(forced)
@@ -123,6 +140,8 @@ class TenantRlsTests(TransactionTestCase):
                 self.assertEqual(cursor.fetchone()[0], 0)
                 cursor.execute("SELECT count(*) FROM tenancy_invitation")
                 self.assertEqual(cursor.fetchone()[0], 0)
+                cursor.execute("SELECT count(*) FROM tenancy_organizationdeletionrequest")
+                self.assertEqual(cursor.fetchone()[0], 0)
 
     def test_runtime_role_isolates_tenants_and_rejects_foreign_writes(self) -> None:
         with runtime_connect() as conn:
@@ -135,6 +154,9 @@ class TenantRlsTests(TransactionTestCase):
                 cursor.execute("SELECT organization_id FROM tenancy_workspace")
                 workspace_orgs = {row[0] for row in cursor.fetchall()}
                 self.assertEqual(workspace_orgs, {self.org_a.id})
+                cursor.execute("SELECT organization_id FROM tenancy_organizationdeletionrequest")
+                deletion_orgs = {row[0] for row in cursor.fetchall()}
+                self.assertEqual(deletion_orgs, {self.org_a.id})
                 cursor.execute(
                     "UPDATE tenancy_workspace SET name = 'Hijacked' WHERE id = %s",
                     [str(self.workspace_b.id)],

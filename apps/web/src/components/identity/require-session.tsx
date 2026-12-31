@@ -7,8 +7,10 @@ import { getSession, type SessionResponse } from "@/lib/identity-api";
 
 export function RequireSession({
   children,
+  requireCompletedMfa = false,
 }: {
   children: (session: SessionResponse) => ReactNode;
+  requireCompletedMfa?: boolean;
 }) {
   const router = useRouter();
   const [session, setSession] = useState<SessionResponse | null>(null);
@@ -18,9 +20,14 @@ export function RequireSession({
     let cancelled = false;
     getSession()
       .then((value) => {
-        if (!cancelled) {
-          setSession(value);
+        if (cancelled) {
+          return;
         }
+        if (requireCompletedMfa && value.user.mfaEnrollmentRequired) {
+          router.replace("/account");
+          return;
+        }
+        setSession(value);
       })
       .catch(() => {
         if (!cancelled) {
@@ -31,7 +38,7 @@ export function RequireSession({
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [requireCompletedMfa, router]);
 
   if (error) {
     return (

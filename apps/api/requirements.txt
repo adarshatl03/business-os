@@ -1,4 +1,7 @@
 asgiref==3.14.0
+cryptography==51.0.1
+cffi==2.1.1
+pycparser==3.12
 Django==6.1.4
 djangorestframework==3.18.3
 drf-spectacular==0.30.0

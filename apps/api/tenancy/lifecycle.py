@@ -20,9 +20,16 @@ PERMITTED_ACTIONS = {
         "invite",
         "transfer",
         "close",
+        "export",
     },
-    Organization.Status.SUSPENDED: {"read", "switch"},
-    Organization.Status.CLOSING: {"read", "switch", "reopen"},
+    Organization.Status.SUSPENDED: {"read", "switch", "export"},
+    Organization.Status.CLOSING: {
+        "read",
+        "switch",
+        "reopen",
+        "export",
+        "request_deletion",
+    },
     Organization.Status.DELETED: set(),
 }
 

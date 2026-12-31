@@ -14,7 +14,13 @@ from identity.reauth import reauthenticate
 from identity.tokens import digest_token, generate_token
 from tenancy.db_context import set_db_tenant_id
 from tenancy.exceptions import UniqueConflict
-from tenancy.models import Invitation, Membership, Organization, Workspace
+from tenancy.models import (
+    Invitation,
+    Membership,
+    Organization,
+    OrganizationDeletionRequest,
+    Workspace,
+)
 from tenancy.slugs import normalize_slug
 
 SAFE_INVITE_FAILURE = "The invitation is invalid or expired."
@@ -76,6 +82,23 @@ def list_organization_members(*, organization: Organization) -> list[Membership]
     )
 
 
+def build_organization_export(*, organization: Organization) -> dict:
+    """Return the current tenant metadata package. Record/file export remains E18."""
+    workspaces = list(
+        Workspace.objects.filter(organization=organization).order_by("-is_default", "name")
+    )
+    members = list_organization_members(organization=organization)
+    invitations = list(
+        Invitation.objects.filter(organization=organization).order_by("created_at", "email")
+    )
+    return {
+        "organization": organization,
+        "workspaces": workspaces,
+        "members": members,
+        "invitations": invitations,
+    }
+
+
 def _lock_organization(organization: Organization) -> Organization:
     locked = Organization.objects.select_for_update().filter(pk=organization.pk).first()
     if locked is None:
@@ -134,6 +157,32 @@ def assign_membership_role(
             membership.role = role
             membership.save(update_fields=["role", "updated_at"])
             _bump_policy_revision(locked_organization)
+        return membership
+
+
+def revoke_membership(*, organization: Organization, membership_id) -> Membership:
+    with transaction.atomic():
+        locked_organization = _lock_organization(organization)
+        membership = (
+            Membership.objects.select_for_update()
+            .select_related("user")
+            .filter(
+                organization=locked_organization,
+                pk=membership_id,
+                status=Membership.Status.ACTIVE,
+            )
+            .first()
+        )
+        if membership is None:
+            raise ValidationError({"membership": "Member not found."})
+        if (
+            membership.role == Membership.Role.OWNER
+            and _active_owner_count(organization=locked_organization) <= 1
+        ):
+            raise ValidationError({"membership": "The last owner cannot be removed."})
+        membership.status = Membership.Status.REVOKED
+        membership.save(update_fields=["status", "updated_at"])
+        _bump_policy_revision(locked_organization)
         return membership
 
 
@@ -202,8 +251,65 @@ def close_organization(
         reauthenticate(actor=actor, password=password, totp_code=totp_code)
         locked.status = Organization.Status.CLOSING
         locked.policy_revision += 1
-        locked.save(update_fields=["status", "policy_revision", "updated_at"])
+        locked.last_metadata_exported_at = None
+        locked.save(
+            update_fields=[
+                "status",
+                "policy_revision",
+                "last_metadata_exported_at",
+                "updated_at",
+            ]
+        )
         return locked
+
+
+def record_metadata_export(*, organization: Organization) -> Organization:
+    with transaction.atomic():
+        locked = _lock_organization(organization)
+        locked.last_metadata_exported_at = timezone.now()
+        locked.save(update_fields=["last_metadata_exported_at", "updated_at"])
+        return locked
+
+
+def pending_deletion_request(*, organization: Organization) -> OrganizationDeletionRequest | None:
+    return OrganizationDeletionRequest.objects.filter(
+        organization=organization,
+        status=OrganizationDeletionRequest.Status.PENDING,
+    ).first()
+
+
+def create_deletion_request(
+    *,
+    actor: User,
+    organization: Organization,
+    password: str,
+    totp_code: str | None = None,
+) -> OrganizationDeletionRequest:
+    with transaction.atomic():
+        locked = _lock_organization(organization)
+        if locked.status != Organization.Status.CLOSING:
+            raise ValidationError({"status": "Close the organization before requesting deletion."})
+        if locked.last_metadata_exported_at is None:
+            raise ValidationError({"export": "Export tenant metadata before requesting deletion."})
+        reauthenticate(actor=actor, password=password, totp_code=totp_code)
+        existing = (
+            OrganizationDeletionRequest.objects.select_for_update()
+            .filter(
+                organization=locked,
+                status=OrganizationDeletionRequest.Status.PENDING,
+            )
+            .first()
+        )
+        if existing is not None:
+            raise UniqueConflict("A deletion request is already pending.")
+        try:
+            return OrganizationDeletionRequest.objects.create(
+                organization=locked,
+                requested_by=actor,
+                status=OrganizationDeletionRequest.Status.PENDING,
+            )
+        except IntegrityError as exc:
+            raise UniqueConflict("A deletion request is already pending.") from exc
 
 
 def reopen_organization(
@@ -218,6 +324,13 @@ def reopen_organization(
         if locked.status != Organization.Status.CLOSING:
             raise ValidationError({"status": "Only a closing organization can be reopened."})
         reauthenticate(actor=actor, password=password, totp_code=totp_code)
+        OrganizationDeletionRequest.objects.filter(
+            organization=locked,
+            status=OrganizationDeletionRequest.Status.PENDING,
+        ).update(
+            status=OrganizationDeletionRequest.Status.CANCELLED,
+            updated_at=timezone.now(),
+        )
         locked.status = Organization.Status.ACTIVE
         locked.policy_revision += 1
         locked.save(update_fields=["status", "policy_revision", "updated_at"])
@@ -236,12 +349,28 @@ def suspend_organization(*, organization: Organization) -> Organization:
         return locked
 
 
+def unsuspend_organization(*, organization: Organization) -> Organization:
+    """Operator-only status change. Tenant APIs cannot suspend or unsuspend."""
+    with transaction.atomic():
+        locked = _lock_organization(organization)
+        if locked.status != Organization.Status.SUSPENDED:
+            raise ValidationError({"status": "Only a suspended organization can be unsuspended."})
+        locked.status = Organization.Status.ACTIVE
+        locked.policy_revision += 1
+        locked.save(update_fields=["status", "policy_revision", "updated_at"])
+        return locked
+
+
 def mark_organization_deleted(*, organization: Organization) -> Organization:
     """Reserved for orchestrated deletion. Does not remove tenant rows."""
     with transaction.atomic():
         locked = _lock_organization(organization)
         if locked.status != Organization.Status.CLOSING:
             raise ValidationError({"status": "Only a closing organization can be marked deleted."})
+        if pending_deletion_request(organization=locked) is None:
+            raise ValidationError(
+                {"deletion": "A pending deletion request is required before marking deleted."}
+            )
         locked.status = Organization.Status.DELETED
         locked.policy_revision += 1
         locked.save(update_fields=["status", "policy_revision", "updated_at"])
@@ -348,6 +477,21 @@ def issue_invitation(
         raise UniqueConflict("A pending invitation already exists for that email.") from exc
     _send_invitation_email(invitation=invitation, raw_token=raw_token)
     return invitation
+
+
+def list_pending_invitations(*, organization: Organization) -> list[Invitation]:
+    now = timezone.now()
+    Invitation.objects.filter(
+        organization=organization,
+        status=Invitation.Status.PENDING,
+        expires_at__lte=now,
+    ).update(status=Invitation.Status.EXPIRED, updated_at=now)
+    return list(
+        Invitation.objects.filter(
+            organization=organization,
+            status=Invitation.Status.PENDING,
+        ).order_by("email")
+    )
 
 
 def revoke_invitation(*, organization: Organization, invitation_id) -> Invitation:  # type: ignore[no-untyped-def]

@@ -47,7 +47,7 @@ Status meanings:
 
 | Gap | Problem | Status after this chat | What is still missing |
 |---|---|---|---|
-| G01 | Cross-tenant data leakage | Partial | Org APIs, RLS, runtime role and two-tenant tests for current tenancy objects exist. Record/file/search/export isolation and E07 are missing. E06-12 is incomplete |
+| G01 | Cross-tenant data leakage | Partial | Org APIs, RLS, runtime role, metadata export, deletion requests, pending invitation lists and two-tenant tests for current tenancy objects exist. Record/file/search isolation and E07 are missing. E06-12 is incomplete |
 | G02 | Uncontrolled schema changes | Open | No entity/schema versioning implementation |
 | G03 | Broken field dependencies | Open | No field metadata engine |
 | G04 | Published app changes unexpectedly | Open | No draft/publish runtime |
@@ -106,8 +106,8 @@ Highest-priority missing tests for the current tenancy slice:
 
 - T01 / T02 / T21 record and search isolation, blocked until records/search/export exist
 - T20 full permission revocation after E07 roles
-- X01 RLS connection reuse has SQL evidence, but TODO remains unchecked
-- X14 session/CSRF has identity tests, but TODO remains unchecked
+- X01 RLS connection reuse is ticked for current tenancy tables; record/file/search reuse remains open
+- X14 session/CSRF is ticked from identity tests
 - X17 offboarding cannot finish until export/purge exists
 - X19 accessibility/mobile report is missing
 
@@ -117,14 +117,14 @@ These were not explicit ChatGPT remaining gaps, but they now affect delivery:
 
 - Default local database `businessos` still has `InconsistentMigrationHistory` and no tenancy tables. Isolated `businessos_e2e` is the reliable target.
 - Destructive local reset needs founder `RESET_CONFIRM=yes`.
-- WSL Docker integration is off; scripts use the Windows engine.
-- GitHub branch protection is unset; `gh` is not installed.
-- Current identity/tenancy/RLS work is uncommitted and unpushed, so E04-10 CI has not run.
+- Docker Desktop WSL integration for Ubuntu is enabled; native `/usr/bin/docker` works in a fresh WSL login shell. Scripts still fall back to the Windows engine if the Linux CLI cannot reach the socket.
+- GitHub branch protection is unset. `gh` 2.108.0 is installed at `~/.local/bin/gh` but is not authenticated.
+- Identity, tenancy and RLS work is on `origin/develop` at `cd8d638`. Later tenant metadata export, membership revocation, deletion-request, operator lifecycle, MFA hardening and secret-encryption work is still local and uncommitted. E04-10 CI results for the pushed commit are unread because the private Actions API returns 404 without GitHub authentication.
 - Git author identity is unset in this environment.
 - Runtime DB role is `businessos_app`; migrate/seed still use the owner role.
 - Invitation accept needed a reviewed security-definer lookup because RLS hides invitation rows without tenant context.
-- Privileged MFA currently means `is_staff` / `is_superuser` until tenant roles exist.
-- Operator suspend/unsuspend routes do not exist; suspend is service-only.
+- Privileged MFA currently means `is_staff` / `is_superuser` until tenant roles exist. Django `/admin/login/` previously created a session without the MFA challenge; MFA-enabled sessions now need verification. Tenant, identity user and bootstrap seed admin pages return 403, and Django Group admin is unregistered. Re-enrollment and confirm cannot disable an already enabled authenticator or rotate its recovery codes. Lost-device reset uses operator `manage.py disable_mfa` after out-of-band identity checks. Unenrolled privileged sessions can enroll MFA; organization, operator and Django admin routes stay closed until enrollment is confirmed. TOTP secrets are encrypted at rest; ADR-011 for that dependency is still proposed.
+- Staff operators can suspend, unsuspend and mark deleted through reviewed `/api/v1/operator/organizations/{id}/suspend`, `/unsuspend` and `/mark-deleted` routes. Those routes return organization metadata only and do not grant tenant record access. Mark-deleted does not purge rows.
 - E06-12 cannot finish until record joins and tenant exports exist.
 - E05 and E06 parent stories remain incomplete even where child tasks are ticked.
 - E07 cannot honestly start until E06 isolation evidence is complete.
@@ -150,8 +150,8 @@ This chat added or materially changed:
 
 Engineering, still synthetic-only:
 
-1. Finish E06-12 after record/export paths exist, or keep E06 open and do not start E07 until isolation evidence is complete.
-2. Commit/push only after founder authorization, then run GitHub Actions for E04-10.
+1. Finish E06-12 after record joins and record/file export paths exist, or keep E06 open and do not start E07 until isolation evidence is complete.
+2. Read GitHub Actions for E04-10 after authenticating `gh` or opening the private Actions page. `develop` is already pushed at `cd8d638`.
 3. Keep E07 as the next isolation/authorization epic after E06.
 
 Founder-side, from [FOUNDER_BLOCKERS.md](FOUNDER_BLOCKERS.md):

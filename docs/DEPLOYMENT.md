@@ -22,6 +22,8 @@ Names are proposed; E04 must implement and document actual `.env.example` and va
 | `APP_ENV`, `APP_BASE_URL`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` | Environment, gateway and origin config | No |
 | `DJANGO_SECRET_KEY` | Framework signing | Yes |
 | `DATABASE_URL` | Restricted runtime DB credentials | Yes |
+| `DJANGO_SECRET_KEY` | Session/CSRF signing | Yes |
+| `IDENTITY_MFA_FERNET_KEY` | Encrypt TOTP secrets at rest | Yes |
 | `MIGRATION_DATABASE_URL` | Separate migration role; deploy job only | Yes |
 | `OBJECT_STORAGE_ENDPOINT`, `OBJECT_STORAGE_BUCKET` | Private object config | No |
 | `OBJECT_STORAGE_ACCESS_KEY`, `OBJECT_STORAGE_SECRET_KEY` | Narrow storage permissions | Yes |

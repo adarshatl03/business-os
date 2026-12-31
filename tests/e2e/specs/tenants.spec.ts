@@ -86,12 +86,21 @@ test("two tenants with the same label cannot see or open each other's organizati
   await expect(pageA.getByText(`tenant-b-${stamp}`)).toHaveCount(0);
 
   await pageA.goto(`/organizations/${orgBId}`);
-  await expect(pageA.getByRole("alert")).toBeVisible();
+  await expect(pageA.getByText("Organization not found.")).toBeVisible();
+  await expect(pageA.getByRole("heading", { name: "Settings" })).toHaveCount(0);
+  await expect(pageA.getByRole("button", { name: "Save settings" })).toHaveCount(0);
   await expect(pageA.getByRole("heading", { name: "Members" })).toHaveCount(0);
   await expect(pageA.getByText(ownerB)).toHaveCount(0);
 
+  await pageA.goto("/organizations/00000000-0000-4000-8000-000000000099");
+  await expect(pageA.getByText("Organization not found.")).toBeVisible();
+  await expect(pageA.getByRole("heading", { name: "Settings" })).toHaveCount(0);
+  await expect(pageA.getByRole("button", { name: "Save settings" })).toHaveCount(0);
+
   await pageB.goto(orgAUrl);
-  await expect(pageB.getByRole("alert")).toBeVisible();
+  await expect(pageB.getByText("Organization not found.")).toBeVisible();
+  await expect(pageB.getByRole("heading", { name: "Settings" })).toHaveCount(0);
+  await expect(pageB.getByRole("button", { name: "Save settings" })).toHaveCount(0);
   await expect(pageB.getByText(ownerA)).toHaveCount(0);
 
   await contextA.close();

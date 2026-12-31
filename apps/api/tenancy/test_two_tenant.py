@@ -8,7 +8,7 @@ from rest_framework.test import APIClient
 
 from identity.models import User
 from tenancy.db_roles import grant_runtime_on_current_database, runtime_connect
-from tenancy.models import Invitation, Membership, Workspace
+from tenancy.models import Invitation, Membership, OrganizationDeletionRequest, Workspace
 from tenancy.scope import tenant_cache_key
 from tenancy.testing import bind_tenant
 
@@ -79,9 +79,16 @@ class TwoTenantApiIsolationTests(TestCase):
         guessed = self.client_a.get(f"/api/v1/organizations/{uuid4()}")
         listed = self.client_a.get("/api/v1/organizations")
         members = self.client_a.get(f"/api/v1/organizations/{self.org_b}/members")
+        invitations = self.client_a.get(f"/api/v1/organizations/{self.org_b}/invitations")
+        listed_invitations = self.client_a.get(f"/api/v1/organizations/{self.org_a}/invitations")
         self.assertEqual(foreign.status_code, 404)
         self.assertEqual(guessed.status_code, 404)
         self.assertEqual(members.status_code, 404)
+        self.assertEqual(invitations.status_code, 404)
+        self.assertEqual(listed_invitations.status_code, 200)
+        self.assertEqual(listed_invitations.json()["invitations"], [])
+        self.assertNotIn("invitee-b@example.com", listed_invitations.content.decode())
+        self.assertNotIn(self.invitation_b, listed_invitations.content.decode())
         self.assertEqual(
             [item["id"] for item in listed.json()["organizations"]],
             [self.org_a],
@@ -126,6 +133,12 @@ class TwoTenantApiIsolationTests(TestCase):
             {"role": "member"},
             format="json",
         )
+        mixed_revoke = self.client_a.delete(
+            f"/api/v1/organizations/{self.org_a}/members/{self.membership_b.id}",
+        )
+        foreign_revoke = self.client_a.delete(
+            f"/api/v1/organizations/{self.org_b}/members/{self.membership_b.id}",
+        )
         mixed_invite = self.client_a.post(
             f"/api/v1/organizations/{self.org_a}/invitations/{self.invitation_b}/revoke"
         )
@@ -141,6 +154,8 @@ class TwoTenantApiIsolationTests(TestCase):
         self.assertEqual(transfer.status_code, 404)
         self.assertEqual(revoke.status_code, 404)
         self.assertEqual(mixed_member.status_code, 400)
+        self.assertEqual(mixed_revoke.status_code, 400)
+        self.assertEqual(foreign_revoke.status_code, 404)
         self.assertEqual(mixed_invite.status_code, 400)
         self.assertNotIn(self.org_b, mixed_member.content.decode())
         self.assertNotIn("invitee-b@example.com", mixed_invite.content.decode())
@@ -152,10 +167,9 @@ class TwoTenantApiIsolationTests(TestCase):
             Invitation.objects.get(pk=self.invitation_b).status,
             Invitation.Status.PENDING,
         )
-        self.assertEqual(
-            Membership.objects.get(pk=self.membership_b.id).role,
-            Membership.Role.OWNER,
-        )
+        remaining = Membership.objects.get(pk=self.membership_b.id)
+        self.assertEqual(remaining.role, Membership.Role.OWNER)
+        self.assertEqual(remaining.status, Membership.Status.ACTIVE)
 
     def test_sequential_tenant_requests_do_not_reuse_previous_context(self) -> None:
         first = self.client_a.get(f"/api/v1/organizations/{self.org_a}")
@@ -194,6 +208,106 @@ class TwoTenantApiIsolationTests(TestCase):
         self.assertEqual(second_a.status_code, 429)
         self.assertEqual(first_b.status_code, 201)
 
+    def test_tenant_export_contains_only_the_requested_organization(self) -> None:
+        invited_a = self.client_a.post(
+            f"/api/v1/organizations/{self.org_a}/invitations",
+            {"email": "invitee-a@example.com"},
+            format="json",
+        )
+        self.assertEqual(invited_a.status_code, 201)
+        exported_a = self.client_a.post(
+            f"/api/v1/organizations/{self.org_a}/export",
+            {"password": self.password},
+            format="json",
+        )
+        foreign = self.client_a.post(
+            f"/api/v1/organizations/{self.org_b}/export",
+            {"password": self.password},
+            format="json",
+        )
+        guessed = self.client_a.post(
+            f"/api/v1/organizations/{uuid4()}/export",
+            {"password": self.password},
+            format="json",
+        )
+        self.assertEqual(exported_a.status_code, 200)
+        self.assertEqual(foreign.status_code, 404)
+        self.assertEqual(guessed.status_code, 404)
+        payload = exported_a.json()
+        self.assertEqual(payload["organization"]["id"], self.org_a)
+        self.assertEqual(
+            [member["email"] for member in payload["members"]],
+            ["tenant-a@example.com"],
+        )
+        self.assertEqual(
+            [invitation["email"] for invitation in payload["invitations"]],
+            ["invitee-a@example.com"],
+        )
+        encoded = exported_a.content.decode()
+        self.assertNotIn("tenant-b@example.com", encoded)
+        self.assertNotIn("invitee-b@example.com", encoded)
+        self.assertNotIn("token", encoded.lower())
+        self.assertNotIn("digest", encoded.lower())
+
+    def test_deletion_requests_stay_inside_the_requested_organization(self) -> None:
+        closed_a = self.client_a.post(
+            f"/api/v1/organizations/{self.org_a}/close",
+            {"password": self.password},
+            format="json",
+        )
+        closed_b = self.client_b.post(
+            f"/api/v1/organizations/{self.org_b}/close",
+            {"password": self.password},
+            format="json",
+        )
+        self.assertEqual(closed_a.status_code, 200)
+        self.assertEqual(closed_b.status_code, 200)
+        exported_a = self.client_a.post(
+            f"/api/v1/organizations/{self.org_a}/export",
+            {"password": self.password},
+            format="json",
+        )
+        exported_b = self.client_b.post(
+            f"/api/v1/organizations/{self.org_b}/export",
+            {"password": self.password},
+            format="json",
+        )
+        self.assertEqual(exported_a.status_code, 200)
+        self.assertEqual(exported_b.status_code, 200)
+        created_a = self.client_a.post(
+            f"/api/v1/organizations/{self.org_a}/deletion-requests",
+            {"password": self.password},
+            format="json",
+        )
+        foreign = self.client_a.post(
+            f"/api/v1/organizations/{self.org_b}/deletion-requests",
+            {"password": self.password},
+            format="json",
+        )
+        guessed = self.client_a.post(
+            f"/api/v1/organizations/{uuid4()}/deletion-requests",
+            {"password": self.password},
+            format="json",
+        )
+        self.assertEqual(created_a.status_code, 201)
+        self.assertEqual(foreign.status_code, 404)
+        self.assertEqual(guessed.status_code, 404)
+        request_a = created_a.json()["deletionRequest"]["id"]
+        detail_a = self.client_a.get(f"/api/v1/organizations/{self.org_a}")
+        detail_b = self.client_b.get(f"/api/v1/organizations/{self.org_b}")
+        self.assertEqual(detail_a.json()["organization"]["pendingDeletionRequestId"], request_a)
+        self.assertIsNone(detail_b.json()["organization"]["pendingDeletionRequestId"])
+        listed_a = self.client_a.get("/api/v1/organizations")
+        listed_b = self.client_b.get("/api/v1/organizations")
+        self.assertEqual(
+            listed_a.json()["organizations"][0]["pendingDeletionRequestId"],
+            request_a,
+        )
+        self.assertIsNone(listed_b.json()["organizations"][0]["pendingDeletionRequestId"])
+        self.assertNotIn(request_a, detail_b.content.decode())
+        self.assertNotIn(request_a, listed_b.content.decode())
+        self.assertNotIn("tenant-b@example.com", created_a.content.decode())
+
 
 class TwoTenantJoinIsolationTests(TransactionTestCase):
     def setUp(self) -> None:
@@ -226,6 +340,18 @@ class TwoTenantJoinIsolationTests(TransactionTestCase):
             format="json",
         )
         self.assertEqual(invited_b.status_code, 201)
+        with transaction.atomic():
+            bind_tenant(self.org_a)
+            OrganizationDeletionRequest.objects.create(
+                organization_id=self.org_a,
+                requested_by=self.owner_a,
+            )
+        with transaction.atomic():
+            bind_tenant(self.org_b)
+            OrganizationDeletionRequest.objects.create(
+                organization_id=self.org_b,
+                requested_by=self.owner_b,
+            )
 
     def test_runtime_joins_cannot_cross_tenant_workspace_member_or_invitation_rows(
         self,
@@ -254,6 +380,15 @@ class TwoTenantJoinIsolationTests(TransactionTestCase):
                 invitation_orgs = {str(row[0]) for row in cursor.fetchall()}
                 cursor.execute(
                     """
+                    SELECT d.organization_id
+                    FROM tenancy_organizationdeletionrequest d
+                    JOIN tenancy_organization o
+                      ON o.id = d.organization_id
+                    """
+                )
+                deletion_orgs = {str(row[0]) for row in cursor.fetchall()}
+                cursor.execute(
+                    """
                     SELECT count(*)
                     FROM tenancy_membership m
                     JOIN tenancy_workspace w
@@ -266,6 +401,7 @@ class TwoTenantJoinIsolationTests(TransactionTestCase):
                 cursor.execute("COMMIT")
         self.assertEqual(workspace_member_orgs, {(self.org_a, self.org_a)})
         self.assertEqual(invitation_orgs, set())
+        self.assertEqual(deletion_orgs, {self.org_a})
         self.assertEqual(foreign_join_count, 0)
         with transaction.atomic():
             bind_tenant(self.org_a)
