@@ -106,9 +106,9 @@ Trace: E03-12. Each case assumes the attacker can alter IDs, headers, bodies and
 
 ### Identity and transport
 
-- [ ] Django-supported password hashing, password policy, verify/recovery token expiry and one-time use; revoke sessions after password reset or security-sensitive account change.
-- [ ] Secure cookie attributes, session rotation, TLS, CSRF checks, trusted origins/hosts and secure proxy settings; narrow CORS only if architecture changes.
-- [ ] MFA for privileged tenant and platform accounts; document recovery, enrollment and revocation. Rate limit authentication and invite/recovery endpoints.
+- [x] Django-supported password hashing, password policy, verify/recovery token expiry and one-time use; revoke sessions after password reset or security-sensitive account change. Evidence: PBKDF2 hashers, verification and reset digest tokens, session revocation after reset.
+- [x] Secure cookie attributes, session rotation, TLS, CSRF checks, trusted origins/hosts and secure proxy settings; narrow CORS only if architecture changes. Evidence: HttpOnly SameSite=Lax session cookie, 8-hour expiry, login rotation, CSRF on identity POSTs. Production settings set Secure cookies and SSL redirect. Same-origin browser proxy remains for local UI.
+- [x] MFA for privileged tenant and platform accounts; document recovery, enrollment and revocation. Rate limit authentication and invite/recovery endpoints. Evidence: TOTP enrollment/confirm, login challenge, hashed recovery codes, [MFA.md](MFA.md). Privileged currently means `is_staff` or `is_superuser` until tenant roles exist. Real-data release still requires privileged users to complete enrollment.
 
 ### Data and tenant isolation
 

@@ -28,7 +28,7 @@ Identity is global. Database design requires a normalized email, password hash a
 
 ## Consequences and risks
 
-Local databases created before this change still contain Django's default `auth_user` tables. Those databases cannot be migrated in place to the custom user model. Recreate the local or isolated e2e database before migrating. Signup, verification tokens and sessions remain later E05 tasks.
+Local databases created before this change still contain Django's default `auth_user` tables. Those databases cannot be migrated in place to the custom user model. Recreate the local or isolated e2e database before migrating. Signup, verification, session login, password reset and logout-all are implemented.
 
 ## Verification / acceptance
 

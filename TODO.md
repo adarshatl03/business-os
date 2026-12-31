@@ -399,7 +399,7 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
     **Implementation tasks:**
 
-    - [ ] **E04-01** — Initialize private repository or authorized repository with license, README, contribution rules and branch protection. Evidence: proprietary [LICENSE](LICENSE), [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md), remote `git@github.com:adarshatl03/business-os.git` with `develop` pushed at `db6b4e8`. Branch protection remains open: GitHub CLI is unavailable and the unauthenticated API cannot set protection rules.
+    - [ ] **E04-01** — Initialize private repository or authorized repository with license, README, contribution rules and branch protection. Evidence: proprietary [LICENSE](LICENSE), [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md), remote `git@github.com:adarshatl03/business-os.git` with `develop` pushed at `db6b4e8`. Branch protection remains open: the private repository is on GitHub Free, so rulesets are not enforced until GitHub Pro or Team. The repository stays private.
     - [x] **E04-02** — Create apps/web, apps/api, packages, templates, infrastructure, docs and tests/e2e directories as needed. Evidence: directories exist, including `.github/workflows`.
     - [x] **E04-03** — Initialize Next.js/TypeScript and Django/DRF projects; choose mutually compatible supported versions and commit lockfiles. Evidence: `apps/web/package-lock.json`, `apps/api/requirements.txt`, [ADR-009](docs/adr/0009-pinned-runtimes-and-packages.md). Verified: `manage.py check`, `manage.py test health bootstrap`, `npm run lint`, `npm run typecheck`, `npm run build`.
     - [x] **E04-04** — Configure Tailwind and FormixUI adapter, React Hook Form/Zod, TanStack Query/Table and Zustand only where required. Evidence: Tailwind in `apps/web`, vendored FormixUI native-control source in `apps/web/src/vendor/formix-ui`, [FORMIXUI_AUDIT.md](docs/FORMIXUI_AUDIT.md). No `formix-ui` package dependency. Zustand omitted because designer state is not required. Verified: web lint/format/typecheck/Vitest, `infrastructure/scripts/check.sh`, `infrastructure/scripts/e2e.sh`, and browser preview of native input/select/checkbox validation and submit on `http://localhost:3001/`.
@@ -419,7 +419,7 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
     - [x] **E04-05** — Configure PostgreSQL local container, migrations, seed script and health checks; add optional worker/storage services only when used. Evidence: Compose `postgres:16.6-alpine` on host port 54329, `manage.py migrate`, `seed_synthetic`, `/api/v1/health` and `/api/v1/ready`. Worker/storage omitted because unused. PostgreSQL tests: `manage.py test health bootstrap` with `DATABASE_URL`.
     - [x] **E04-06** — Define .env.example and separate local, test, staging, production settings; keep credentials out of Git and client bundles. Evidence: `.env.example`, `.gitignore`, `apps/api/config/settings_*.py`.
-    - [x] **E04-07** — Create Docker Compose and reproducible startup/reset commands with explicit destructive-action warnings. Evidence: `infrastructure/compose.yaml`, `infrastructure/scripts/start-local.sh`, `infrastructure/scripts/reset-local.sh`. Reset without `RESET_CONFIRM=yes` exits 1 and prints a destructive-action warning. WSL `docker` CLI is unavailable; scripts fall back to Docker Desktop's Windows engine.
+    - [x] **E04-07** — Create Docker Compose and reproducible startup/reset commands with explicit destructive-action warnings. Evidence: `infrastructure/compose.yaml`, `infrastructure/scripts/start-local.sh`, `infrastructure/scripts/reset-local.sh`. Reset without `RESET_CONFIRM=yes` exits 1 and prints a destructive-action warning. Docker Desktop WSL integration for Ubuntu was enabled on 2026-12-30; native `/usr/bin/docker` works in a fresh WSL login shell. Scripts still fall back to Docker Desktop's Windows engine if the Linux CLI cannot reach the socket.
 
 - [ ] **US-04-03 — Automate quality checks**
 
@@ -461,7 +461,7 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
 **Acceptance / definition of done:** Verified users can sign in/out safely, revoked sessions cannot access private APIs, and privileged accounts use MFA before real-data release.
 
-- [ ] **US-05-01 — Register and verify accounts**
+- [x] **US-05-01 — Register and verify accounts**
 
     **Type:** User story · **Priority:** P0 · **Parent:** `E05` · **Dependencies:** inherit epic prerequisites; refine cross-story dependencies before sprint commitment.
 
@@ -475,9 +475,9 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
     **Implementation tasks:**
 
     - [x] **E05-01** — Define custom user model before initial migration; decide normalized email identity, verification and account states. Evidence: `identity.User` with UUID PK, `AUTH_USER_MODEL`, trim+casefold unique email, states `pending_verification`/`active`/`deactivated`, [ADR-010](docs/adr/0010-global-email-identity.md) proposed. Verified: `manage.py check`, Pytest 19 passed including unique/concurrent email and DB constraints. Existing local DB with default `auth_user` cannot migrate in place (`InconsistentMigrationHistory`). Isolated e2e DB was recreated and migrated.
-    - [ ] **E05-02** — Implement signup, verification token expiry/single use, resend throttling and email enumeration-safe responses.
+    - [x] **E05-02** — Implement signup, verification token expiry/single use, resend throttling and email enumeration-safe responses. Evidence: `POST /api/v1/auth/register`, `/auth/verify-email`, `/auth/resend-verification`; digest tokens in `identity.EmailVerificationToken`; locmem/console mail. Verified: Pytest 28 passed including expired/replayed tokens, safe duplicate register/resend, and resend 429. `infrastructure/scripts/check.sh` and `e2e.sh` exit 0.
 
-- [ ] **US-05-02 — Sign in, sign out and recover access**
+- [x] **US-05-02 — Sign in, sign out and recover access**
 
     **Type:** User story · **Priority:** P0 · **Parent:** `E05` · **Dependencies:** inherit epic prerequisites; refine cross-story dependencies before sprint commitment.
 
@@ -490,12 +490,12 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
     **Implementation tasks:**
 
-    - [ ] **E05-03** — Implement login/logout and secure session or token strategy; use secure HTTP-only cookies and CSRF controls where applicable.
-    - [ ] **E05-04** — Implement forgot/reset password with time-limited single-use tokens and session revocation policy.
-    - [ ] **E05-05** — Implement session expiry, revocation, logout across devices and deactivated-user rejection.
-    - [ ] **E05-06** — Add login rate limiting, brute-force protection, strong password hashing and generic authentication errors.
+    - [x] **E05-03** — Implement login/logout and secure session or token strategy; use secure HTTP-only cookies and CSRF controls where applicable. Evidence: `GET /api/v1/auth/csrf`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`; HttpOnly SameSite=Lax session cookie; CSRF on identity POSTs. Verified: Pytest 33 passed including session rotation, CSRF 403, generic login failure, logout revocation. `check.sh` and `e2e.sh` exit 0. Password reset, multi-device revocation and stronger brute-force controls remain E05-04–E05-06.
+    - [x] **E05-04** — Implement forgot/reset password with time-limited single-use tokens and session revocation policy. Evidence: `POST /api/v1/auth/password/forgot` and `/auth/password/reset`; digest tokens in `identity.PasswordResetToken` with 1-hour expiry; successful reset revokes Django sessions. Verified: Pytest password-reset cases for safe forgot responses, replay, expiry, throttle, CSRF and session revocation. Browser reset on `/reset-password` succeeded against the isolated e2e database.
+    - [x] **E05-05** — Implement session expiry, revocation, logout across devices and deactivated-user rejection. Evidence: 8-hour `SESSION_COOKIE_AGE`; `POST /api/v1/auth/logout-all`; deactivated `is_active` rejects `/auth/me` and login. Verified: Pytest expired-session, deactivated-session and logout-all cases. Playwright identity flow signs out of all devices and `/account` redirects to `/sign-in`.
+    - [x] **E05-06** — Add login rate limiting, brute-force protection, strong password hashing and generic authentication errors. Evidence: failed-login email lockout, IP attempt throttle, PBKDF2 hashers in non-test settings, generic `Invalid email or password.` Verified: Pytest lockout after failed logins, success clears the failure count, CSRF 403, anonymous `/auth/me` 401.
 
-- [ ] **US-05-03 — Protect privileged accounts and complete identity UI**
+- [x] **US-05-03 — Protect privileged accounts and complete identity UI**
 
     **Type:** User story · **Priority:** P0 · **Parent:** `E05` · **Dependencies:** inherit epic prerequisites; refine cross-story dependencies before sprint commitment.
 
@@ -508,10 +508,10 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
     **Implementation tasks:**
 
-    - [ ] **E05-07** — Implement MFA for platform admins and other privileged users before real customer data; define recovery and reset procedure.
-    - [ ] **E05-08** — Build sign-up, verification, login, password reset, profile and session UI with accessibility and error states.
-    - [ ] **E05-09** — Add route guards and API authentication middleware; avoid treating frontend guards as authorization.
-    - [ ] **E05-10** — Write integration tests for token replay, CSRF, revoked sessions, inactive users and login abuse.
+    - [x] **E05-07** — Implement MFA for platform admins and other privileged users before real customer data; define recovery and reset procedure. Evidence: TOTP enroll/confirm, login challenge, hashed recovery codes, [docs/MFA.md](docs/MFA.md). Privileged currently means `is_staff` or `is_superuser` until tenant roles exist. Verified: Pytest MFA enroll, challenge, bad code, replay and one-time recovery. Browser staff enrollment and MFA login succeeded on the isolated e2e database. Unenrolled privileged accounts can still obtain a session long enough to enroll; real-data release still requires completed enrollment.
+    - [x] **E05-08** — Build sign-up, verification, login, password reset, profile and session UI with accessibility and error states. Evidence: `/sign-up`, `/verify-email`, `/sign-in`, `/mfa`, `/forgot-password`, `/reset-password`, `/account` with labels, loading, status and alert states. Next.js proxies `/api/v1` to `API_PROXY_TARGET`. Verified: Vitest sign-in error; Playwright identity flow; browser register/verify/login/reset/MFA.
+    - [x] **E05-09** — Add route guards and API authentication middleware; avoid treating frontend guards as authorization. Evidence: `/account` calls `GET /api/v1/auth/me` and redirects when unauthenticated; API session authentication remains authoritative. Verified: Playwright and browser `/account` redirect to `/sign-in` after logout; anonymous API `/auth/me` returns 401.
+    - [x] **E05-10** — Write integration tests for token replay, CSRF, revoked sessions, inactive users and login abuse. Evidence: identity Pytest covers verification/reset/MFA replay, CSRF, logout-all, deactivated sessions and login lockout. Verified: `check.sh` Pytest 52 passed; `e2e.sh` Playwright 3 passed.
 
 ## E06 — Tenant isolation and organization lifecycle
 
@@ -519,7 +519,7 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
 **Acceptance / definition of done:** Two tenants are isolated at API, SQL, cache and worker levels; membership revocation is effective on subsequent requests.
 
-- [ ] **US-06-01 — Create organizations and invite members**
+- [x] **US-06-01 — Create organizations and invite members**
 
     **Type:** User story · **Priority:** P0 · **Parent:** `E06` · **Dependencies:** inherit epic prerequisites; refine cross-story dependencies before sprint commitment.
 
@@ -532,11 +532,11 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
     **Implementation tasks:**
 
-    - [ ] **E06-01** — Create organizations, memberships, invitations and default workspace models with immutable tenant IDs.
-    - [ ] **E06-02** — Implement transactional organization registration and initial owner/default workspace provisioning.
-    - [ ] **E06-03** — Implement member invitations, expiry, revocation, acceptance and duplicate invitation handling.
-    - [ ] **E06-04** — Implement tenant switching and active membership resolution on each request; never trust arbitrary tenant headers/subdomains.
-    - [ ] **E06-05** — Build organization list/switcher, member list, invitation, role assignment and settings UI.
+    - [x] **E06-01** — Create organizations, memberships, invitations and default workspace models with immutable tenant IDs. Evidence: `tenancy` models with UUID PKs, unique normalized organization slug, unique active membership, unique pending invitation, one default workspace, composite `(organization_id, id)` keys, invitation digest storage. Verified: `check.sh` Pytest 69 passed including tenant constraint tests; `e2e.sh` migrated `tenancy.0001_initial` on isolated `businessos_e2e`.
+    - [x] **E06-02** — Implement transactional organization registration and initial owner/default workspace provisioning. Evidence: authenticated `GET/POST /api/v1/organizations`; create ignores client IDs and atomically writes organization, default workspace and owner membership. Verified: Pytest 76 passed including CSRF, anonymous 401, duplicate slug 409, foreign-org list hiding and concurrent create; `check.sh` and `e2e.sh` exit 0.
+    - [x] **E06-03** — Implement member invitations, expiry, revocation, acceptance and duplicate invitation handling. Evidence: owner-only `POST /organizations/{id}/invitations`, revoke, and `POST /invitations/{id}/accept`; digest tokens, 7-day expiry, pending uniqueness, CSRF and invite throttles. Verified: Pytest 81 passed including accept/replay, duplicate 409, foreign org 404, wrong email, revoke and expiry; `check.sh` and `e2e.sh` exit 0.
+    - [x] **E06-04** — Implement tenant switching and active membership resolution on each request; never trust arbitrary tenant headers/subdomains. Evidence: `POST /organizations/{id}/switch` and `GET /organizations/current` revalidate active membership; `X-Organization-Id` is a selector only. Verified: Pytest 85 passed including switch, foreign header 404, mismatched selectors `TENANT_CONTEXT_INVALID`, and revoked membership clearing current tenant; `check.sh` and `e2e.sh` exit 0.
+    - [x] **E06-05** — Build organization list/switcher, member list, invitation, role assignment and settings UI. Evidence: `/organizations`, `/organizations/{id}` and `/invitations/accept` with session guards; owner settings, member list, invite and role controls. Verified: Vitest create-error state; Playwright 4 passed including create/invite/accept; browser create, settings save, invitation send and signed-out redirect on isolated e2e servers.
 
 - [ ] **US-06-02 — Manage organization lifecycle**
 
@@ -551,9 +551,9 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
     **Implementation tasks:**
 
-    - [ ] **E06-06** — Implement owner transfer with explicit authorization and prevent accidental removal of last owner.
-    - [ ] **E06-07** — Implement suspended, active, closing and deleted tenant states; define permitted actions for each.
-    - [ ] **E06-08** — Design tenant export and deletion orchestration; integrate with E19 and E24 rather than deleting blindly.
+    - [x] **E06-06** — Implement owner transfer with explicit authorization and prevent accidental removal of last owner. Evidence: owner-only `POST /organizations/{id}/transfer-owner` reauthenticates with password and MFA when enabled, then atomically promotes the target member and demotes the previous owner; last owner cannot be demoted. Verified: `check.sh` Pytest 96 passed including transfer, reauth, CSRF, tenant hiding and MFA; Playwright 4 passed including transfer and last-owner demotion; browser transfer and last-owner block on isolated e2e servers.
+    - [x] **E06-07** — Implement suspended, active, closing and deleted tenant states; define permitted actions for each. Evidence: members can read/switch active, suspended and closing organizations; writes, invites, role changes, transfer and close require `active`; owner close/reopen reauthenticate; deleted organizations return 404 and rows are not removed. Verified: `check.sh` Pytest 101 passed including lifecycle, tenant hiding and write blocks; Playwright 4 passed including close/reopen; browser close, blocked writes and reopen on isolated e2e servers.
+    - [x] **E06-08** — Design tenant export and deletion orchestration; integrate with E19 and E24 rather than deleting blindly. Evidence: [docs/TENANT_OFFBOARDING.md](docs/TENANT_OFFBOARDING.md) defines close → export → deletion request → staged purge, with E17–E19/E23/E24 integration and a ban on immediate row deletion. Verified: close leaves active memberships in place; `tenancy/test_lifecycle_api.py` 5 passed.
 
 - [ ] **US-06-03 — Enforce tenant boundaries throughout the stack**
 
@@ -568,10 +568,10 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
     **Implementation tasks:**
 
-    - [ ] **E06-09** — Add tenant-aware foreign keys and constraints; enable RLS on applicable tenant-owned tables with least-privilege runtime role.
-    - [ ] **E06-10** — Use transaction-scoped tenant context for pooled database connections; reset context safely; use separate migration/admin roles without granting runtime bypass.
-    - [ ] **E06-11** — Scope cache keys, file paths, search, logs and background jobs by validated tenant identity.
-    - [ ] **E06-12** — Write two-tenant fixtures and tests for direct IDs, guessed IDs, lists, joins, exports, connection reuse and cache contamination.
+    - [x] **E06-09** — Add tenant-aware foreign keys and constraints; enable RLS on applicable tenant-owned tables with least-privilege runtime role. Evidence: tenancy tables keep `UNIQUE (organization_id, id)`; RLS is enabled and forced; runtime role `businessos_app` is non-owner, non-superuser and `NOBYPASSRLS`. Verified: `check.sh` Pytest 106 passed including catalog constraints, runtime isolation, missing-context fail-closed, foreign writes rejected and user-scoped membership discovery.
+    - [x] **E06-10** — Use transaction-scoped tenant context for pooled database connections; reset context safely; use separate migration/admin roles without granting runtime bypass. Evidence: API/runtime connections use `businessos_app`; migrate/seed keep the owner role; request middleware sets `app.user_id`/`app.tenant_id` with `set_config(..., true)` inside a transaction and clears them afterwards. Invitation accept uses a reviewed security-definer lookup. Verified: `check.sh` Pytest 107 passed including connection-reuse reset; `e2e.sh` Playwright 4 passed with the API on the runtime role.
+    - [x] **E06-11** — Scope cache keys, file paths, search, logs and background jobs by validated tenant identity. Evidence: `tenant_cache_key`, `tenant_object_key` and `tenant_job_scope` require a validated organization UUID; invite and owner-transfer throttles use tenant cache keys; request logs include the validated organization ID. File storage, search indexes and background jobs are not implemented yet and must use those helpers. Verified: `check.sh` Pytest 110 passed including per-tenant invite throttle isolation and organization ID in request logs.
+    - [ ] **E06-12** — Write two-tenant fixtures and tests for direct IDs, guessed IDs, lists, joins, exports, connection reuse and cache contamination. Partial evidence: `tenancy/test_two_tenant.py` covers same-label tenants, direct/guessed IDs, lists, foreign writes, nested membership/invitation IDs, selector mismatch, sequential request reuse, cache keys and invite-throttle isolation. Runtime SQL joins of workspace/membership/invitation rows stay inside the bound tenant. Playwright `tests/e2e/specs/tenants.spec.ts` hides the other tenant in the organization list and detail UI. Verified: `check.sh` Pytest 116 passed; `e2e.sh` Playwright 5 passed. Record joins and tenant export isolation remain open because those features are not implemented.
 
 ## E07 — Permission engine and protected audit foundation
 

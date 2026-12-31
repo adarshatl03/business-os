@@ -1,6 +1,6 @@
 # Database Design — BusinessOS
 
-**Version:** 0.2 • **Status:** proposed logical design; bootstrap and identity user migrations exist, remaining tables are unimplemented • **Trace:** E03, E05, E06–E12, E16–E19, E22–E24. See [system design](SYSTEM_DESIGN.md) and [ADR-002](adr/0002-tenancy.md), [ADR-003](adr/0003-dynamic-data.md), [ADR-010](adr/0010-global-email-identity.md). US-03-02 evidence for persistence, uniqueness, indexes, transactions and migrations is in sections 4–8. This is not a complete runnable schema.
+**Version:** 0.2 • **Status:** proposed logical design; bootstrap, identity and tenancy model migrations exist, remaining tables are unimplemented • **Trace:** E03, E05, E06–E12, E16–E19, E22–E24. See [system design](SYSTEM_DESIGN.md) and [ADR-002](adr/0002-tenancy.md), [ADR-003](adr/0003-dynamic-data.md), [ADR-010](adr/0010-global-email-identity.md). US-03-02 evidence for persistence, uniqueness, indexes, transactions and migrations is in sections 4–8. This is not a complete runnable schema.
 
 ## 1. Storage strategy and conventions
 
@@ -45,10 +45,10 @@ Diagram is simplified; all tenant-owned edges include tenant constraints. A work
 
 | Table/group | Essential columns beyond PK and tenant where applicable | Invariant |
 |---|---|---|
-| users, sessions | UUID user; stored email is trim+casefold; password hash; state `pending_verification` / `active` / `deactivated`; `email_verified_at`; session digest/expiry/revocation | Global identity; unique normalized email; active requires verified email; no plaintext secrets. User table implemented in E05-01. Sessions remain later. |
-| organizations | slug, name, timezone, status, policy revision | Unique slug; last owner protected via transaction |
-| memberships, invitations | user, role grants, active state; invitation digest, expiry, use state | Unique active membership; consume invite once |
-| workspaces | organization, name, default flag | One default per organization initially |
+| users, sessions, email verification tokens, password reset tokens, MFA challenges and recovery codes | UUID user; stored email is trim+casefold; password hash; state `pending_verification` / `active` / `deactivated`; `email_verified_at`; MFA secret/enabled flags; verification, reset, MFA challenge and recovery digests with expiry/use; Django session cookie/expiry | Global identity; unique normalized email; active requires verified email; recovery and one-time tokens stored as digests and consumed once; password reset revokes existing sessions; logout-all deletes every Django session for the account; no plaintext recovery secrets. |
+| organizations | UUID tenant ID; slug, name, timezone, status `active` / `suspended` / `closing` / `deleted`, policy revision | Unique normalized slug; UUID primary key is immutable; last owner cannot be demoted; owner transfer reauthenticates and atomically keeps at least one active owner. `active` allows writes; `suspended` and `closing` are read/switch only; `deleted` is hidden. Close sets `closing` without deleting rows. |
+| memberships, invitations | user, provisional `owner` / `member` role, active/revoked membership; invitation digest, expiry, use state | Unique active membership per organization/user; unique pending invitation per organization/email; consume invite once; invitation secrets stored as digests |
+| workspaces | organization, name, default flag | One default per organization initially; `UNIQUE (organization_id, id)` |
 | roles, role_assignments, permission_policies, field_permissions | scope IDs, actions/effect, predicates, field access | Default deny; valid references; version bump on changes |
 | applications | workspace, draft revision, active version pointer, status | Active pointer belongs to same application/tenant |
 | application_versions | app ID, sequence, manifest, checksum, published actor/time | Immutable; unique version sequence |
@@ -238,7 +238,7 @@ CREATE POLICY entity_records_tenant ON entity_records
 SELECT set_config('app.tenant_id', :validated_org_uuid, true);
 ```
 
-The last line is parameterized pseudocode. Runtime role is not table owner/superuser and has no BYPASSRLS; separate migration role. Missing tenant context yields no rows and rejects writes. Invalid context errors safely. RLS isolates tenants, not all record or field privileges: service-level policy remains required. Bootstrap membership/tenant discovery must use narrowly scoped reviewed paths, not broad bypass. Operator cross-tenant metadata uses restricted control-plane views/services. Test actual runtime roles, pooled connection reuse, bulk jobs and joins. Verify RLS on all tenant-owned tables via a catalog test.
+The last line is parameterized pseudocode. Runtime role `businessos_app` is not table owner/superuser and has no BYPASSRLS; migrations still run as the owner role. The API process connects as the runtime role. Request middleware opens a transaction and sets `app.user_id`; membership validation then sets `app.tenant_id`. Both settings use `set_config(..., true)` and are cleared at the end of the request. Missing tenant context yields no rows and rejects writes. Invalid context errors safely. RLS isolates tenants, not all record or field privileges: service-level policy remains required. Membership discovery uses `app.user_id` so a user can list only their own memberships; tenant-owned workspace and invitation rows require `app.tenant_id`. Invitation accept uses the reviewed `tenancy_lookup_invitation_for_accept` security-definer function, then binds the invitation organization before updating rows. Operator cross-tenant metadata uses restricted control-plane views/services. Test actual runtime roles, pooled connection reuse, bulk jobs and joins. Verify RLS on all tenant-owned tables via a catalog test.
 
 ## 7. Index and query strategy
 
@@ -317,4 +317,4 @@ Test interruption, concurrent writes during migration, and restore/reconcile bef
 
 ## 9. Retention and restore
 
-Define customer-approved retention for records, soft deletes, audit, jobs, outputs, objects, receipts and backups; do not hardcode legal periods before review. Purge tenant data by dependency order with authorized deletion request, active-job cancellation and reconciliation. Backups expire on their own documented schedule; prevent reactivation of purged tenant after restore. Restore DB and object manifest at compatible points; verify FKs, record schemas, workflow state/tasks, unique values, tenant permissions and object checksums. See deployment and security runbooks.
+Define customer-approved retention for records, soft deletes, audit, jobs, outputs, objects, receipts and backups; do not hardcode legal periods before review. Purge tenant data by dependency order with authorized deletion request, active-job cancellation and reconciliation. The staged sequence is defined in [tenant offboarding](TENANT_OFFBOARDING.md). Close and reopen change status only. Backups expire on their own documented schedule; prevent reactivation of purged tenant after restore. Restore DB and object manifest at compatible points; verify FKs, record schemas, workflow state/tasks, unique values, tenant permissions and object checksums. See deployment and security runbooks.

@@ -1,0 +1,75 @@
+from django.urls import path
+
+from tenancy.views import (
+    InvitationAcceptView,
+    InvitationCollectionView,
+    InvitationRevokeView,
+    MemberCollectionView,
+    MemberDetailView,
+    OrganizationCloseView,
+    OrganizationCollectionView,
+    OrganizationCurrentView,
+    OrganizationDetailView,
+    OrganizationReopenView,
+    OrganizationSwitchView,
+    TransferOwnerView,
+)
+
+urlpatterns = [
+    path("organizations", OrganizationCollectionView.as_view(), name="organization-collection"),
+    path(
+        "organizations/current",
+        OrganizationCurrentView.as_view(),
+        name="organization-current",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/switch",
+        OrganizationSwitchView.as_view(),
+        name="organization-switch",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/transfer-owner",
+        TransferOwnerView.as_view(),
+        name="organization-transfer-owner",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/close",
+        OrganizationCloseView.as_view(),
+        name="organization-close",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/reopen",
+        OrganizationReopenView.as_view(),
+        name="organization-reopen",
+    ),
+    path(
+        "organizations/<uuid:organization_id>",
+        OrganizationDetailView.as_view(),
+        name="organization-detail",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/members",
+        MemberCollectionView.as_view(),
+        name="organization-members",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/members/<uuid:membership_id>",
+        MemberDetailView.as_view(),
+        name="organization-member-detail",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/invitations",
+        InvitationCollectionView.as_view(),
+        name="organization-invitations",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/invitations/<uuid:invitation_id>/revoke",
+        InvitationRevokeView.as_view(),
+        name="organization-invitation-revoke",
+    ),
+    path(
+        "invitations/<uuid:invitation_id>/accept",
+        InvitationAcceptView.as_view(),
+        name="invitation-accept",
+    ),
+]

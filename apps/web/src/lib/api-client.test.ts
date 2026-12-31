@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { getHealth, getReady } from "./api-client";
+import { getHealth, getReady, registerAccount } from "./api-client";
 
 const contract = JSON.parse(
   readFileSync(path.resolve(__dirname, "../../../../contracts/openapi.v1.json"), "utf8"),
@@ -13,8 +13,36 @@ const contract = JSON.parse(
 };
 
 describe("typed API client contract", () => {
-  it("covers the generated health and ready paths", () => {
-    expect(Object.keys(contract.paths).sort()).toEqual(["/api/v1/health", "/api/v1/ready"]);
+  it("covers the generated health, ready, identity and organization paths", () => {
+    expect(Object.keys(contract.paths).sort()).toEqual([
+      "/api/v1/auth/csrf",
+      "/api/v1/auth/login",
+      "/api/v1/auth/logout",
+      "/api/v1/auth/logout-all",
+      "/api/v1/auth/me",
+      "/api/v1/auth/mfa/confirm",
+      "/api/v1/auth/mfa/enroll",
+      "/api/v1/auth/mfa/verify",
+      "/api/v1/auth/password/forgot",
+      "/api/v1/auth/password/reset",
+      "/api/v1/auth/register",
+      "/api/v1/auth/resend-verification",
+      "/api/v1/auth/verify-email",
+      "/api/v1/health",
+      "/api/v1/invitations/{invitation_id}/accept",
+      "/api/v1/organizations",
+      "/api/v1/organizations/current",
+      "/api/v1/organizations/{organization_id}",
+      "/api/v1/organizations/{organization_id}/close",
+      "/api/v1/organizations/{organization_id}/invitations",
+      "/api/v1/organizations/{organization_id}/invitations/{invitation_id}/revoke",
+      "/api/v1/organizations/{organization_id}/members",
+      "/api/v1/organizations/{organization_id}/members/{membership_id}",
+      "/api/v1/organizations/{organization_id}/reopen",
+      "/api/v1/organizations/{organization_id}/switch",
+      "/api/v1/organizations/{organization_id}/transfer-owner",
+      "/api/v1/ready",
+    ]);
     expect(contract.components.schemas.Health.required).toEqual(["requestId", "service", "status"]);
     expect(contract.components.schemas.Ready.required).toEqual([
       "database",
@@ -56,5 +84,35 @@ describe("typed API client contract", () => {
         fetchImpl: fetchImpl as unknown as typeof fetch,
       }),
     ).rejects.toThrow("API /api/v1/ready failed with 503");
+  });
+
+  it("posts a registration payload", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        status: "accepted",
+        message: "If the address can be used, a verification email will be sent.",
+        requestId: "web-02",
+      }),
+    });
+
+    await expect(
+      registerAccount(
+        { email: "founder@example.com", password: "synthetic-pass-1" },
+        {
+          baseUrl: "http://127.0.0.1:8010",
+          requestId: "web-02",
+          fetchImpl: fetchImpl as unknown as typeof fetch,
+        },
+      ),
+    ).resolves.toMatchObject({ status: "accepted", requestId: "web-02" });
+
+    const [url, init] = fetchImpl.mock.calls[0] as [string, { method: string; body: string }];
+    expect(url).toBe("http://127.0.0.1:8010/api/v1/auth/register");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toEqual({
+      email: "founder@example.com",
+      password: "synthetic-pass-1",
+    });
   });
 });

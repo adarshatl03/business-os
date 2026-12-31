@@ -23,6 +23,10 @@ A metadata-driven, multi-tenant platform that lets businesses configure applicat
 | [ADR index](docs/adr/README.md) | Accepted architecture decisions and alternatives |
 | [FormixUI audit](docs/FORMIXUI_AUDIT.md) | License/compatibility record and vendored source decision |
 | [Local setup](docs/LOCAL_SETUP.md) | Setup, migrations, tests and troubleshooting |
+| [MFA](docs/MFA.md) | Privileged MFA enrollment, recovery and reset procedure |
+| [Tenant offboarding](docs/TENANT_OFFBOARDING.md) | Designed export and deletion orchestration; close does not delete rows |
+| [Founder blockers](docs/FOUNDER_BLOCKERS.md) | Checklist of founder-side decisions, access and historical answers |
+| [Chat gap review](docs/CHAT_GAP_REVIEW.md) | Gaps between the ChatGPT plan and this implementation chat |
 
 ## Current repository layout
 
@@ -45,7 +49,7 @@ business-os/
 └── .github/workflows/
 ```
 
-This is not a working purchase workflow. A custom email user model exists; signup, sessions, tenancy, metadata runtime and approvals are not implemented yet. ADR-001 through ADR-009 are accepted. ADR-010 records the proposed identity model. Form controls use copied FormixUI source under `apps/web/src/vendor/formix-ui`. The published `formix-ui` package is not a dependency. See [docs/FORMIXUI_AUDIT.md](docs/FORMIXUI_AUDIT.md). The private remote is `git@github.com:adarshatl03/business-os.git`. Branch protection is not configured yet.
+This is not a working purchase workflow. Signup, verification, session login, password reset, MFA and identity screens exist. Authenticated users can create an organization; the server provisions the default workspace and owner membership. Organization screens cover listing, switching, invitations, members, role assignment, owner transfer, close/reopen and settings. Suspended or closing organizations stay readable and reject writes. Current tenancy tables have forced RLS. The API connects as `businessos_app` and sets transaction-local tenant context after membership checks. Migrations and seed still use the owner database role. Metadata runtime and approvals are not implemented yet. ADR-001 through ADR-009 are accepted. ADR-010 records the proposed identity model. Form controls use copied FormixUI source under `apps/web/src/vendor/formix-ui`. The published `formix-ui` package is not a dependency. See [docs/FORMIXUI_AUDIT.md](docs/FORMIXUI_AUDIT.md). The private remote is `git@github.com:adarshatl03/business-os.git`. Branch protection is not configured yet.
 
 ## Verified local commands
 
@@ -59,7 +63,7 @@ PostgreSQL:
 infrastructure/scripts/start-local.sh
 ```
 
-`start-local.sh` starts Compose, waits for health, migrates and runs the synthetic seed. If `docker` is unavailable in WSL, the scripts fall back to Docker Desktop's Windows engine. Enable Docker Desktop WSL integration for a native Linux `docker` CLI.
+`start-local.sh` starts Compose, waits for health, migrates and runs the synthetic seed. Docker Desktop WSL integration for Ubuntu provides the native Linux `docker` CLI. If that CLI cannot reach the socket, the scripts fall back to Docker Desktop's Windows engine.
 
 API:
 

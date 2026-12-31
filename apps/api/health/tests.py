@@ -23,6 +23,8 @@ def _validator_for(schema_name: str) -> Draft202012Validator:
 
 @override_settings(ROOT_URLCONF="config.urls")
 class HealthViewTests(SimpleTestCase):
+    databases = {"default"}
+
     def setUp(self) -> None:
         self.client = APIClient()
 
@@ -75,7 +77,38 @@ class HealthViewTests(SimpleTestCase):
         response = self.client.get("/api/v1/schema", HTTP_ACCEPT="application/json")
         self.assertEqual(response.status_code, 200)
         payload = response.json()
-        self.assertEqual(sorted(payload["paths"]), ["/api/v1/health", "/api/v1/ready"])
+        self.assertEqual(
+            sorted(payload["paths"]),
+            [
+                "/api/v1/auth/csrf",
+                "/api/v1/auth/login",
+                "/api/v1/auth/logout",
+                "/api/v1/auth/logout-all",
+                "/api/v1/auth/me",
+                "/api/v1/auth/mfa/confirm",
+                "/api/v1/auth/mfa/enroll",
+                "/api/v1/auth/mfa/verify",
+                "/api/v1/auth/password/forgot",
+                "/api/v1/auth/password/reset",
+                "/api/v1/auth/register",
+                "/api/v1/auth/resend-verification",
+                "/api/v1/auth/verify-email",
+                "/api/v1/health",
+                "/api/v1/invitations/{invitation_id}/accept",
+                "/api/v1/organizations",
+                "/api/v1/organizations/current",
+                "/api/v1/organizations/{organization_id}",
+                "/api/v1/organizations/{organization_id}/close",
+                "/api/v1/organizations/{organization_id}/invitations",
+                "/api/v1/organizations/{organization_id}/invitations/{invitation_id}/revoke",
+                "/api/v1/organizations/{organization_id}/members",
+                "/api/v1/organizations/{organization_id}/members/{membership_id}",
+                "/api/v1/organizations/{organization_id}/reopen",
+                "/api/v1/organizations/{organization_id}/switch",
+                "/api/v1/organizations/{organization_id}/transfer-owner",
+                "/api/v1/ready",
+            ],
+        )
         self.assertEqual(payload["info"]["title"], "BusinessOS API")
 
 

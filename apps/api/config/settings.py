@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlunparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "health",
     "bootstrap",
     "identity",
+    "tenancy",
 ]
 
 AUTH_USER_MODEL = "identity.User"
@@ -52,6 +53,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "tenancy.middleware.TenantDatabaseContextMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -110,9 +112,27 @@ def database_from_url(url: str) -> dict:
     raise RuntimeError("DATABASE_URL must be a postgres:// or postgresql:// URL")
 
 
+def runtime_database_url(owner_url: str) -> str:
+    explicit = os.environ.get("DATABASE_RUNTIME_URL", "").strip()
+    if explicit:
+        return explicit
+    parsed = urlparse(owner_url)
+    password = os.environ.get("DATABASE_APP_PASSWORD", "businessos_app")
+    host = parsed.hostname or "127.0.0.1"
+    netloc = f"businessos_app:{password}@{host}"
+    if parsed.port:
+        netloc = f"{netloc}:{parsed.port}"
+    return urlunparse(parsed._replace(netloc=netloc))
+
+
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
+MIGRATION_DATABASE_URL = os.environ.get("MIGRATION_DATABASE_URL", DATABASE_URL)
 if DATABASE_URL:
-    DATABASES = {"default": database_from_url(DATABASE_URL)}
+    owner_database = database_from_url(MIGRATION_DATABASE_URL or DATABASE_URL)
+    if os.environ.get("DJANGO_USE_OWNER_DB") == "1":
+        DATABASES = {"default": owner_database}
+    else:
+        DATABASES = {"default": database_from_url(runtime_database_url(DATABASE_URL))}
 else:
     # Local bootstrap only. PostgreSQL remains the required engine for integration tests.
     DATABASES = {
@@ -129,6 +149,11 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+]
+
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
 USE_I18N = True
@@ -136,10 +161,50 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+DEFAULT_FROM_EMAIL = "noreply@localhost"
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "businessos-local",
+    }
+}
+
+IDENTITY_VERIFICATION_TTL_SECONDS = 60 * 60 * 24
+IDENTITY_PASSWORD_RESET_TTL_SECONDS = 60 * 60
+IDENTITY_MFA_CHALLENGE_TTL_SECONDS = 5 * 60
+IDENTITY_MFA_VERIFY_IP_LIMIT = 20
+IDENTITY_THROTTLE_WINDOW_SECONDS = 15 * 60
+IDENTITY_REGISTER_IP_LIMIT = 20
+IDENTITY_REGISTER_EMAIL_LIMIT = 5
+IDENTITY_RESEND_IP_LIMIT = 20
+IDENTITY_RESEND_EMAIL_LIMIT = 3
+IDENTITY_VERIFY_IP_LIMIT = 30
+IDENTITY_LOGIN_IP_LIMIT = 20
+IDENTITY_LOGIN_EMAIL_LIMIT = 10
+IDENTITY_FORGOT_IP_LIMIT = 20
+IDENTITY_FORGOT_EMAIL_LIMIT = 3
+IDENTITY_RESET_IP_LIMIT = 30
+TENANCY_INVITATION_TTL_SECONDS = 60 * 60 * 24 * 7
+TENANCY_INVITE_IP_LIMIT = 30
+TENANCY_INVITE_EMAIL_LIMIT = 10
+TENANCY_INVITE_ACCEPT_IP_LIMIT = 30
+TENANCY_OWNER_TRANSFER_IP_LIMIT = 20
+TENANCY_OWNER_TRANSFER_USER_LIMIT = 10
+
+SESSION_COOKIE_AGE = 60 * 60 * 8
+SESSION_SAVE_EVERY_REQUEST = False
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_HTTPONLY = False
+CSRF_COOKIE_SAMESITE = "Lax"
+CSRF_FAILURE_VIEW = "identity.csrf.csrf_failure"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.SessionAuthentication",
+        "identity.authentication.SessionAuthenticationWithChallenge",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.AllowAny",

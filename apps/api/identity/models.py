@@ -28,8 +28,15 @@ class User(AbstractBaseUser, PermissionsMixin):
     )
     email_verified_at = models.DateTimeField(null=True, blank=True)
     is_staff = models.BooleanField(default=False)
+    mfa_enabled = models.BooleanField(default=False)
+    mfa_secret = models.CharField(max_length=64, blank=True, default="")
+    mfa_confirmed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def is_privileged(self) -> bool:
+        return bool(self.is_staff or self.is_superuser)
 
     objects = UserManager()
 
@@ -70,3 +77,85 @@ class User(AbstractBaseUser, PermissionsMixin):
         if self.state == self.State.ACTIVE and self.email_verified_at is None:
             raise ValidationError("Active accounts must have a verified email.")
         super().save(*args, **kwargs)
+
+
+class EmailVerificationToken(models.Model):
+    """Single-use email verification secret. Only the digest is stored."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="verification_tokens")
+    token_digest = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["user", "expires_at"], name="identity_verif_user_exp_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(expires_at__gt=models.F("created_at")),
+                name="identity_verif_expires_after_created",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"verification:{self.user_id}"
+
+
+class PasswordResetToken(models.Model):
+    """Single-use password reset secret. Only the digest is stored."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="password_reset_tokens")
+    token_digest = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["user", "expires_at"], name="identity_reset_user_exp_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(expires_at__gt=models.F("created_at")),
+                name="identity_reset_expires_after_created",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"password-reset:{self.user_id}"
+
+
+class MfaChallenge(models.Model):
+    """Short-lived login challenge issued after a correct password when MFA is enabled."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="mfa_challenges")
+    token_digest = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["user", "expires_at"], name="identity_mfa_chal_user_exp_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(expires_at__gt=models.F("created_at")),
+                name="identity_mfa_challenge_expires_after_created",
+            ),
+        ]
+
+
+class MfaRecoveryCode(models.Model):
+    """Single-use MFA recovery secret. Only the digest is stored."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="mfa_recovery_codes")
+    code_digest = models.CharField(max_length=64, unique=True)
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)

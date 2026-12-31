@@ -33,6 +33,8 @@ def safe_exception_handler(exc, context):
         )
 
     code = "VALIDATION_FAILED" if response.status_code == 400 else "REQUEST_FAILED"
+    if getattr(exc, "default_code", "") == "TENANT_CONTEXT_INVALID":
+        code = "TENANT_CONTEXT_INVALID"
     if response.status_code == 401:
         code = "AUTH_REQUIRED"
     elif response.status_code == 403:
@@ -41,16 +43,43 @@ def safe_exception_handler(exc, context):
         code = "NOT_FOUND"
     elif response.status_code == 405:
         code = "METHOD_NOT_ALLOWED"
+    elif response.status_code == 409:
+        code = "UNIQUE_CONFLICT"
+    elif response.status_code == 429:
+        code = "RATE_LIMITED"
 
     detail = response.data
     message = "The request could not be completed."
+    fields: list[dict[str, str]] = []
     if isinstance(detail, dict) and "detail" in detail:
         message = str(detail["detail"])
-    response.data = {
-        "error": {
-            "code": code,
-            "message": message,
-            "requestId": request_id,
-        }
+    elif isinstance(detail, dict):
+        message = "Please correct the highlighted fields."
+        for field, errors in detail.items():
+            if field == "non_field_errors":
+                continue
+            if isinstance(errors, list) and errors:
+                fields.append(
+                    {
+                        "field": str(field),
+                        "code": "INVALID_FORMAT",
+                        "message": str(errors[0]),
+                    }
+                )
+            elif errors:
+                fields.append(
+                    {
+                        "field": str(field),
+                        "code": "INVALID_FORMAT",
+                        "message": str(errors),
+                    }
+                )
+    error = {
+        "code": code,
+        "message": message,
+        "requestId": request_id,
     }
+    if fields:
+        error["fields"] = fields
+    response.data = {"error": error}
     return response

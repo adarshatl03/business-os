@@ -7,7 +7,7 @@ Pinned runtimes: Python 3.14.4, Node 24.24.0, npm 11.21.3, PostgreSQL 16.6 in Co
 ## 1. Prerequisites
 
 - Linux or WSL with `python3`, `node`, `npm` and `curl`
-- Docker Compose. If the WSL `docker` CLI is missing, the scripts use Docker Desktop's Windows engine
+- Docker Compose. Enable Docker Desktop WSL integration for the Ubuntu distro so `/usr/bin/docker` works. If the Linux CLI cannot reach the socket, the scripts fall back to Docker Desktop's Windows engine
 - Copy `.env.example` to `.env`. Do not commit `.env`
 
 Local PostgreSQL is published on host port **54329** because Windows PostgreSQL often occupies 5432.
@@ -37,7 +37,7 @@ apps/api/.venv/bin/python apps/api/manage.py runserver 8000
 cd apps/web && npm run dev
 ```
 
-The API health probe is `GET http://127.0.0.1:8000/api/v1/health`. Readiness is `GET http://127.0.0.1:8000/api/v1/ready`.
+The API health probe is `GET http://127.0.0.1:8000/api/v1/health`. Readiness is `GET http://127.0.0.1:8000/api/v1/ready`. The Next.js app proxies `/api/v1` at request time to `API_PROXY_TARGET` (default `http://127.0.0.1:8000`) so browser identity calls stay same-origin. Browser identity calls need a CSRF token from `GET /api/v1/auth/csrf`. Password recovery is `POST /api/v1/auth/password/forgot` and `POST /api/v1/auth/password/reset`. Identity screens are `/sign-up`, `/verify-email`, `/sign-in`, `/mfa`, `/forgot-password`, `/reset-password` and `/account`. Privileged MFA enrollment and recovery are described in [MFA.md](MFA.md). Organization creation is `POST /api/v1/organizations`.
 
 ## 3. Migrations and seed
 
@@ -48,7 +48,7 @@ apps/api/.venv/bin/python apps/api/manage.py seed_synthetic
 apps/api/.venv/bin/python apps/api/manage.py showmigrations
 ```
 
-`seed_synthetic` writes only the local bootstrap marker. It does not load customer records.
+`seed_synthetic` writes only the local bootstrap marker. It does not load customer records. Apply `tenancy` migrations with the rest of the schema. Authenticated `GET/POST /api/v1/organizations` lists or creates tenants. Owners invite members with `POST /api/v1/organizations/{organizationId}/invitations`. Switch the active tenant with `POST /api/v1/organizations/{organizationId}/switch`. Owners transfer ownership with `POST /api/v1/organizations/{organizationId}/transfer-owner` after password reauthentication. Owners close or reopen with `POST /api/v1/organizations/{organizationId}/close` and `/reopen`. Suspended, closing and deleted states block writes; deletion is not performed by these routes. Export and purge orchestration is designed in [TENANT_OFFBOARDING.md](TENANT_OFFBOARDING.md). RLS is enabled on current tenancy tables. `manage.py migrate` and `seed_synthetic` use the owner `DATABASE_URL`. `runserver` and Pytest use `businessos_app` with `DATABASE_APP_PASSWORD`. Each request sets transaction-local `app.user_id` and, after membership validation, `app.tenant_id`. Organization screens are `/organizations`, `/organizations/{organizationId}` and `/invitations/accept`.
 
 The custom user model (`identity.User`) cannot be applied on top of a database that already created Django's default `auth_user` table. Recreate that local or isolated e2e database before migrating. Destructive reset of the local Compose volume requires `RESET_CONFIRM=yes infrastructure/scripts/reset-local.sh`.
 
@@ -83,7 +83,8 @@ This deletes the local `businessos_postgres_data` volume. It does not touch remo
 
 | Symptom | What to check |
 |---|---|
-| `docker: command not found` in WSL | Start Docker Desktop and keep the Windows engine available, or enable WSL integration |
+| `docker: command not found` in WSL | Start Docker Desktop and enable Settings → Resources → WSL Integration → Ubuntu. Open a new WSL terminal after enabling it |
+| `permission denied` on `/var/run/docker.sock` | Open a new WSL login shell so the `docker` group membership is loaded |
 | PostgreSQL authentication failure on port 5432 | Use `DATABASE_URL` with host port 54329 from `.env.example` |
 | `ImproperlyConfigured` from test settings | Export a `postgres://` `DATABASE_URL`. SQLite is bootstrap-only |
 | `Set DJANGO_SECRET_KEY` | Copy `.env.example` to `.env` or export the variable |

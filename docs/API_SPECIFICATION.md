@@ -1,6 +1,6 @@
 # API Specification — BusinessOS v1
 
-**Status:** proposed full v1 contract. Implemented routes currently generate `contracts/openapi.v1.json` for `/api/v1/health` and `/api/v1/ready` only. **Trace:** E03-10, E03, E04-11, E05–E19, E22. Align actual DRF serializers, routes and generated OpenAPI with this document in implementation. Resource IDs are UUIDs unless noted; `{id}` placeholders denote path parameters.
+**Status:** proposed full v1 contract. Implemented routes currently generate `contracts/openapi.v1.json` for health, readiness, identity, organizations, memberships and invitations. **Trace:** E03-10, E03, E04-11, E05–E19, E22. Align actual DRF serializers, routes and generated OpenAPI with this document in implementation. Resource IDs are UUIDs unless noted; `{id}` placeholders denote path parameters.
 
 ## 1. Transport and shared conventions
 
@@ -67,7 +67,7 @@ See the error shape below. `VALIDATION_FAILED` uses HTTP 400. Each field error h
 }
 ```
 
-Stable codes: `AUTH_REQUIRED`, `FORBIDDEN`, `NOT_FOUND`, `TENANT_CONTEXT_INVALID`, `VALIDATION_FAILED`, `SCHEMA_VERSION_CONFLICT`, `RECORD_VERSION_CONFLICT`, `UNIQUE_CONFLICT`, `DRAFT_REVISION_CONFLICT`, `INVALID_TRANSITION`, `NO_MATCHING_GUARD`, `AMBIGUOUS_GUARD`, `TASK_ALREADY_CLOSED`, `IDEMPOTENCY_KEY_REUSED`, `DEPENDENCY_EXISTS`, `ENTITLEMENT_REQUIRED`, `QUOTA_EXCEEDED`, `JOB_NOT_READY`, `MAINTENANCE`. Field-level messages and conflicts must not disclose invisible field values or identifiers. Re-check permission before returning an idempotent receipt.
+Stable codes: `AUTH_REQUIRED`, `FORBIDDEN`, `NOT_FOUND`, `TENANT_CONTEXT_INVALID`, `VALIDATION_FAILED`, `RATE_LIMITED`, `SCHEMA_VERSION_CONFLICT`, `RECORD_VERSION_CONFLICT`, `UNIQUE_CONFLICT`, `DRAFT_REVISION_CONFLICT`, `INVALID_TRANSITION`, `NO_MATCHING_GUARD`, `AMBIGUOUS_GUARD`, `TASK_ALREADY_CLOSED`, `IDEMPOTENCY_KEY_REUSED`, `DEPENDENCY_EXISTS`, `ENTITLEMENT_REQUIRED`, `QUOTA_EXCEEDED`, `JOB_NOT_READY`, `MAINTENANCE`. Field-level messages and conflicts must not disclose invisible field values or identifiers. Re-check permission before returning an idempotent receipt.
 
 ## 2. Proposed endpoint inventory
 
@@ -75,16 +75,19 @@ The source plan's generic paths are preserved; additional routes are proposed fo
 
 | Area | Method / path | Behavior |
 |---|---|---|
-| Identity | POST `/auth/register`, `/auth/verify-email` | Create/verify account; safe responses and expiring single-use tokens |
-| Identity | POST `/auth/login`, `/auth/logout`, `/auth/mfa/verify` | Session lifecycle and MFA challenge |
-| Identity | POST `/auth/password/forgot`, `/auth/password/reset` | Rate-limited recovery; no enumeration |
-| Identity | GET `/auth/me` | Authenticated identity + session status; not raw grants |
-| Organization | GET/POST `/organizations` | List memberships/create tenant |
-| Organization | GET/PATCH `/organizations/{orgId}` | Authorized settings only |
-| Membership | GET `/organizations/{orgId}/members` | Scoped list |
-| Membership | POST `/organizations/{orgId}/invitations`, `/invitations/{id}/accept` | Issue/accept scoped invitation |
-| Membership | PATCH/DELETE `/organizations/{orgId}/members/{id}` | Change grants/deactivate; protect last owner |
-| Organization | POST `/organizations/{orgId}/transfer-owner` | Reauthentication, atomic ownership change |
+| Identity | POST `/auth/register`, `/auth/verify-email`, `/auth/resend-verification` | Create/verify account; safe responses, expiring single-use digest tokens, resend throttling |
+| Identity | POST `/auth/login`, `/auth/logout`, `/auth/logout-all`, `/auth/mfa/verify` | Session lifecycle and MFA challenge. Login, current-session logout, logout-all and MFA verify are implemented with CSRF and HttpOnly session cookies. Sessions expire after 8 hours. Deactivated accounts cannot keep a session. Privileged MFA enrollment is `/auth/mfa/enroll` and `/auth/mfa/confirm`. |
+| Identity | GET `/auth/csrf` | Issue CSRF cookie/token for unsafe browser requests |
+| Identity | POST `/auth/password/forgot`, `/auth/password/reset` | Rate-limited recovery; no enumeration. Implemented with digest tokens, 1-hour expiry, single use and session revocation after reset. |
+| Identity | GET `/auth/me` | Authenticated identity + session status; not raw grants. Implemented. |
+| Organization | GET/POST `/organizations` | List memberships/create tenant. Implemented: authenticated list of the actor's non-deleted organizations, including suspended and closing; CSRF-protected create provisions the organization, default workspace and owner membership atomically. Client-supplied IDs are ignored. Duplicate slugs return 409 `UNIQUE_CONFLICT`. |
+| Organization | GET/PATCH `/organizations/{orgId}` | Authorized settings only. Implemented: members can read active, suspended and closing organizations; owners can update name and timezone only while active. Foreign or deleted IDs return 404. |
+| Organization | POST `/organizations/{orgId}/switch`, GET `/organizations/current` | Implemented tenant switch and current-organization resolution. Path, session and `X-Organization-Id` are selectors only; membership is revalidated on each request. Suspended and closing organizations remain switchable for read access. Mismatched selectors return `TENANT_CONTEXT_INVALID`. Foreign or deleted organization IDs return 404. |
+| Organization | POST `/organizations/{orgId}/close`, `/organizations/{orgId}/reopen` | Implemented: owner reauthentication closes an active organization to `closing` without deleting data, and can reopen a closing organization. Suspend, unsuspend and mark-deleted are operator/orchestration actions; tenant APIs cannot delete rows. |
+| Membership | GET `/organizations/{orgId}/members` | Scoped list. Implemented for active members of the organization. |
+| Membership | POST `/organizations/{orgId}/invitations`, `/invitations/{id}/accept` | Issue/accept scoped invitation. Implemented with owner-only issue, digest tokens, 7-day expiry, CSRF, duplicate pending 409, revoke, and accept only by the invited verified email. Foreign organization IDs return 404. Additional implemented revoke path: POST `/organizations/{orgId}/invitations/{invitationId}/revoke`. |
+| Membership | PATCH/DELETE `/organizations/{orgId}/members/{id}` | Change grants/deactivate; protect last owner. Implemented: owner-only role assignment; last owner cannot be demoted. Member deactivation remains later lifecycle work. |
+| Organization | POST `/organizations/{orgId}/transfer-owner` | Implemented: owner reauthenticates with password and MFA when enabled, then atomically promotes the target member and demotes the previous owner. Last owner remains protected. |
 | Permissions | GET/POST `/roles`, PATCH `/roles/{id}` | Scoped roles/policies; audit |
 | App | GET/POST `/organizations/{orgId}/applications` | List/create application |
 | App | GET/PATCH `/applications/{id}/draft` | Authorized draft editor, expected revision |
@@ -120,7 +123,7 @@ The source plan's generic paths are preserved; additional routes are proposed fo
 | Notifications | GET `/notifications`, POST `/notifications/{id}/read` | Current user's notification state |
 | Billing | GET `/organizations/{orgId}/subscription`, `/organizations/{orgId}/usage` | Effective entitlements and usage |
 | Billing | POST `/billing/webhooks/{provider}` | Only when enabled; signature + event dedupe; no user session |
-| Offboarding | POST `/organizations/{orgId}/closure-requests` | Authorized staged request, reauthentication and export safeguards |
+| Offboarding | POST `/organizations/{orgId}/closure-requests` | Authorized staged request, reauthentication and export safeguards. Close currently sets `closing` only; export and purge follow [tenant offboarding](TENANT_OFFBOARDING.md) and are not immediate row deletion. |
 | Operator | `/admin/...` (separate reviewed routes) | Restricted tenant suspension, support grant, jobs and billing; no broad data access |
 
 The `/api/v1` prefix is omitted from table paths for brevity. Draft configuration routes operate on the owning app revision. Destructive/privileged operations require explicit permission and audit; implementation may refine HTTP verbs with ADR and OpenAPI review.

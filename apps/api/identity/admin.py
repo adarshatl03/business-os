@@ -10,10 +10,17 @@ class UserAdmin(DjangoUserAdmin):
     list_display = ("email", "state", "is_staff", "is_superuser", "created_at")
     list_filter = ("state", "is_staff", "is_superuser")
     search_fields = ("email",)
-    readonly_fields = ("id", "created_at", "updated_at", "last_login")
+    readonly_fields = (
+        "id",
+        "created_at",
+        "updated_at",
+        "last_login",
+        "mfa_enabled",
+        "mfa_confirmed_at",
+    )
     fieldsets = (
         (None, {"fields": ("id", "email", "password")}),
-        ("Account", {"fields": ("state", "email_verified_at")}),
+        ("Account", {"fields": ("state", "email_verified_at", "mfa_enabled", "mfa_confirmed_at")}),
         ("Permissions", {"fields": ("is_staff", "is_superuser", "groups", "user_permissions")}),
         ("Timestamps", {"fields": ("last_login", "created_at", "updated_at")}),
     )

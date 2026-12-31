@@ -82,6 +82,7 @@ API_PID=$!
 
 (
   cd "$ROOT/apps/web"
+  export API_PROXY_TARGET="http://127.0.0.1:${API_PORT}"
   exec setsid npx next start --port "$WEB_PORT" --hostname 127.0.0.1
 ) >/tmp/businessos-e2e-web.log 2>&1 &
 WEB_PID=$!

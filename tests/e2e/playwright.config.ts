@@ -22,6 +22,10 @@ export default defineConfig({
       url: `http://127.0.0.1:${webPort}`,
       reuseExistingServer,
       timeout: 120_000,
+      env: {
+        ...process.env,
+        API_PROXY_TARGET: `http://127.0.0.1:${apiPort}`,
+      },
     },
     {
       command: `${path.join(repoRoot, "apps/api/.venv/bin/python")} ${path.join(repoRoot, "apps/api/manage.py")} runserver 127.0.0.1:${apiPort} --noreload`,
