@@ -79,7 +79,7 @@ cd apps/api && DJANGO_SETTINGS_MODULE=config.settings_test .venv/bin/python mana
 RESET_CONFIRM=yes infrastructure/scripts/reset-local.sh
 ```
 
-This deletes the local `businessos_postgres_data` volume. It does not touch remote databases. The command exits 1 without `RESET_CONFIRM=yes`.
+This deletes the local `businessos_postgres_data` volume. It does not touch remote databases. The command exits 1 without `RESET_CONFIRM=yes`. After a reset, run `infrastructure/scripts/start-local.sh` to recreate Compose, migrate and seed. That path was rechecked on 2026-12-31 after the founder ran the authorized reset.
 
 ## 6. Troubleshooting
 

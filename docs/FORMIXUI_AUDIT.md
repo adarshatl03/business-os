@@ -38,3 +38,5 @@ Do not copy the Vite playground, CLI, Formik renderer, schema form runtime, or u
 - Web app imports vendored source through `apps/web/src/components/ui/form-controls.tsx`.
 - `apps/web/package.json` has no FormixUI package dependency.
 - Lint, typecheck, unit tests, production build, Playwright and a browser check of the preview form.
+
+Founder confirmed this audit on 2026-12-31.

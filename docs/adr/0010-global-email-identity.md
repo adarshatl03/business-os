@@ -1,8 +1,8 @@
 # ADR-010 — Global email identity and account states
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-30
-- **Owner:** Founder / reviewer to be assigned
+- **Owner:** Founder
 - **Trace:** E05-01 in [TODO](../../TODO.md)
 
 ## Context
@@ -36,7 +36,9 @@ PostgreSQL tests for normalization, unique normalized email, concurrent duplicat
 
 ## Review record
 
-- [ ] Confirm assumptions and alternatives against actual requirements.
-- [ ] Review security, migration, cost and operational implications.
-- [ ] Accept, reject or supersede; record reviewer/date and update dependent documents.
-- [ ] Attach actual implementation/test evidence when available.
+- [x] Confirm assumptions and alternatives against actual requirements.
+- [x] Review security, migration, cost and operational implications.
+- [x] Accept, reject or supersede; record reviewer/date and update dependent documents.
+- [x] Attach actual implementation/test evidence when available.
+
+Accepted 2026-12-31 by the founder. Status change records architecture acceptance of the implemented email identity model.

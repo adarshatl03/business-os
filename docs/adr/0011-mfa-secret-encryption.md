@@ -1,15 +1,15 @@
 # ADR-011 — Encrypt MFA TOTP secrets at rest
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-31
-- **Owner:** Founder / reviewer to be assigned
+- **Owner:** Founder
 - **Trace:** E05-07 in [TODO](../../TODO.md)
 
 ## Context
 
 Privileged MFA is implemented with TOTP. Verification needs the original secret, so recovery-code digests are not enough. The identity table previously stored `mfa_secret` as plaintext. The pinned API stack did not include an encryption library.
 
-## Decision proposal
+## Decision
 
 - Pin `cryptography==51.0.1` with `cffi==2.1.1` and `pycparser==3.12`
 - Encrypt TOTP secrets with Fernet using `IDENTITY_MFA_FERNET_KEY`
@@ -33,7 +33,9 @@ Enrollment stores ciphertext, TOTP login still succeeds, plaintext and tampered 
 
 ## Review record
 
-- [ ] Confirm assumptions and alternatives against actual requirements.
-- [ ] Review security, migration, cost and operational implications.
-- [ ] Accept, reject or supersede; record reviewer/date and update dependent documents.
-- [ ] Attach actual implementation/test evidence when available.
+- [x] Confirm assumptions and alternatives against actual requirements.
+- [x] Review security, migration, cost and operational implications.
+- [x] Accept, reject or supersede; record reviewer/date and update dependent documents.
+- [x] Attach actual implementation/test evidence when available.
+
+Accepted 2026-12-31 by the founder. Status change records architecture acceptance of Fernet encryption for MFA TOTP secrets.

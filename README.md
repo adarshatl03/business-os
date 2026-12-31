@@ -49,7 +49,7 @@ business-os/
 └── .github/workflows/
 ```
 
-This is not a working purchase workflow. Signup, verification, session login, password reset, MFA and identity screens exist. Authenticated users can create an organization; the server provisions the default workspace and owner membership. Organization screens cover listing, switching, invitations, members, role assignment, owner transfer, close/reopen and settings. Suspended or closing organizations stay readable and reject writes. Current tenancy tables have forced RLS. The API connects as `businessos_app` and sets transaction-local tenant context after membership checks. Migrations and seed still use the owner database role. Metadata runtime and approvals are not implemented yet. ADR-001 through ADR-009 are accepted. ADR-010 records the proposed identity model. ADR-011 records the proposed MFA secret encryption dependency. Form controls use copied FormixUI source under `apps/web/src/vendor/formix-ui`. The published `formix-ui` package is not a dependency. See [docs/FORMIXUI_AUDIT.md](docs/FORMIXUI_AUDIT.md). The remote is `git@github.com:adarshatl03/business-os.git`. The repository is public. Ruleset `protect-develop-main` protects `develop` and `main` and requires status check `checks`.
+This is not a working purchase workflow. Signup, verification, session login, password reset, MFA and identity screens exist. Authenticated users can create an organization; the server provisions the default workspace and owner membership. Organization screens cover listing, switching, invitations, members, role assignment, owner transfer, close/reopen and settings. Suspended or closing organizations stay readable and reject writes. Current tenancy tables have forced RLS. The API connects as `businessos_app` and sets transaction-local tenant context after membership checks. Migrations and seed still use the owner database role. Metadata runtime and approvals are not implemented yet. ADR-001 through ADR-011 are accepted. Form controls use copied FormixUI source under `apps/web/src/vendor/formix-ui`. The published `formix-ui` package is not a dependency. See [docs/FORMIXUI_AUDIT.md](docs/FORMIXUI_AUDIT.md). The remote is `git@github.com:adarshatl03/business-os.git`. The repository is public. Ruleset `protect-develop-main` protects `develop` and `main` and requires status check `checks`.
 
 ## Verified local commands
 
@@ -119,7 +119,7 @@ Playwright:
 infrastructure/scripts/e2e.sh
 ```
 
-`e2e.sh` creates the isolated `businessos_e2e` database from `DATABASE_URL`, builds the web app, starts the API on port 8010 and the web app on port 3010, then runs Chromium tests, including two-tenant organization isolation.
+`e2e.sh` creates the isolated `businessos_e2e` database from `DATABASE_URL`, builds the web app, starts the API on port 8010 and the web app on port 3010, then runs Chromium tests, including two-tenant organization isolation. After the 2026-12-31 authorized reset, the documented default `businessos` database also migrates and the same local checks pass.
 
 GitHub Actions workflow `.github/workflows/ci.yml` runs the same checks on `develop`, `main` and pull requests with `contents: read` permissions. It uses ephemeral PostgreSQL, CI-only placeholder credentials and no deploy secrets. `config.settings_test` refuses SQLite. Automated API tests require PostgreSQL. Playwright uses `config.settings_local` and derives a throwaway MFA key when `CI=true` and `IDENTITY_MFA_FERNET_KEY` is unset.
 
@@ -136,7 +136,7 @@ SQLite remains bootstrap-only when `DATABASE_URL` is unset. Integration tests an
 ## Delivery strategy
 
 1. Validate one buyer and paid pilot scope (E01–E02). Keep customer interviews and pricing assumptions separate from evidence.
-2. Architecture decisions ADR-001 through ADR-009 are accepted. Complete remaining repository and CI work (E04).
+2. Architecture decisions ADR-001 through ADR-011 are accepted. E04 local setup, contracts and CI foundation are in place. Complete remaining E06 isolation evidence before E07.
 3. Build a synthetic vertical slice: two tenants → dynamic entity → published form/grid → generic purchase approval → audit history.
 4. Complete all applicable real-data safety gates, including authorization, tested restore, privacy review, entitlement handling and support readiness.
 5. Onboard one paid pilot; stabilize and measure adoption before adding more templates or visual builders.
