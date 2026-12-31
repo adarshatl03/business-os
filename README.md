@@ -49,7 +49,7 @@ business-os/
 └── .github/workflows/
 ```
 
-This is not a working purchase workflow. Signup, verification, session login, password reset, MFA and identity screens exist. Authenticated users can create an organization; the server provisions the default workspace and owner membership. Organization screens cover listing, switching, invitations, members, role assignment, owner transfer, close/reopen and settings. Suspended or closing organizations stay readable and reject writes. Current tenancy tables have forced RLS. The API connects as `businessos_app` and sets transaction-local tenant context after membership checks. Migrations and seed still use the owner database role. Metadata runtime and approvals are not implemented yet. ADR-001 through ADR-009 are accepted. ADR-010 records the proposed identity model. ADR-011 records the proposed MFA secret encryption dependency. Form controls use copied FormixUI source under `apps/web/src/vendor/formix-ui`. The published `formix-ui` package is not a dependency. See [docs/FORMIXUI_AUDIT.md](docs/FORMIXUI_AUDIT.md). The private remote is `git@github.com:adarshatl03/business-os.git`. Branch protection is not configured yet.
+This is not a working purchase workflow. Signup, verification, session login, password reset, MFA and identity screens exist. Authenticated users can create an organization; the server provisions the default workspace and owner membership. Organization screens cover listing, switching, invitations, members, role assignment, owner transfer, close/reopen and settings. Suspended or closing organizations stay readable and reject writes. Current tenancy tables have forced RLS. The API connects as `businessos_app` and sets transaction-local tenant context after membership checks. Migrations and seed still use the owner database role. Metadata runtime and approvals are not implemented yet. ADR-001 through ADR-009 are accepted. ADR-010 records the proposed identity model. ADR-011 records the proposed MFA secret encryption dependency. Form controls use copied FormixUI source under `apps/web/src/vendor/formix-ui`. The published `formix-ui` package is not a dependency. See [docs/FORMIXUI_AUDIT.md](docs/FORMIXUI_AUDIT.md). The remote is `git@github.com:adarshatl03/business-os.git`. The repository is public. Ruleset `protect-develop-main` protects `develop` and `main`.
 
 ## Verified local commands
 
@@ -131,7 +131,7 @@ RESET_CONFIRM=yes infrastructure/scripts/reset-local.sh
 
 That command deletes the local `businessos_postgres_data` volume. It does not touch remote databases.
 
-SQLite remains bootstrap-only when `DATABASE_URL` is unset. Integration tests and seed require PostgreSQL. `develop` was pushed at `3b3b8f9`; GitHub Actions results still need to be read from the private repository. See [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md) for setup, migrations, tests and troubleshooting.
+SQLite remains bootstrap-only when `DATABASE_URL` is unset. Integration tests and seed require PostgreSQL. GitHub Actions for `68fa940` failed at Set up Python because `ubuntu-latest` moved to Ubuntu 26.04. See [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md) for setup, migrations, tests and troubleshooting.
 
 ## Delivery strategy
 

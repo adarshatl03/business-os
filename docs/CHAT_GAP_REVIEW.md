@@ -118,8 +118,8 @@ These were not explicit ChatGPT remaining gaps, but they now affect delivery:
 - Default local database `businessos` still has `InconsistentMigrationHistory` and no tenancy tables. Isolated `businessos_e2e` is the reliable target.
 - Destructive local reset needs founder `RESET_CONFIRM=yes`.
 - Docker Desktop WSL integration for Ubuntu is enabled; native `/usr/bin/docker` works in a fresh WSL login shell. Scripts still fall back to the Windows engine if the Linux CLI cannot reach the socket.
-- GitHub branch protection is unset. `gh` 2.108.0 is installed at `~/.local/bin/gh` but is not authenticated.
-- Identity, tenancy, RLS, operator lifecycle, MFA hardening and secret-encryption work is on `origin/develop` at `3b3b8f9`. Later CI Fernet-key derivation, invalid-key fail-closed, default-deny API permissions, staging CSRF/TLS settings, CSP headers, `fieldId` validation errors, staging/production proxy SSL awareness, HttpOnly CSRF cookies and API `Cache-Control: no-store` are in the current develop tree for this commit/push. E04-10 CI results remain unread because the private Actions API returns 404 without GitHub authentication. After `3b3b8f9`, CI Playwright would fail closed without `IDENTITY_MFA_FERNET_KEY`; the follow-on derives a throwaway CI key.
+- The repository is public. Ruleset `protect-develop-main` is active on `develop` and `main`. `gh` 2.108.0 is installed at `~/.local/bin/gh` but is not authenticated.
+- Identity, tenancy, RLS, operator lifecycle, MFA hardening and secret-encryption work is on `origin/develop` at `68fa940`. Public Actions runs for `cd8d638`, `3b3b8f9` and `68fa940` failed at Set up Python because `ubuntu-latest` is Ubuntu 26.04 and has no Python `3.14.4` build. A local follow-on pins CI to `ubuntu-24.04`.
 - Git author identity is unset in this environment.
 - Runtime DB role is `businessos_app`; migrate/seed still use the owner role.
 - Invitation accept needed a reviewed security-definer lookup because RLS hides invitation rows without tenant context.
@@ -152,7 +152,7 @@ This chat added or materially changed:
 Engineering, still synthetic-only:
 
 1. Finish E06-12 after record joins and record/file export paths exist, or keep E06 open and do not start E07 until isolation evidence is complete.
-2. Read GitHub Actions for E04-10 after authenticating `gh` or opening the private Actions page. `develop` was previously pushed at `3b3b8f9`. After this hardening is on the remote, CI Playwright can derive the throwaway Fernet key.
+2. Land the `ubuntu-24.04` CI pin through a pull request, then record a green Actions run for E04-10. After CI is green, add the `checks` job as a required status on `protect-develop-main`.
 3. Keep E07 as the next isolation/authorization epic after E06.
 
 Founder-side, from [FOUNDER_BLOCKERS.md](FOUNDER_BLOCKERS.md):
