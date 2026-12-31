@@ -40,6 +40,8 @@ def safe_exception_handler(exc, context):
         code = "MFA_ALREADY_ENABLED"
     elif default_code == "UNIQUE_CONFLICT":
         code = "UNIQUE_CONFLICT"
+    elif default_code == "DRAFT_INVALID":
+        code = "DRAFT_INVALID"
     if response.status_code == 401:
         code = "AUTH_REQUIRED"
     elif response.status_code == 403:
@@ -56,6 +58,10 @@ def safe_exception_handler(exc, context):
     detail = response.data
     message = "The request could not be completed."
     fields: list[dict[str, str]] = []
+    issues = None
+    if isinstance(detail, dict) and "issues" in detail:
+        issues = detail.get("issues")
+        detail = {key: value for key, value in detail.items() if key != "issues"}
     if isinstance(detail, dict) and "detail" in detail:
         message = str(detail["detail"])
     elif isinstance(detail, dict):
@@ -93,5 +99,7 @@ def safe_exception_handler(exc, context):
     }
     if fields:
         error["fields"] = fields
+    if issues:
+        error["issues"] = issues
     response.data = {"error": error}
     return response

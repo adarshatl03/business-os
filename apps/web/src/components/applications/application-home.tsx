@@ -77,7 +77,10 @@ export function ApplicationHome({ organizationId }: { organizationId: string }) 
                   >
                     {application.name}
                   </Link>
-                  <span className="text-sm text-zinc-600"> · {application.slug}</span>
+                  <span className="text-sm text-zinc-600">
+                    {" "}
+                    · {application.slug} · {application.status}
+                  </span>
                 </li>
               ))}
             </ul>

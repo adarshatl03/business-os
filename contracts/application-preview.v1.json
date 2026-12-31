@@ -1,0 +1,6 @@
+{
+  "formatVersion": 1,
+  "modes": ["synthetic", "live"],
+  "defaultMode": "synthetic",
+  "mutatesLiveRecords": false
+}

@@ -172,7 +172,7 @@ class EntityFieldMetadataSafetyTests(TestCase):
                 "expectedDraftRevision": self.draft_revision,
                 "label": "Code",
                 "fieldType": "text",
-                "configuration": {"pattern": ".*"},
+                "configuration": {"flags": True},
             },
             format="json",
         )

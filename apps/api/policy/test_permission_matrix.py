@@ -238,6 +238,26 @@ class PermissionMatrixTests(TestCase):
             ),
         )
         audit_path = ("get", f"/api/v1/organizations/{org}/audit-events", None)
+        record_read_paths = (
+            (
+                "post",
+                f"/api/v1/organizations/{org}/entities/{uuid4()}/records/query",
+                {},
+            ),
+            (
+                "get",
+                f"/api/v1/organizations/{org}/entities/{uuid4()}/lookups",
+                None,
+            ),
+            ("get", f"/api/v1/organizations/{org}/lookups/users", None),
+        )
+        schema_read_paths = (
+            (
+                "get",
+                f"/api/v1/organizations/{org}/entities/{uuid4()}/schema",
+                None,
+            ),
+        )
         application_paths = (
             ("get", f"/api/v1/organizations/{org}/applications", None),
             ("post", f"/api/v1/organizations/{org}/applications", {"name": "Matrix App"}),
@@ -308,6 +328,90 @@ class PermissionMatrixTests(TestCase):
             ),
             (
                 "get",
+                f"/api/v1/organizations/{org}/applications/{uuid4()}/preview",
+                None,
+            ),
+            (
+                "post",
+                f"/api/v1/organizations/{org}/applications/{uuid4()}/validate",
+                {},
+            ),
+            (
+                "get",
+                f"/api/v1/organizations/{org}/applications/{uuid4()}/versions",
+                None,
+            ),
+            (
+                "post",
+                f"/api/v1/organizations/{org}/applications/{uuid4()}/publish",
+                {"expectedDraftRevision": 1},
+            ),
+            (
+                "post",
+                f"/api/v1/organizations/{org}/applications/{uuid4()}/unpublish",
+                {"expectedDraftRevision": 1},
+            ),
+            (
+                "post",
+                f"/api/v1/organizations/{org}/applications/{uuid4()}/republish",
+                {"expectedDraftRevision": 1},
+            ),
+            (
+                "post",
+                f"/api/v1/organizations/{org}/applications/{uuid4()}/rollback",
+                {"expectedDraftRevision": 1, "versionId": str(uuid4())},
+            ),
+            (
+                "get",
+                f"/api/v1/organizations/{org}/applications/{uuid4()}/schema-changes",
+                None,
+            ),
+            (
+                "get",
+                f"/api/v1/organizations/{org}/applications/{uuid4()}/migrations/history",
+                None,
+            ),
+            (
+                "get",
+                (
+                    f"/api/v1/organizations/{org}/applications/{uuid4()}/"
+                    f"migrations/history/{uuid4()}"
+                ),
+                None,
+            ),
+            (
+                "post",
+                f"/api/v1/organizations/{org}/applications/{uuid4()}/migrations/preview",
+                {"expectedDraftRevision": 1},
+            ),
+            (
+                "get",
+                f"/api/v1/organizations/{org}/applications/{uuid4()}/migrations/recovery",
+                None,
+            ),
+            (
+                "post",
+                (
+                    f"/api/v1/organizations/{org}/applications/{uuid4()}/"
+                    f"migrations/{uuid4()}/approve"
+                ),
+                {"expectedDraftRevision": 1},
+            ),
+            (
+                "post",
+                (
+                    f"/api/v1/organizations/{org}/applications/{uuid4()}/"
+                    f"migrations/{uuid4()}/execute"
+                ),
+                {"expectedDraftRevision": 1},
+            ),
+            (
+                "post",
+                f"/api/v1/organizations/{org}/applications/{uuid4()}/archive",
+                {"expectedDraftRevision": 1},
+            ),
+            (
+                "get",
                 f"/api/v1/organizations/{org}/applications/{uuid4()}/entities/{uuid4()}/fields",
                 None,
             ),
@@ -324,6 +428,11 @@ class PermissionMatrixTests(TestCase):
             (
                 "get",
                 f"/api/v1/organizations/{org}/applications/{uuid4()}/entities/{uuid4()}/fields/{uuid4()}",
+                None,
+            ),
+            (
+                "get",
+                f"/api/v1/organizations/{org}/applications/{uuid4()}/entities/{uuid4()}/fields/{uuid4()}/dependencies",
                 None,
             ),
             (
@@ -419,6 +528,23 @@ class PermissionMatrixTests(TestCase):
                 expected = 200 if role_key == "auditor" else 403
                 self.assertEqual(response.status_code, expected, response.content)
 
+            for method, path, data in record_read_paths:
+                with self.subTest(role=role_key, path=path, method=method):
+                    response = self._request(client, method, path, data)
+                    if role_key in {"manager", "employee", "auditor"}:
+                        expected = 200 if path.endswith("/lookups/users") else 404
+                        self.assertEqual(response.status_code, expected, response.content)
+                    else:
+                        self.assertEqual(response.status_code, 403, response.content)
+
+            for method, path, data in schema_read_paths:
+                with self.subTest(role=role_key, path=path, method=method):
+                    response = self._request(client, method, path, data)
+                    if role_key in {"builder", "manager", "employee", "auditor"}:
+                        self.assertEqual(response.status_code, 404, response.content)
+                    else:
+                        self.assertEqual(response.status_code, 403, response.content)
+
             for path in (
                 f"/api/v1/operator/organizations/{org}/suspend",
                 f"/api/v1/operator/organizations/{org}/support-view",
@@ -433,6 +559,8 @@ class PermissionMatrixTests(TestCase):
             *owner_paths,
             audit_path,
             *application_paths,
+            *record_read_paths,
+            *schema_read_paths,
         ):
             with self.subTest(actor="anon", path=path):
                 response = self._request(self.anon, method, path, data)
@@ -479,6 +607,7 @@ class PermissionMatrixTests(TestCase):
             f"/api/v1/organizations/{org}/members",
             f"/api/v1/organizations/{org}/audit-events",
             f"/api/v1/organizations/{org}/applications",
+            f"/api/v1/organizations/{org}/lookups/users",
         ):
             response = client.get(path)
             self.assertEqual(response.status_code, 404, response.content)

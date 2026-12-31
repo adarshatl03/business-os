@@ -209,7 +209,7 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 - [ ] **E07-03** — Implement central authorization service for CRUD, publish, export, attach, transition, task and support operations.
 - [ ] **E07-04** — Implement record scopes for own, permitted team/department and all permitted records; apply to querysets before pagination/aggregation.
 - [ ] **E07-05** — Implement field read masks and write allowlists; reject hidden/restricted fields even in raw API, bulk/import or workflow requests.
-- [ ] **E07-06** — Define behavior when filters, sorting, formulas, lookup labels or counts reference inaccessible fields; prevent indirect disclosure.
+- [x] **E07-06** — Define behavior when filters, sorting, formulas, lookup labels or counts reference inaccessible fields; prevent indirect disclosure.
 - [ ] **E07-07** — Implement assignment and revocation with cache invalidation and session/membership revalidation.
 - [ ] **E07-08** — Build role assignment and permission matrix UI with confirmation and clear effective-access summaries.
 - [ ] **E07-09** — Implement audit event contract: tenant, actor, target, event, time, request ID, safe before/after details and reason.
@@ -236,13 +236,13 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 - [ ] **E08-03** — Implement application menu items and ordering with entity/view references.
 - [ ] **E08-04** — Implement attach/detach entity metadata and validate dependency impact before removal.
 - [ ] **E08-05** — Define immutable published snapshot structure and version identifiers; keep draft revisions distinct from published runtime.
-- [ ] **E08-06** — Implement draft validation across entities, fields, views, forms, rules, workflows and permissions; report actionable errors.
-- [ ] **E08-07** — Implement atomic publish API with expected draft revision to prevent concurrent publication conflicts.
-- [ ] **E08-08** — Implement unpublish, republish and archive transitions; preserve historical records and active workflow visibility according to policy.
-- [ ] **E08-09** — Build simple assisted Studio UI for application setup, version history, preview and publish; no advanced canvas required for pilot.
-- [ ] **E08-10** — Isolate previews using synthetic/test data or explicit authorized read-only mode; never mutate live records implicitly.
-- [ ] **E08-11** — Define rollback as controlled republishing of a compatible snapshot, not blind schema reversal.
-- [ ] **E08-12** — Test invalid references, concurrent publish, unauthorized access, draft visibility and existing live behavior.
+- [x] **E08-06** — Implement draft validation across entities, fields, views, forms, rules, workflows and permissions; report actionable errors.
+- [x] **E08-07** — Implement atomic publish API with expected draft revision to prevent concurrent publication conflicts.
+- [x] **E08-08** — Implement unpublish, republish and archive transitions; preserve historical records and active workflow visibility according to policy.
+- [x] **E08-09** — Build simple assisted Studio UI for application setup, version history, preview and publish; no advanced canvas required for pilot.
+- [x] **E08-10** — Isolate previews using synthetic/test data or explicit authorized read-only mode; never mutate live records implicitly.
+- [x] **E08-11** — Define rollback as controlled republishing of a compatible snapshot, not blind schema reversal.
+- [x] **E08-12** — Test invalid references, concurrent publish, unauthorized access, draft visibility and existing live behavior.
 
 ## E09 — Entity and field metadata builder
 
@@ -292,18 +292,18 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
 **Acceptance / definition of done:** Safe changes preserve existing data; incompatible changes cannot publish without a validated migration/recovery plan.
 
-- [ ] **E11-01** — Build dependency scanner for field IDs in rules, forms, views, lookup links, workflow guards, permissions and templates.
-- [ ] **E11-02** — Allow label changes without rewriting stored values; define versioned API alias changes and client compatibility.
-- [ ] **E11-03** — Block removal of referenced fields; expose dependency report and archive option.
-- [ ] **E11-04** — Implement historical option preservation for removed/renamed choices.
-- [ ] **E11-05** — Classify schema changes as compatible or migration-required, including type conversion, precision, required/unique and relationship changes.
-- [ ] **E11-06** — Implement dry-run migration with impacted record count, invalid rows, suggested backfill and explicit approval.
-- [ ] **E11-07** — Implement bounded transactional or resumable migration execution; define concurrency policy and prevent partially published versions.
-- [ ] **E11-08** — Store per-record schema version and interpret historic records correctly; define reads during migration.
+- [x] **E11-01** — Build dependency scanner for field IDs in rules, forms, views, lookup links, workflow guards, permissions and templates.
+- [x] **E11-02** — Allow label changes without rewriting stored values; define versioned API alias changes and client compatibility.
+- [x] **E11-03** — Block removal of referenced fields; expose dependency report and archive option.
+- [x] **E11-04** — Implement historical option preservation for removed/renamed choices.
+- [x] **E11-05** — Classify schema changes as compatible or migration-required, including type conversion, precision, required/unique and relationship changes.
+- [x] **E11-06** — Implement dry-run migration with impacted record count, invalid rows, suggested backfill and explicit approval.
+- [x] **E11-07** — Implement bounded transactional or resumable migration execution; define concurrency policy and prevent partially published versions.
+- [x] **E11-08** — Store per-record schema version and interpret historic records correctly; define reads during migration.
 - [ ] **E11-09** — Define workflow-instance compatibility and rule/form references when schemas evolve; block changes that invalidate active instances.
-- [ ] **E11-10** — Implement rollback/recovery strategy with backup verification and tested restoration; document irreversible transforms.
-- [ ] **E11-11** — Add migration history, actor, progress, failures and reconciliation report.
-- [ ] **E11-12** — Test rename, archive, failed conversion, new required field, failed publication, concurrent update and recovery after interrupted migration.
+- [x] **E11-10** — Implement rollback/recovery strategy with backup verification and tested restoration; document irreversible transforms.
+- [x] **E11-11** — Add migration history, actor, progress, failures and reconciliation report.
+- [x] **E11-12** — Test rename, archive, failed conversion, new required field, failed publication, concurrent update and recovery after interrupted migration.
 
 ## E12 — Typed query engine, record search and pagination
 
@@ -346,7 +346,7 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 - [ ] **E13-07** — Implement form visibility/default rules and document whether hidden values are retained, cleared or rejected; enforce authoritative constraints server-side.
 - [ ] **E13-08** — Provide reusable condition editor for form, query and workflow configuration; validate before publish.
 - [ ] **E13-09** — Add execution caps and clear errors for invalid types, unknown operators, inaccessible fields and recursive references.
-- [ ] **E13-10** — Build unit and property-based tests for nested logic, boundary values, nulls and malformed expressions.
+- [x] **E13-10** — Build unit and property-based tests for nested logic, boundary values, nulls and malformed expressions.
 
 ## E14 — Metadata-driven form runtime and assisted designer
 
@@ -354,13 +354,13 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
 **Acceptance / definition of done:** Published create/edit/view forms render without entity-specific code and enforce server-backed validation/permissions.
 
-- [ ] **E14-01** — Define form version schema separate from entity definition, referencing stable field IDs and layout nodes.
-- [ ] **E14-02** — Build reusable field component registry/adapters; implement every supported pilot field type with loading/error/disabled states.
-- [ ] **E14-03** — Integrate React Hook Form and Zod for UX validation; map backend error codes to individual fields and form errors.
-- [ ] **E14-04** — Implement responsive columns, groups, sections, field insertion and ordering using basic controls.
-- [ ] **E14-05** — Implement create/edit/view modes, server-provided defaults and permission-aware field visibility/read-only rendering.
-- [ ] **E14-06** — Implement conditional show/hide, required/read-only and cross-field rules with cycle detection and predictable evaluation order.
-- [ ] **E14-07** — Implement lookup selectors using authorized paginated query endpoints; handle stale/removed options gracefully.
+- [x] **E14-01** — Define form version schema separate from entity definition, referencing stable field IDs and layout nodes.
+- [x] **E14-02** — Build reusable field component registry/adapters; implement every supported pilot field type with loading/error/disabled states.
+- [x] **E14-03** — Integrate React Hook Form and Zod for UX validation; map backend error codes to individual fields and form errors.
+- [x] **E14-04** — Implement responsive columns, groups, sections, field insertion and ordering using basic controls.
+- [x] **E14-05** — Implement create/edit/view modes, server-provided defaults and permission-aware field visibility/read-only rendering. Evidence: draft and published form runtime endpoints apply create/edit/view modes, server defaults and permission-aware field omission or locking. Studio mode preview uses the saved draft layout without writing live records. Publish freezes form versions; rollback restores them. Verified: `check.sh` exit 0, Pytest 458 passed, Vitest 78 passed, OpenAPI matched. Browser create/edit/view preview, default title, keyboard submit, view locking and 390×844 stacking were confirmed. US-14-02 stays open.
+- [x] **E14-06** — Implement conditional show/hide, required/read-only and cross-field rules with cycle detection and predictable evaluation order. Evidence: form runtime projects readable visibility, required, read-only and constraint rules; the mode preview evaluates them live and omits hidden fields from submit. Unreadable rule dependencies fail closed. Cycles are rejected. Verified: `check.sh` exit 0, Pytest 460 passed, Vitest 82 passed, OpenAPI matched. Browser show/hide, required-when, keyboard submit, view locking and 390×844 stacking were confirmed. US-14-02 stays open.
+- [x] **E14-07** — Implement lookup selectors using authorized paginated query endpoints; handle stale/removed options gracefully. Evidence: lookup selectors search authorized paginated lookup endpoints, store UUID values, and keep missing targets as `Unavailable lookup`. Draft preview stays isolated from live lookups. Verified: `check.sh` exit 0, Pytest 463 passed, Vitest 85 passed, OpenAPI matched. Browser isolated preview, keyboard submit, view locking and 390×844 stacking were confirmed. US-14-02 stays open.
 - [ ] **E14-08** — Integrate file upload components after E17; prevent draft previews from uploading live data inadvertently.
 - [ ] **E14-09** — Implement workflow-state-specific editability and action availability from backend policy; do not trust disabled UI for security.
 - [ ] **E14-10** — Implement multiple forms per entity and configured form selection per action/view.

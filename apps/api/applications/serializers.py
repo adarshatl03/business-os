@@ -104,3 +104,196 @@ class NavigationDeleteResponseSerializer(serializers.Serializer):
     applicationId = serializers.UUIDField()
     draftRevision = serializers.IntegerField()
     requestId = serializers.CharField(allow_blank=True)
+
+
+class DraftValidationIssueSerializer(serializers.Serializer):
+    path = serializers.CharField()
+    code = serializers.CharField()
+    message = serializers.CharField()
+
+
+class DraftValidationSerializer(serializers.Serializer):
+    applicationId = serializers.UUIDField()
+    draftRevision = serializers.IntegerField()
+    valid = serializers.BooleanField()
+    issues = DraftValidationIssueSerializer(many=True)
+    requestId = serializers.CharField(allow_blank=True)
+
+
+class SchemaChangeSerializer(serializers.Serializer):
+    entityId = serializers.UUIDField()
+    fieldId = serializers.UUIDField()
+    kind = serializers.CharField()
+    classification = serializers.CharField()
+    reason = serializers.CharField()
+
+
+class SchemaChangeReportSerializer(serializers.Serializer):
+    applicationId = serializers.UUIDField()
+    draftRevision = serializers.IntegerField()
+    classification = serializers.CharField()
+    compatible = serializers.BooleanField()
+    changes = SchemaChangeSerializer(many=True)
+    requestId = serializers.CharField(allow_blank=True)
+
+
+class MigrationPreviewRequestSerializer(serializers.Serializer):
+    expectedDraftRevision = serializers.IntegerField(min_value=1)
+
+
+class MigrationIssueSerializer(serializers.Serializer):
+    entityId = serializers.UUIDField()
+    fieldId = serializers.CharField()
+    code = serializers.CharField()
+    count = serializers.IntegerField()
+    message = serializers.CharField()
+
+
+class MigrationBackfillSerializer(serializers.Serializer):
+    entityId = serializers.UUIDField()
+    fieldId = serializers.CharField()
+    action = serializers.CharField()
+    count = serializers.IntegerField()
+    reason = serializers.CharField()
+
+
+class MigrationPreviewSerializer(serializers.Serializer):
+    previewId = serializers.UUIDField()
+    applicationId = serializers.UUIDField()
+    draftRevision = serializers.IntegerField()
+    classification = serializers.CharField()
+    compatible = serializers.BooleanField()
+    approved = serializers.BooleanField()
+    checksum = serializers.CharField()
+    impactedRecordCount = serializers.IntegerField()
+    invalidRowCount = serializers.IntegerField()
+    scannedRecordCount = serializers.IntegerField()
+    changes = SchemaChangeSerializer(many=True)
+    issues = MigrationIssueSerializer(many=True)
+    suggestedBackfill = MigrationBackfillSerializer(many=True)
+    requestId = serializers.CharField(allow_blank=True)
+
+
+class ApplicationPublishSerializer(serializers.Serializer):
+    expectedDraftRevision = serializers.IntegerField(min_value=1)
+
+
+class ApplicationVersionSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    applicationId = serializers.UUIDField()
+    sequence = serializers.IntegerField()
+    sourceDraftRevision = serializers.IntegerField()
+    checksum = serializers.CharField()
+    publishedAt = serializers.DateTimeField()
+
+
+class ApplicationPublishResponseSerializer(serializers.Serializer):
+    application = ApplicationSerializer()
+    version = ApplicationVersionSerializer()
+    requestId = serializers.CharField(allow_blank=True)
+
+
+class ApplicationVersionListSerializer(serializers.Serializer):
+    applicationId = serializers.UUIDField()
+    versions = ApplicationVersionSerializer(many=True)
+    requestId = serializers.CharField(allow_blank=True)
+
+
+class ApplicationLifecycleSerializer(serializers.Serializer):
+    expectedDraftRevision = serializers.IntegerField(min_value=1)
+
+
+class ApplicationRollbackSerializer(serializers.Serializer):
+    expectedDraftRevision = serializers.IntegerField(min_value=1)
+    versionId = serializers.UUIDField()
+
+
+class ApplicationPreviewFieldSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    label = serializers.CharField()
+    fieldType = serializers.CharField()
+    sampleValue = serializers.JSONField(allow_null=True, required=False)
+
+    def to_representation(self, instance: dict) -> dict:
+        payload = super().to_representation(instance)
+        if "sampleValue" not in instance:
+            payload.pop("sampleValue", None)
+        return payload
+
+
+class ApplicationPreviewRecordSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    recordVersion = serializers.IntegerField()
+    data = serializers.JSONField()
+
+
+class ApplicationPreviewEntitySerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    alias = serializers.SlugField()
+    fields = ApplicationPreviewFieldSerializer(many=True)
+    records = ApplicationPreviewRecordSerializer(many=True)
+
+
+class ApplicationPreviewSerializer(serializers.Serializer):
+    formatVersion = serializers.IntegerField()
+    applicationId = serializers.UUIDField()
+    draftRevision = serializers.IntegerField()
+    mode = serializers.ChoiceField(choices=("synthetic", "live"))
+    mutatesLiveRecords = serializers.BooleanField()
+    entities = ApplicationPreviewEntitySerializer(many=True)
+    requestId = serializers.CharField(allow_blank=True)
+
+
+class MigrationReconciliationSerializer(serializers.Serializer):
+    activeVersionId = serializers.UUIDField(allow_null=True)
+    liveRecordCount = serializers.IntegerField()
+    uniqueReservationCount = serializers.IntegerField()
+    schemaPinMismatchCount = serializers.IntegerField()
+    uniqueMismatchCount = serializers.IntegerField()
+    recoverable = serializers.BooleanField()
+
+
+class MigrationRunSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    applicationId = serializers.UUIDField()
+    previewId = serializers.UUIDField()
+    draftRevision = serializers.IntegerField()
+    status = serializers.ChoiceField(choices=("running", "succeeded", "failed"))
+    progress = serializers.IntegerField()
+    executedById = serializers.UUIDField(allow_null=True)
+    previewedById = serializers.UUIDField(allow_null=True)
+    approvedById = serializers.UUIDField(allow_null=True)
+    sourceVersionId = serializers.UUIDField(allow_null=True)
+    publishedVersionId = serializers.UUIDField(allow_null=True)
+    impactedRecordCount = serializers.IntegerField()
+    invalidRowCount = serializers.IntegerField()
+    scannedRecordCount = serializers.IntegerField()
+    failureCode = serializers.CharField(allow_null=True)
+    failureMessage = serializers.CharField(allow_null=True)
+    reconciliation = MigrationReconciliationSerializer()
+    startedAt = serializers.DateTimeField()
+    finishedAt = serializers.DateTimeField(allow_null=True)
+
+
+class MigrationHistorySerializer(serializers.Serializer):
+    applicationId = serializers.UUIDField()
+    runs = MigrationRunSerializer(many=True)
+    requestId = serializers.CharField(allow_blank=True)
+
+
+class MigrationRunResponseSerializer(MigrationRunSerializer):
+    requestId = serializers.CharField(allow_blank=True)
+
+
+class MigrationRecoverySerializer(serializers.Serializer):
+    applicationId = serializers.UUIDField()
+    activeVersionId = serializers.UUIDField(allow_null=True)
+    liveRecordCount = serializers.IntegerField()
+    uniqueReservationCount = serializers.IntegerField()
+    schemaPinMismatchCount = serializers.IntegerField()
+    uniqueMismatchCount = serializers.IntegerField()
+    recoverable = serializers.BooleanField()
+    recoveryPolicy = serializers.CharField()
+    irreversibleTransforms = serializers.ListField(child=serializers.CharField())
+    requestId = serializers.CharField(allow_blank=True)

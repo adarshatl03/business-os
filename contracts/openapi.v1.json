@@ -106,6 +106,18 @@
         ],
         "type": "object"
       },
+      "ApplicationLifecycle": {
+        "properties": {
+          "expectedDraftRevision": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expectedDraftRevision"
+        ],
+        "type": "object"
+      },
       "ApplicationList": {
         "properties": {
           "applications": {
@@ -124,6 +136,152 @@
         ],
         "type": "object"
       },
+      "ApplicationPreview": {
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "draftRevision": {
+            "type": "integer"
+          },
+          "entities": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationPreviewEntity"
+            },
+            "type": "array"
+          },
+          "formatVersion": {
+            "type": "integer"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ModeEnum"
+          },
+          "mutatesLiveRecords": {
+            "type": "boolean"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "applicationId",
+          "draftRevision",
+          "entities",
+          "formatVersion",
+          "mode",
+          "mutatesLiveRecords",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "ApplicationPreviewEntity": {
+        "properties": {
+          "alias": {
+            "pattern": "^[-a-zA-Z0-9_]+$",
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationPreviewField"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationPreviewRecord"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "alias",
+          "fields",
+          "id",
+          "name",
+          "records"
+        ],
+        "type": "object"
+      },
+      "ApplicationPreviewField": {
+        "properties": {
+          "fieldType": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "sampleValue": {
+            "nullable": true
+          }
+        },
+        "required": [
+          "fieldType",
+          "id",
+          "label"
+        ],
+        "type": "object"
+      },
+      "ApplicationPreviewRecord": {
+        "properties": {
+          "data": {},
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "recordVersion": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "data",
+          "id",
+          "recordVersion"
+        ],
+        "type": "object"
+      },
+      "ApplicationPublish": {
+        "properties": {
+          "expectedDraftRevision": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expectedDraftRevision"
+        ],
+        "type": "object"
+      },
+      "ApplicationPublishResponse": {
+        "properties": {
+          "application": {
+            "$ref": "#/components/schemas/Application"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "version": {
+            "$ref": "#/components/schemas/ApplicationVersion"
+          }
+        },
+        "required": [
+          "application",
+          "requestId",
+          "version"
+        ],
+        "type": "object"
+      },
       "ApplicationResponse": {
         "properties": {
           "application": {
@@ -136,6 +294,80 @@
         "required": [
           "application",
           "requestId"
+        ],
+        "type": "object"
+      },
+      "ApplicationRollback": {
+        "properties": {
+          "expectedDraftRevision": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "versionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectedDraftRevision",
+          "versionId"
+        ],
+        "type": "object"
+      },
+      "ApplicationVersion": {
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "checksum": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sequence": {
+            "type": "integer"
+          },
+          "sourceDraftRevision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "applicationId",
+          "checksum",
+          "id",
+          "publishedAt",
+          "sequence",
+          "sourceDraftRevision"
+        ],
+        "type": "object"
+      },
+      "ApplicationVersionList": {
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationVersion"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "applicationId",
+          "requestId",
+          "versions"
         ],
         "type": "object"
       },
@@ -295,6 +527,56 @@
           "deletionRequest",
           "organization",
           "requestId"
+        ],
+        "type": "object"
+      },
+      "DraftValidation": {
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "draftRevision": {
+            "type": "integer"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/DraftValidationIssue"
+            },
+            "type": "array"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "applicationId",
+          "draftRevision",
+          "issues",
+          "requestId",
+          "valid"
+        ],
+        "type": "object"
+      },
+      "DraftValidationIssue": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "path"
         ],
         "type": "object"
       },
@@ -790,6 +1072,165 @@
         ],
         "type": "object"
       },
+      "FieldDependencies": {
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "canArchive": {
+            "type": "boolean"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "fieldId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "forms": {
+            "items": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "lookupLinks": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDependencyLookupLink"
+            },
+            "type": "array"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDependencyPermission"
+            },
+            "type": "array"
+          },
+          "referenced": {
+            "type": "boolean"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDependencyRule"
+            },
+            "type": "array"
+          },
+          "savedFilters": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDependencySavedFilter"
+            },
+            "type": "array"
+          },
+          "templates": {
+            "items": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "views": {
+            "items": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "workflows": {
+            "items": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "applicationId",
+          "canArchive",
+          "entityId",
+          "fieldId",
+          "forms",
+          "lookupLinks",
+          "permissions",
+          "referenced",
+          "requestId",
+          "rules",
+          "savedFilters",
+          "templates",
+          "views",
+          "workflows"
+        ],
+        "type": "object"
+      },
+      "FieldDependencyLookupLink": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "FieldDependencyPermission": {
+        "properties": {
+          "access": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "roleKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "access",
+          "id",
+          "roleKey"
+        ],
+        "type": "object"
+      },
+      "FieldDependencyRule": {
+        "properties": {
+          "alias": {
+            "type": "string"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "fieldId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alias",
+          "entityId",
+          "fieldId"
+        ],
+        "type": "object"
+      },
+      "FieldDependencySavedFilter": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
       "FieldOption": {
         "properties": {
           "fieldId": {
@@ -979,6 +1420,288 @@
         ],
         "type": "object"
       },
+      "Form": {
+        "properties": {
+          "activeVersionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "alias": {
+            "pattern": "^[-a-zA-Z0-9_]+$",
+            "type": "string"
+          },
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "draftDefinition": {},
+          "draftRevision": {
+            "type": "integer"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "organizationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "activeVersionId",
+          "alias",
+          "applicationId",
+          "draftDefinition",
+          "draftRevision",
+          "entityId",
+          "id",
+          "name",
+          "organizationId",
+          "status"
+        ],
+        "type": "object"
+      },
+      "FormCreate": {
+        "properties": {
+          "alias": {
+            "pattern": "^[-a-zA-Z0-9_]+$",
+            "type": "string"
+          },
+          "expectedDraftRevision": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 120,
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectedDraftRevision",
+          "name"
+        ],
+        "type": "object"
+      },
+      "FormList": {
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "draftRevision": {
+            "type": "integer"
+          },
+          "entityDraftRevision": {
+            "type": "integer"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "forms": {
+            "items": {
+              "$ref": "#/components/schemas/Form"
+            },
+            "type": "array"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "applicationId",
+          "draftRevision",
+          "entityDraftRevision",
+          "entityId",
+          "forms",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "FormResponse": {
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "draftRevision": {
+            "type": "integer"
+          },
+          "entityDraftRevision": {
+            "type": "integer"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "form": {
+            "$ref": "#/components/schemas/Form"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "applicationId",
+          "draftRevision",
+          "entityDraftRevision",
+          "entityId",
+          "form",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "FormRuntime": {
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FormRuntimeField"
+            },
+            "type": "array"
+          },
+          "formId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "formVersionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "layout": {
+            "items": {},
+            "type": "array"
+          },
+          "lookups": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "modes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "recordId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "recordVersion": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "schemaVersionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "required": [
+          "applicationId",
+          "entityId",
+          "fields",
+          "formId",
+          "formVersionId",
+          "layout",
+          "mode",
+          "modes",
+          "name",
+          "recordId",
+          "recordVersion",
+          "requestId",
+          "schemaVersionId",
+          "source",
+          "values"
+        ],
+        "type": "object"
+      },
+      "FormRuntimeField": {
+        "properties": {
+          "access": {
+            "type": "string"
+          },
+          "configuration": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "fieldType": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "readOnly": {
+            "type": "boolean"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "validation": {
+            "items": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "access",
+          "fieldType",
+          "id",
+          "label",
+          "options",
+          "readOnly",
+          "required"
+        ],
+        "type": "object"
+      },
       "Health": {
         "properties": {
           "requestId": {
@@ -1113,6 +1836,58 @@
         "required": [
           "email",
           "password"
+        ],
+        "type": "object"
+      },
+      "LookupItem": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
+            "nullable": true,
+            "type": "string"
+          },
+          "missing": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "missing"
+        ],
+        "type": "object"
+      },
+      "LookupSearchResponse": {
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LookupItem"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hasMore",
+          "items",
+          "nextCursor",
+          "pageSize",
+          "requestId"
         ],
         "type": "object"
       },
@@ -1322,6 +2097,471 @@
           "code"
         ],
         "type": "object"
+      },
+      "MigrationBackfill": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "fieldId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "count",
+          "entityId",
+          "fieldId",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "MigrationHistory": {
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/MigrationRun"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "applicationId",
+          "requestId",
+          "runs"
+        ],
+        "type": "object"
+      },
+      "MigrationIssue": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "fieldId": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "count",
+          "entityId",
+          "fieldId",
+          "message"
+        ],
+        "type": "object"
+      },
+      "MigrationPreview": {
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "approved": {
+            "type": "boolean"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaChange"
+            },
+            "type": "array"
+          },
+          "checksum": {
+            "type": "string"
+          },
+          "classification": {
+            "type": "string"
+          },
+          "compatible": {
+            "type": "boolean"
+          },
+          "draftRevision": {
+            "type": "integer"
+          },
+          "impactedRecordCount": {
+            "type": "integer"
+          },
+          "invalidRowCount": {
+            "type": "integer"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/MigrationIssue"
+            },
+            "type": "array"
+          },
+          "previewId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "scannedRecordCount": {
+            "type": "integer"
+          },
+          "suggestedBackfill": {
+            "items": {
+              "$ref": "#/components/schemas/MigrationBackfill"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "applicationId",
+          "approved",
+          "changes",
+          "checksum",
+          "classification",
+          "compatible",
+          "draftRevision",
+          "impactedRecordCount",
+          "invalidRowCount",
+          "issues",
+          "previewId",
+          "requestId",
+          "scannedRecordCount",
+          "suggestedBackfill"
+        ],
+        "type": "object"
+      },
+      "MigrationPreviewRequest": {
+        "properties": {
+          "expectedDraftRevision": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expectedDraftRevision"
+        ],
+        "type": "object"
+      },
+      "MigrationReconciliation": {
+        "properties": {
+          "activeVersionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "liveRecordCount": {
+            "type": "integer"
+          },
+          "recoverable": {
+            "type": "boolean"
+          },
+          "schemaPinMismatchCount": {
+            "type": "integer"
+          },
+          "uniqueMismatchCount": {
+            "type": "integer"
+          },
+          "uniqueReservationCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "activeVersionId",
+          "liveRecordCount",
+          "recoverable",
+          "schemaPinMismatchCount",
+          "uniqueMismatchCount",
+          "uniqueReservationCount"
+        ],
+        "type": "object"
+      },
+      "MigrationRecovery": {
+        "properties": {
+          "activeVersionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "irreversibleTransforms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "liveRecordCount": {
+            "type": "integer"
+          },
+          "recoverable": {
+            "type": "boolean"
+          },
+          "recoveryPolicy": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "schemaPinMismatchCount": {
+            "type": "integer"
+          },
+          "uniqueMismatchCount": {
+            "type": "integer"
+          },
+          "uniqueReservationCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "activeVersionId",
+          "applicationId",
+          "irreversibleTransforms",
+          "liveRecordCount",
+          "recoverable",
+          "recoveryPolicy",
+          "requestId",
+          "schemaPinMismatchCount",
+          "uniqueMismatchCount",
+          "uniqueReservationCount"
+        ],
+        "type": "object"
+      },
+      "MigrationRun": {
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "approvedById": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "draftRevision": {
+            "type": "integer"
+          },
+          "executedById": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "failureCode": {
+            "nullable": true,
+            "type": "string"
+          },
+          "failureMessage": {
+            "nullable": true,
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "impactedRecordCount": {
+            "type": "integer"
+          },
+          "invalidRowCount": {
+            "type": "integer"
+          },
+          "previewId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "previewedById": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "progress": {
+            "type": "integer"
+          },
+          "publishedVersionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "reconciliation": {
+            "$ref": "#/components/schemas/MigrationReconciliation"
+          },
+          "scannedRecordCount": {
+            "type": "integer"
+          },
+          "sourceVersionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status493Enum"
+          }
+        },
+        "required": [
+          "applicationId",
+          "approvedById",
+          "draftRevision",
+          "executedById",
+          "failureCode",
+          "failureMessage",
+          "finishedAt",
+          "id",
+          "impactedRecordCount",
+          "invalidRowCount",
+          "previewId",
+          "previewedById",
+          "progress",
+          "publishedVersionId",
+          "reconciliation",
+          "scannedRecordCount",
+          "sourceVersionId",
+          "startedAt",
+          "status"
+        ],
+        "type": "object"
+      },
+      "MigrationRunResponse": {
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "approvedById": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "draftRevision": {
+            "type": "integer"
+          },
+          "executedById": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "failureCode": {
+            "nullable": true,
+            "type": "string"
+          },
+          "failureMessage": {
+            "nullable": true,
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "impactedRecordCount": {
+            "type": "integer"
+          },
+          "invalidRowCount": {
+            "type": "integer"
+          },
+          "previewId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "previewedById": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "progress": {
+            "type": "integer"
+          },
+          "publishedVersionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "reconciliation": {
+            "$ref": "#/components/schemas/MigrationReconciliation"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "scannedRecordCount": {
+            "type": "integer"
+          },
+          "sourceVersionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status493Enum"
+          }
+        },
+        "required": [
+          "applicationId",
+          "approvedById",
+          "draftRevision",
+          "executedById",
+          "failureCode",
+          "failureMessage",
+          "finishedAt",
+          "id",
+          "impactedRecordCount",
+          "invalidRowCount",
+          "previewId",
+          "previewedById",
+          "progress",
+          "publishedVersionId",
+          "reconciliation",
+          "requestId",
+          "scannedRecordCount",
+          "sourceVersionId",
+          "startedAt",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ModeEnum": {
+        "description": "* `synthetic` - synthetic\n* `live` - live",
+        "enum": [
+          "synthetic",
+          "live"
+        ],
+        "type": "string"
       },
       "NavigationDeleteResponse": {
         "properties": {
@@ -1722,6 +2962,16 @@
         },
         "type": "object"
       },
+      "PatchedFormDraftUpdate": {
+        "properties": {
+          "definition": {},
+          "expectedDraftRevision": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PatchedMemberRole": {
         "properties": {
           "role": {
@@ -2098,6 +3348,99 @@
         ],
         "type": "object"
       },
+      "RecordQueryItem": {
+        "properties": {
+          "data": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "recordVersion": {
+            "type": "integer"
+          },
+          "schemaVersionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "id",
+          "recordVersion",
+          "schemaVersionId"
+        ],
+        "type": "object"
+      },
+      "RecordQueryRequest": {
+        "properties": {
+          "cursor": {
+            "nullable": true,
+            "type": "string"
+          },
+          "filter": {
+            "nullable": true
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "relationshipDepth": {
+            "type": "integer"
+          },
+          "search": {
+            "nullable": true,
+            "type": "string"
+          },
+          "select": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sort": {
+            "items": {},
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "RecordQueryResponse": {
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecordQueryItem"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hasMore",
+          "items",
+          "nextCursor",
+          "pageSize",
+          "requestId",
+          "total"
+        ],
+        "type": "object"
+      },
       "RecordResponse": {
         "properties": {
           "record": {
@@ -2243,6 +3586,111 @@
         ],
         "type": "object"
       },
+      "SchemaChange": {
+        "properties": {
+          "classification": {
+            "type": "string"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "fieldId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "classification",
+          "entityId",
+          "fieldId",
+          "kind",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "SchemaChangeReport": {
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaChange"
+            },
+            "type": "array"
+          },
+          "classification": {
+            "type": "string"
+          },
+          "compatible": {
+            "type": "boolean"
+          },
+          "draftRevision": {
+            "type": "integer"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "applicationId",
+          "changes",
+          "classification",
+          "compatible",
+          "draftRevision",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "SchemaRead": {
+        "properties": {
+          "current": {
+            "type": "boolean"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "formatVersion": {
+            "type": "integer"
+          },
+          "readsDuringMigration": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "schemaVersionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "current",
+          "entityId",
+          "fields",
+          "formatVersion",
+          "readsDuringMigration",
+          "requestId",
+          "schemaVersionId"
+        ],
+        "type": "object"
+      },
       "ScopeEnum": {
         "description": "* `members` - members\n* `records` - records",
         "enum": [
@@ -2309,6 +3757,15 @@
           "state"
         ],
         "type": "object"
+      },
+      "Status493Enum": {
+        "description": "* `running` - running\n* `succeeded` - succeeded\n* `failed` - failed",
+        "enum": [
+          "running",
+          "succeeded",
+          "failed"
+        ],
+        "type": "string"
       },
       "SupportGrant": {
         "properties": {
@@ -3858,6 +5315,71 @@
         ]
       }
     },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/archive": {
+      "post": {
+        "operationId": "organizations_applications_archive_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationLifecycle"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationLifecycle"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationLifecycle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
     "/api/v1/organizations/{organization_id}/applications/{application_id}/entities": {
       "get": {
         "operationId": "organizations_applications_entities_retrieve",
@@ -4601,6 +6123,69 @@
         ]
       }
     },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/entities/{entity_id}/fields/{field_id}/dependencies": {
+      "get": {
+        "operationId": "organizations_applications_entities_fields_dependencies_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "field_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldDependencies"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
     "/api/v1/organizations/{organization_id}/applications/{application_id}/entities/{entity_id}/fields/{field_id}/options": {
       "get": {
         "operationId": "organizations_applications_entities_fields_options_retrieve",
@@ -4989,6 +6574,704 @@
         ]
       }
     },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/entities/{entity_id}/forms": {
+      "get": {
+        "operationId": "organizations_applications_entities_forms_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      },
+      "post": {
+        "operationId": "organizations_applications_entities_forms_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormCreate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/FormCreate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/FormCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/entities/{entity_id}/forms/{form_id}": {
+      "get": {
+        "operationId": "organizations_applications_entities_forms_retrieve_2",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "form_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      },
+      "patch": {
+        "operationId": "organizations_applications_entities_forms_partial_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "form_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedFormDraftUpdate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedFormDraftUpdate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedFormDraftUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/entities/{entity_id}/forms/{form_id}/runtime": {
+      "get": {
+        "operationId": "organizations_applications_entities_forms_runtime_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "form_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Form mode: create, edit or view.",
+            "in": "query",
+            "name": "mode",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormRuntime"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/migrations/history": {
+      "get": {
+        "operationId": "organizations_applications_migrations_history_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MigrationHistory"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/migrations/history/{run_id}": {
+      "get": {
+        "operationId": "organizations_applications_migrations_history_retrieve_2",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MigrationRunResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/migrations/preview": {
+      "post": {
+        "operationId": "organizations_applications_migrations_preview_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MigrationPreviewRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/MigrationPreviewRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/MigrationPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MigrationPreview"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/migrations/recovery": {
+      "get": {
+        "operationId": "organizations_applications_migrations_recovery_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MigrationRecovery"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/migrations/{preview_id}/approve": {
+      "post": {
+        "operationId": "organizations_applications_migrations_approve_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "preview_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MigrationPreviewRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/MigrationPreviewRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/MigrationPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MigrationPreview"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/migrations/{preview_id}/execute": {
+      "post": {
+        "operationId": "organizations_applications_migrations_execute_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "preview_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MigrationPreviewRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/MigrationPreviewRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/MigrationPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationPublishResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
     "/api/v1/organizations/{organization_id}/applications/{application_id}/navigation": {
       "get": {
         "operationId": "organizations_applications_navigation_retrieve",
@@ -5287,6 +7570,454 @@
         ]
       }
     },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/preview": {
+      "get": {
+        "operationId": "organizations_applications_preview_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "synthetic (default) or live read-only preview.",
+            "in": "query",
+            "name": "mode",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationPreview"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/publish": {
+      "post": {
+        "operationId": "organizations_applications_publish_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationPublish"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationPublish"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationPublish"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationPublishResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/republish": {
+      "post": {
+        "operationId": "organizations_applications_republish_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationLifecycle"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationLifecycle"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationLifecycle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationPublishResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/rollback": {
+      "post": {
+        "operationId": "organizations_applications_rollback_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationRollback"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationRollback"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationRollback"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationPublishResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/schema-changes": {
+      "get": {
+        "operationId": "organizations_applications_schema_changes_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchemaChangeReport"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/unpublish": {
+      "post": {
+        "operationId": "organizations_applications_unpublish_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationLifecycle"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationLifecycle"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationLifecycle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/validate": {
+      "post": {
+        "operationId": "organizations_applications_validate_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftValidation"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/versions": {
+      "get": {
+        "operationId": "organizations_applications_versions_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationVersionList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
     "/api/v1/organizations/{organization_id}/audit-events": {
       "get": {
         "operationId": "organizations_audit_events_retrieve",
@@ -5419,6 +8150,143 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DeletionRequestResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/entities/{entity_id}/forms/{form_id}/runtime": {
+      "get": {
+        "operationId": "organizations_entities_forms_runtime_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "form_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Form mode: create, edit or view.",
+            "in": "query",
+            "name": "mode",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Record ID required for edit and view modes.",
+            "in": "query",
+            "name": "recordId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormRuntime"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/entities/{entity_id}/lookups": {
+      "get": {
+        "operationId": "organizations_entities_lookups_retrieve",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupSearchResponse"
                 }
               }
             },
@@ -5581,6 +8449,123 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RecordDeletedList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/entities/{entity_id}/records/query": {
+      "post": {
+        "operationId": "organizations_entities_records_query_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordQueryRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordQueryRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordQueryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordQueryResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/entities/{entity_id}/schema": {
+      "get": {
+        "operationId": "organizations_entities_schema_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional published schema version for historical interpretation.",
+            "in": "query",
+            "name": "schemaVersionId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchemaRead"
                 }
               }
             },
@@ -5792,6 +8777,63 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InvitationResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/lookups/users": {
+      "get": {
+        "operationId": "organizations_lookups_users_retrieve",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupSearchResponse"
                 }
               }
             },

@@ -1,8 +1,23 @@
 from django.urls import path
 
 from applications.views import (
+    ApplicationArchiveView,
     ApplicationCollectionView,
     ApplicationDetailView,
+    ApplicationMigrationApproveView,
+    ApplicationMigrationExecuteView,
+    ApplicationMigrationHistoryView,
+    ApplicationMigrationPreviewView,
+    ApplicationMigrationRecoveryView,
+    ApplicationMigrationRunView,
+    ApplicationPreviewView,
+    ApplicationPublishView,
+    ApplicationRepublishView,
+    ApplicationRollbackView,
+    ApplicationSchemaChangeView,
+    ApplicationUnpublishView,
+    ApplicationValidateView,
+    ApplicationVersionListView,
     NavigationCollectionView,
     NavigationDetailView,
     NavigationReorderView,
@@ -18,6 +33,90 @@ urlpatterns = [
         "organizations/<uuid:organization_id>/applications/<uuid:application_id>",
         ApplicationDetailView.as_view(),
         name="organization-application-detail",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/applications/<uuid:application_id>/validate",
+        ApplicationValidateView.as_view(),
+        name="organization-application-validate",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/applications/<uuid:application_id>/preview",
+        ApplicationPreviewView.as_view(),
+        name="organization-application-preview",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/applications/<uuid:application_id>/publish",
+        ApplicationPublishView.as_view(),
+        name="organization-application-publish",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/applications/<uuid:application_id>/unpublish",
+        ApplicationUnpublishView.as_view(),
+        name="organization-application-unpublish",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/applications/<uuid:application_id>/republish",
+        ApplicationRepublishView.as_view(),
+        name="organization-application-republish",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/applications/<uuid:application_id>/rollback",
+        ApplicationRollbackView.as_view(),
+        name="organization-application-rollback",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/applications/<uuid:application_id>/schema-changes",
+        ApplicationSchemaChangeView.as_view(),
+        name="organization-application-schema-changes",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/applications/<uuid:application_id>/archive",
+        ApplicationArchiveView.as_view(),
+        name="organization-application-archive",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/applications/<uuid:application_id>/versions",
+        ApplicationVersionListView.as_view(),
+        name="organization-application-versions",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/applications/<uuid:application_id>/migrations/history",
+        ApplicationMigrationHistoryView.as_view(),
+        name="organization-application-migration-history",
+    ),
+    path(
+        (
+            "organizations/<uuid:organization_id>/applications/<uuid:application_id>/"
+            "migrations/history/<uuid:run_id>"
+        ),
+        ApplicationMigrationRunView.as_view(),
+        name="organization-application-migration-run",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/applications/<uuid:application_id>/migrations/preview",
+        ApplicationMigrationPreviewView.as_view(),
+        name="organization-application-migration-preview",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/applications/<uuid:application_id>/migrations/recovery",
+        ApplicationMigrationRecoveryView.as_view(),
+        name="organization-application-migration-recovery",
+    ),
+    path(
+        (
+            "organizations/<uuid:organization_id>/applications/<uuid:application_id>/"
+            "migrations/<uuid:preview_id>/approve"
+        ),
+        ApplicationMigrationApproveView.as_view(),
+        name="organization-application-migration-approve",
+    ),
+    path(
+        (
+            "organizations/<uuid:organization_id>/applications/<uuid:application_id>/"
+            "migrations/<uuid:preview_id>/execute"
+        ),
+        ApplicationMigrationExecuteView.as_view(),
+        name="organization-application-migration-execute",
     ),
     path(
         "organizations/<uuid:organization_id>/applications/<uuid:application_id>/navigation",

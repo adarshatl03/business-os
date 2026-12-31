@@ -8,7 +8,7 @@ from django.core.exceptions import ValidationError
 from entities.models import EntityField
 from entities.system_fields import is_system_family
 from policy.models import FieldPermission, Role
-from policy.resolution import resolve_field_access
+from policy.resolution import resolve_field_access, resolve_field_access_map
 from records.canonical import canonical_field_id
 from tenancy.models import Membership, Organization
 
@@ -22,25 +22,28 @@ def field_access_for(*, membership: Membership, field_id: UUID) -> str:
 
 def readable_field_ids(*, membership: Membership, field_ids: list[UUID] | set[UUID]) -> set[str]:
     readable: set[str] = set()
-    for field_id in field_ids:
-        access = field_access_for(membership=membership, field_id=field_id)
-        if access in {FieldPermission.Access.READ, FieldPermission.Access.WRITE}:
+    decisions = resolve_field_access_map(membership=membership, field_ids=field_ids)
+    for field_id, decision in decisions.items():
+        if decision.access in {FieldPermission.Access.READ, FieldPermission.Access.WRITE}:
             readable.add(str(field_id))
     return readable
 
 
 def writable_field_ids(*, membership: Membership, field_ids: list[UUID] | set[UUID]) -> set[str]:
     writable: set[str] = set()
-    for field_id in field_ids:
-        if (
-            field_access_for(membership=membership, field_id=field_id)
-            == FieldPermission.Access.WRITE
-        ):
+    decisions = resolve_field_access_map(membership=membership, field_ids=field_ids)
+    for field_id, decision in decisions.items():
+        if decision.access == FieldPermission.Access.WRITE:
             writable.add(str(field_id))
     return writable
 
 
-def mask_record_data(*, membership: Membership, data: Any) -> dict[str, Any]:
+def mask_record_data(
+    *,
+    membership: Membership,
+    data: Any,
+    readable: set[str] | None = None,
+) -> dict[str, Any]:
     if not isinstance(data, dict):
         return {}
     field_ids: list[UUID] = []
@@ -52,8 +55,10 @@ def mask_record_data(*, membership: Membership, data: Any) -> dict[str, Any]:
             continue
         field_ids.append(UUID(field_id))
         canonical_items.append((field_id, value))
-    readable = readable_field_ids(membership=membership, field_ids=field_ids)
-    return {field_id: value for field_id, value in canonical_items if field_id in readable}
+    allowed = readable
+    if allowed is None:
+        allowed = readable_field_ids(membership=membership, field_ids=field_ids)
+    return {field_id: value for field_id, value in canonical_items if field_id in allowed}
 
 
 def reject_unwritable_keys(

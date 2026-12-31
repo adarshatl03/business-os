@@ -5,6 +5,13 @@ from typing import Any
 from django.core.exceptions import ValidationError
 
 from entities.date_fields import canonical_datetime
+from entities.field_rules import (
+    ConditionEvalBudget,
+    assert_definition_rule_graph,
+    default_for_field,
+    field_catalog,
+    field_is_visible,
+)
 from entities.models import Entity, EntityVersion
 from entities.system_fields import is_system_family
 from identity.models import User
@@ -32,24 +39,55 @@ def apply_create_defaults(
         entity=entity,
         schema_version=schema_version,
     )
-    merged = dict(payload)
-    present = set()
-    for raw_key in payload:
+    working: dict[str, Any] = {}
+    extras: dict[str, Any] = {}
+    present: set[str] = set()
+    can_canonicalize = True
+    for raw_key, value in payload.items():
         try:
-            present.add(canonical_field_id(raw_key))
+            field_id = canonical_field_id(raw_key)
         except ValidationError:
+            extras[str(raw_key)] = value
+            can_canonicalize = False
             continue
-    for field_id, definition in definitions.items():
         if field_id in present:
-            continue
-        if definition["readOnly"] or is_system_family(definition["type"]):
-            continue
-        if definition["type"] == "attachment":
-            continue
-        live = definition.get("live")
-        if live is None or live.default_value is None:
-            continue
-        merged[field_id] = live.default_value
+            can_canonicalize = False
+        present.add(field_id)
+        working[field_id] = value
+    merged = dict(payload) if not can_canonicalize else {**working, **extras}
+    eval_payload = dict(payload) if not can_canonicalize else working
+    catalog = field_catalog(definitions)
+    assert_definition_rule_graph(definitions)
+    budget = ConditionEvalBudget()
+    for _ in range(len(definitions) + 1):
+        applied = False
+        for field_id, definition in definitions.items():
+            if field_id in present or field_id in merged:
+                continue
+            if definition["readOnly"] or is_system_family(definition["type"]):
+                continue
+            if definition["type"] == "attachment":
+                continue
+            if not field_is_visible(
+                definition,
+                payload=eval_payload,
+                catalog=catalog,
+                budget=budget,
+            ):
+                continue
+            default_value = default_for_field(
+                definition,
+                payload=eval_payload,
+                catalog=catalog,
+                budget=budget,
+            )
+            if default_value is None:
+                continue
+            merged[field_id] = default_value
+            eval_payload[field_id] = default_value
+            applied = True
+        if not applied:
+            break
     return merged
 
 

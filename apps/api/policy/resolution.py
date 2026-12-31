@@ -170,10 +170,24 @@ def resolve_action(
 def resolve_field_access(*, membership: Membership | None, field_id: UUID) -> FieldDecision:
     """Combine field masks across assigned roles. Hidden wins; missing rows hide."""
 
+    return resolve_field_access_map(membership=membership, field_ids=[field_id])[field_id]
+
+
+def resolve_field_access_map(
+    *,
+    membership: Membership | None,
+    field_ids: list[UUID] | set[UUID],
+) -> dict[UUID, FieldDecision]:
+    unique_ids = list(dict.fromkeys(field_ids))
+    hidden = FieldDecision(access=FieldPermission.Access.HIDDEN, reason="default_deny")
     if membership is None or membership.status != Membership.Status.ACTIVE:
-        return FieldDecision(access=FieldPermission.Access.HIDDEN, reason="default_deny")
+        return {field_id: hidden for field_id in unique_ids}
     if membership.organization.status == Organization.Status.DELETED:
-        return FieldDecision(access=FieldPermission.Access.HIDDEN, reason="tenant_unavailable")
+        unavailable = FieldDecision(
+            access=FieldPermission.Access.HIDDEN,
+            reason="tenant_unavailable",
+        )
+        return {field_id: unavailable for field_id in unique_ids}
 
     role_ids = list(
         RoleAssignment.objects.filter(
@@ -185,15 +199,25 @@ def resolve_field_access(*, membership: Membership | None, field_id: UUID) -> Fi
         FieldPermission.objects.filter(
             organization_id=membership.organization_id,
             role_id__in=role_ids,
-            field_id=field_id,
+            field_id__in=unique_ids,
         )
     )
-    if not rows:
-        return FieldDecision(access=FieldPermission.Access.HIDDEN, reason="default_deny")
-    if any(row.access == FieldPermission.Access.HIDDEN for row in rows):
-        return FieldDecision(access=FieldPermission.Access.HIDDEN, reason="explicit_deny")
-    access = max(rows, key=lambda row: FIELD_ACCESS_RANK[row.access]).access
-    return FieldDecision(access=access, reason="allow")
+    grouped: dict[UUID, list[FieldPermission]] = {field_id: [] for field_id in unique_ids}
+    for row in rows:
+        grouped.setdefault(row.field_id, []).append(row)
+    decisions: dict[UUID, FieldDecision] = {}
+    for field_id, field_rows in grouped.items():
+        if not field_rows:
+            decisions[field_id] = hidden
+        elif any(row.access == FieldPermission.Access.HIDDEN for row in field_rows):
+            decisions[field_id] = FieldDecision(
+                access=FieldPermission.Access.HIDDEN,
+                reason="explicit_deny",
+            )
+        else:
+            access = max(field_rows, key=lambda row: FIELD_ACCESS_RANK[row.access]).access
+            decisions[field_id] = FieldDecision(access=access, reason="allow")
+    return decisions
 
 
 def _scope_matches(policy: PermissionPolicy, target: AuthorizationTarget) -> bool:

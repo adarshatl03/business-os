@@ -5,6 +5,9 @@ export function fieldMessage(error: unknown): string {
     if (error.status === 403) {
       return "Application configuration requires the builder role.";
     }
+    if (error.issues[0]?.message) {
+      return error.issues[0].message;
+    }
     return error.fields[0]?.message ?? error.message;
   }
   return "The request could not be completed.";

@@ -22,19 +22,24 @@ TENANT_TABLES = (
     "policy_supportgrant",
     "applications_application",
     "applications_navigationitem",
+    "applications_schemamigrationpreview",
+    "applications_schemamigrationrun",
     "entities_entity",
     "entities_entityfield",
     "entities_entityfieldoption",
+    "forms_form",
     "records_entityrecord",
     "records_recordlink",
     "records_recorduniquevalue",
     "records_recordsequence",
     "records_idempotencyreceipt",
+    "records_savedfilter",
 )
 RUNTIME_APPEND_TABLES = (
     "audit_auditevent",
     "applications_applicationversion",
     "entities_entityversion",
+    "forms_formversion",
     "records_recordrevision",
 )
 RUNTIME_TABLES = TENANT_TABLES + (
@@ -205,6 +210,14 @@ def _grant_with_cursor(cursor, dbname: str) -> None:  # type: ignore[no-untyped-
         cursor.execute(
             "GRANT EXECUTE ON FUNCTION "
             "tenancy_lookup_invitation_for_accept(uuid, text) TO businessos_app"
+        )
+    cursor.execute(
+        "SELECT to_regprocedure(%s)",
+        ["records_sync_field_query_indexes(uuid)"],
+    )
+    if cursor.fetchone()[0] is not None:
+        cursor.execute(
+            "GRANT EXECUTE ON FUNCTION records_sync_field_query_indexes(uuid) TO businessos_app"
         )
 
 

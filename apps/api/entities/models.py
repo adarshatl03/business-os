@@ -345,6 +345,52 @@ class EntityField(models.Model):
         }:
             raise ValidationError({"unique": "This field type cannot be unique."})
         self.configuration = validate_field_schema(self)
+        from entities.field_rules import assert_field_rule_graph, normalize_field_validation
+
+        catalog = None
+        siblings: list[EntityField] = []
+        if self.entity_id:
+            siblings = list(
+                EntityField.objects.filter(entity_id=self.entity_id).exclude(
+                    status=EntityField.Status.ARCHIVED
+                )
+            )
+            catalog = [
+                {
+                    "id": str(item.id),
+                    "type": item.field_type,
+                    "configuration": item.configuration,
+                }
+                for item in siblings
+            ]
+            if all(item["id"] != str(self.id) for item in catalog):
+                catalog.append(
+                    {
+                        "id": str(self.id),
+                        "type": self.field_type,
+                        "configuration": self.configuration,
+                    }
+                )
+        self.validation = normalize_field_validation(self.validation, fields=catalog)
+        if self.entity_id:
+            rules_by_field = {str(item.id): item.validation for item in siblings}
+            rules_by_field[str(self.id)] = self.validation
+            assert_field_rule_graph(rules_by_field)
+        original_default = self.default_value
+        try:
+            for rule in self.validation:
+                if not isinstance(rule, dict) or rule.get("kind") != "defaultWhen":
+                    continue
+                self.default_value = rule.get("value")
+                try:
+                    self.configuration = validate_field_schema(self)
+                except ValidationError as exc:
+                    raise ValidationError(
+                        {"validation": "defaultWhen values must match the field type."}
+                    ) from exc
+        finally:
+            self.default_value = original_default
+        self.configuration = validate_field_schema(self)
         if self.entity_id and self.entity.organization_id != self.organization_id:
             raise ValidationError({"entity": "Entity must belong to the same organization."})
 

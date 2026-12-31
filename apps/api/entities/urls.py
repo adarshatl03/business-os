@@ -2,6 +2,7 @@ from django.urls import path
 
 from entities.field_views import (
     EntityFieldCollectionView,
+    EntityFieldDependenciesView,
     EntityFieldDetailView,
     EntityFieldReorderView,
     FieldOptionCollectionView,
@@ -40,6 +41,11 @@ urlpatterns = [
         "organizations/<uuid:organization_id>/applications/<uuid:application_id>/entities/<uuid:entity_id>/fields/<uuid:field_id>",
         EntityFieldDetailView.as_view(),
         name="organization-application-entity-field-detail",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/applications/<uuid:application_id>/entities/<uuid:entity_id>/fields/<uuid:field_id>/dependencies",
+        EntityFieldDependenciesView.as_view(),
+        name="organization-application-entity-field-dependencies",
     ),
     path(
         "organizations/<uuid:organization_id>/applications/<uuid:application_id>/entities/<uuid:entity_id>/fields/<uuid:field_id>/options",

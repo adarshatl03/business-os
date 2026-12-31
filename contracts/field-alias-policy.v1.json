@@ -1,0 +1,7 @@
+{
+  "formatVersion": 1,
+  "aliasMutable": false,
+  "labelDisplayOnly": true,
+  "recordKey": "fieldId",
+  "clientCompatibility": "v1 clients address fields by immutable UUID; aliases stay fixed after create"
+}

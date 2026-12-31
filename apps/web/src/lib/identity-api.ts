@@ -1,6 +1,13 @@
 export type ApiFieldError = {
   field?: string;
   fieldId?: string;
+  code?: string;
+  message: string;
+};
+
+export type ApiIssue = {
+  path: string;
+  code: string;
   message: string;
 };
 
@@ -10,6 +17,7 @@ export type ApiErrorBody = {
     message: string;
     requestId: string;
     fields?: ApiFieldError[];
+    issues?: ApiIssue[];
   };
 };
 
@@ -17,12 +25,14 @@ export class IdentityApiError extends Error {
   status: number;
   code: string;
   fields: ApiFieldError[];
+  issues: ApiIssue[];
 
   constructor(status: number, body: ApiErrorBody | null) {
     super(body?.error.message ?? `Request failed with ${status}`);
     this.status = status;
     this.code = body?.error.code ?? "REQUEST_FAILED";
     this.fields = body?.error.fields ?? [];
+    this.issues = body?.error.issues ?? [];
   }
 }
 

@@ -8,7 +8,9 @@ from django.core.exceptions import ValidationError
 from django.core.validators import EmailValidator
 
 TEXT_FAMILY = ("text", "multiline", "email", "url", "phone")
-TEXT_CONFIG_KEYS = {"minLength", "maxLength", "trim"}
+TEXT_CONFIG_KEYS = {"minLength", "maxLength", "trim", "pattern"}
+PATTERN_MAX_LENGTH = 200
+_UNSAFE_PATTERN = re.compile(r"(\([^)]*[+*][^)]*\))[+*{]|[+*]{2,}")
 TEXT_LIMITS = {
     "text": {"default_max": 200, "cap": 500, "trim_default": True},
     "multiline": {"default_max": 5000, "cap": 20000, "trim_default": False},
@@ -34,7 +36,7 @@ def normalize_text_configuration(field_type: str, configuration: Any) -> dict[st
     unknown = sorted(set(configuration) - TEXT_CONFIG_KEYS)
     if unknown:
         raise ValidationError(
-            {"configuration": "Text fields only accept minLength, maxLength and trim."}
+            {"configuration": "Text fields only accept minLength, maxLength, trim and pattern."}
         )
     limits = TEXT_LIMITS[field_type]
     min_length = configuration.get("minLength", 0)
@@ -52,7 +54,26 @@ def normalize_text_configuration(field_type: str, configuration: Any) -> dict[st
         raise ValidationError({"configuration": "trim must be a boolean."})
     if field_type == "multiline" and trim:
         raise ValidationError({"configuration": "Multiline fields do not trim values."})
-    return {"minLength": min_length, "maxLength": max_length, "trim": trim}
+    normalized = {"minLength": min_length, "maxLength": max_length, "trim": trim}
+    if "pattern" in configuration and configuration["pattern"] not in (None, ""):
+        if field_type not in {"text", "multiline"}:
+            raise ValidationError({"configuration": "Pattern is only allowed on text fields."})
+        normalized["pattern"] = normalize_text_pattern(configuration["pattern"])
+    return normalized
+
+
+def normalize_text_pattern(pattern: Any) -> str:
+    if not isinstance(pattern, str) or not pattern:
+        raise ValidationError({"configuration": "Pattern must be a non-empty string."})
+    if len(pattern) > PATTERN_MAX_LENGTH:
+        raise ValidationError({"configuration": "Pattern exceeds the maximum length."})
+    if _UNSAFE_PATTERN.search(pattern):
+        raise ValidationError({"configuration": "Pattern uses an unsafe repeated group."})
+    try:
+        re.compile(pattern)
+    except re.error as exc:
+        raise ValidationError({"configuration": "Enter a valid pattern."}) from exc
+    return pattern
 
 
 def canonicalize_text_value(field_type: str, configuration: dict[str, Any], value: str) -> str:
@@ -82,6 +103,9 @@ def validate_text_value(
     length = len(canonical)
     if length < configuration["minLength"] or length > configuration["maxLength"]:
         raise ValidationError({"value": "Text length is outside the configured limits."})
+    pattern = configuration.get("pattern")
+    if isinstance(pattern, str) and re.fullmatch(pattern, canonical) is None:
+        raise ValidationError({"value": "Text does not match the configured pattern."})
     if field_type == "text" and ("\n" in canonical or "\r" in canonical):
         raise ValidationError({"value": "Single-line text cannot contain line breaks."})
     if field_type == "email":

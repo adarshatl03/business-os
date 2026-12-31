@@ -1,0 +1,9 @@
+{
+  "formatVersion": 1,
+  "listPath": "/organizations/{organizationId}/applications/{applicationId}/migrations/history",
+  "detailPath": "/organizations/{organizationId}/applications/{applicationId}/migrations/history/{runId}",
+  "statuses": ["running", "succeeded", "failed"],
+  "progressComplete": 100,
+  "omitsRecordIds": true,
+  "requiredGrant": "application.configure"
+}

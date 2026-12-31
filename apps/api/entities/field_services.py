@@ -6,15 +6,17 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Max
 
-from applications.exceptions import DraftRevisionConflict
+from applications.exceptions import DependencyExists, DraftRevisionConflict
 from applications.models import Application
 from audit.services import append_audit_event
 from entities.choice_fields import is_choice_family
+from entities.field_dependencies import scan_field_dependencies
 from entities.models import FIELD_TYPES, Entity, EntityField, EntityFieldOption
 from entities.services import _active_entity, _lock_application
 from entities.system_fields import is_system_family
 from identity.models import User
 from policy.field_masks import seed_default_field_permissions
+from records.query_indexes import sync_field_query_indexes
 from tenancy.exceptions import UniqueConflict
 from tenancy.lifecycle import require_organization_action
 from tenancy.models import Organization
@@ -238,6 +240,7 @@ def create_entity_field(
             )
             field.full_clean()
             field.save()
+            sync_field_query_indexes(field)
             seed_default_field_permissions(organization=organization, field=field)
             _bump_drafts(application=application, entity=entity)
             append_audit_event(
@@ -332,6 +335,7 @@ def update_entity_field(
         )
         field.full_clean()
         field.save()
+        sync_field_query_indexes(field)
         _bump_drafts(application=application, entity=entity)
         append_audit_event(
             organization=organization,
@@ -442,10 +446,18 @@ def archive_entity_field(
             for_update=True,
         )
         _reject_system_lifecycle(field)
+        dependencies = scan_field_dependencies(
+            organization=organization,
+            entity=entity,
+            field=field,
+        )
+        if not dependencies["canArchive"]:
+            raise DependencyExists("Remove dependent configuration before archiving this field.")
         before = {"status": field.status, "alias": field.alias}
         field.status = EntityField.Status.ARCHIVED
         field.full_clean()
         field.save()
+        sync_field_query_indexes(field)
         _compact_editable_field_orders(organization=organization, entity=entity)
         _bump_drafts(application=application, entity=entity)
         append_audit_event(

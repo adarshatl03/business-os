@@ -96,7 +96,7 @@ Restore drill:
 4. Reconcile outbox/idempotency/provider state and deletion tombstones; do not send historical external effects or resurrect purged tenants.
 5. Measure RPO (failure time minus recovered consistent point) and RTO (recovery initiation to verified usable service); attach actual evidence. Document failures and corrective actions.
 
-Repeat before real-data launch, after major storage/schema changes and periodically according to approved schedule. Verify backup deletion/expiry aligns with retention and closure policy.
+Repeat before real-data launch, after major storage/schema changes and periodically according to approved schedule. Verify backup deletion/expiry aligns with retention and closure policy. Local synthetic dump/restore verification is `infrastructure/scripts/verify-local-restore.sh` and [MIGRATION_RECOVERY.md](MIGRATION_RECOVERY.md). That local check does not measure production RPO/RTO or replace the isolated restore drill.
 
 ## 7. Monitoring and alerting
 

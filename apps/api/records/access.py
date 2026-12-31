@@ -42,6 +42,34 @@ def require_record_action(
     return organization, membership, decision
 
 
+def require_schema_read(
+    *,
+    actor: User,
+    organization_id: UUID,
+    entity_id: UUID,
+) -> tuple[Organization, Membership]:
+    organization, membership = get_visible_organization(
+        actor=actor,
+        organization_id=organization_id,
+    )
+    record_decision = authorize(
+        membership=membership,
+        action="record.read",
+        target=AuthorizationTarget(
+            organization_id=organization.id,
+            entity_id=entity_id,
+        ),
+    )
+    configure_decision = authorize(
+        membership=membership,
+        action="application.configure",
+        target=AuthorizationTarget(organization_id=organization.id),
+    )
+    if not record_decision.allowed and not configure_decision.allowed:
+        raise PermissionDenied("You cannot manage this organization.")
+    return organization, membership
+
+
 def queryset_for_record_scope(
     queryset,
     *,

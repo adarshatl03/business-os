@@ -24,6 +24,7 @@ describe("text field family fixture", () => {
       minLength: 1,
       maxLength: 200,
       trim: true,
+      pattern: "^[A-Za-z ]+$",
     });
     expect(fixture.invalidDefinitions.length).toBeGreaterThan(0);
     expect(fixture.values.some((item) => item.valid)).toBe(true);

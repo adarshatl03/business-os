@@ -161,3 +161,40 @@ class FieldOptionResponseSerializer(serializers.Serializer):
     entityDraftRevision = serializers.IntegerField()
     option = FieldOptionSerializer()
     requestId = serializers.CharField(allow_blank=True)
+
+
+class FieldDependencyRuleSerializer(serializers.Serializer):
+    fieldId = serializers.UUIDField()
+    entityId = serializers.UUIDField()
+    alias = serializers.CharField()
+
+
+class FieldDependencyPermissionSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    roleKey = serializers.CharField()
+    access = serializers.CharField()
+
+
+class FieldDependencyLookupLinkSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+
+
+class FieldDependencySavedFilterSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+
+
+class FieldDependenciesSerializer(serializers.Serializer):
+    applicationId = serializers.UUIDField()
+    entityId = serializers.UUIDField()
+    fieldId = serializers.UUIDField()
+    referenced = serializers.BooleanField()
+    canArchive = serializers.BooleanField()
+    rules = FieldDependencyRuleSerializer(many=True)
+    permissions = FieldDependencyPermissionSerializer(many=True)
+    lookupLinks = FieldDependencyLookupLinkSerializer(many=True)
+    savedFilters = FieldDependencySavedFilterSerializer(many=True)
+    forms = serializers.ListField(child=serializers.DictField(), allow_empty=True)
+    views = serializers.ListField(child=serializers.DictField(), allow_empty=True)
+    workflows = serializers.ListField(child=serializers.DictField(), allow_empty=True)
+    templates = serializers.ListField(child=serializers.DictField(), allow_empty=True)
+    requestId = serializers.CharField(allow_blank=True)

@@ -1,0 +1,12 @@
+{
+  "formatVersion": 1,
+  "recordSchemaVersion": "pinned",
+  "readInterpretation": "stored schemaVersionId",
+  "currentLabelsWhereIdsExist": true,
+  "archivedFieldValuesRemainReadable": true,
+  "writeSchemaVersion": "currentPublished",
+  "successfulWritePinsCurrentSchema": true,
+  "writesRetainArchivedValues": true,
+  "readsDuringMigration": "lastCommittedPublishedPointer",
+  "migrationPinsLiveRecords": true
+}

@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "previewPath": "/organizations/{organizationId}/applications/{applicationId}/migrations/preview",
+  "approvePath": "/organizations/{organizationId}/applications/{applicationId}/migrations/{previewId}/approve",
+  "issueCodes": ["INVALID", "RELATIONSHIP_TARGET", "REQUIRED", "UNIQUE_CONFLICT"],
+  "backfillActions": ["backfill", "deduplicate", "relink", "rewrite"],
+  "omitsRecordIds": true
+}

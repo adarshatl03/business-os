@@ -483,3 +483,76 @@ class RecordRevision(models.Model):
 
     def delete(self, *args, **kwargs) -> tuple[int, dict[str, int]]:  # type: ignore[no-untyped-def]
         raise ValidationError({"id": "Record revisions cannot be deleted."})
+
+
+class SavedFilter(models.Model):
+    """Owner-scoped saved query. The filter grants no extra record access."""
+
+    FORMAT_VERSION = 1
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(
+        Organization,
+        on_delete=models.CASCADE,
+        related_name="saved_filters",
+    )
+    entity = models.ForeignKey(
+        Entity,
+        on_delete=models.CASCADE,
+        related_name="saved_filters",
+    )
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="saved_filters",
+    )
+    schema_version = models.ForeignKey(
+        EntityVersion,
+        on_delete=models.PROTECT,
+        related_name="saved_filters",
+    )
+    name = models.CharField(max_length=120)
+    format_version = models.PositiveSmallIntegerField(default=FORMAT_VERSION)
+    query = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "id"],
+                name="records_savedfilter_org_id_uniq",
+            ),
+            models.UniqueConstraint(
+                fields=["organization", "entity", "owner", "name"],
+                name="records_savedfilter_owner_name_uniq",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(format_version=1),
+                name="records_savedfilter_format_v1",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(name=""),
+                name="records_savedfilter_name_present",
+            ),
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        self.name = self.name.strip()
+        if not self.name:
+            raise ValidationError({"name": "Enter a filter name."})
+        if not isinstance(self.query, dict):
+            raise ValidationError({"query": "Saved filter query must be an object."})
+        if self.format_version != self.FORMAT_VERSION:
+            raise ValidationError({"format_version": "Unsupported saved filter version."})
+        if self.entity_id and self.entity.organization_id != self.organization_id:
+            raise ValidationError({"entity": "Entity must belong to this tenant."})
+        if self.schema_version_id and self.schema_version.entity_id != self.entity_id:
+            raise ValidationError({"schema_version": "Schema version must belong to this entity."})
+        if self.schema_version_id and self.schema_version.organization_id != self.organization_id:
+            raise ValidationError({"schema_version": "Schema version must belong to this tenant."})
+
+    def save(self, *args, **kwargs) -> None:  # type: ignore[no-untyped-def]
+        self.full_clean()
+        super().save(*args, **kwargs)

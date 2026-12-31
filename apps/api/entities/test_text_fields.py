@@ -50,7 +50,10 @@ class TextFieldFixtureTests(SimpleTestCase):
                     required=definition["required"],
                 )
         for case in self.fixture["values"]:
-            configuration = normalize_text_configuration(case["type"], {})
+            configuration = normalize_text_configuration(
+                case["type"],
+                case.get("configuration") or {},
+            )
             if case["valid"]:
                 canonical = validate_text_value(
                     field_type=case["type"],

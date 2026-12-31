@@ -5,7 +5,11 @@ from records.views import (
     EntityRecordCollectionView,
     EntityRecordDetailView,
     EntityRecordHistoryView,
+    EntityRecordLookupSearchView,
+    EntityRecordQueryView,
     EntityRecordRestoreView,
+    EntitySchemaView,
+    UserLookupSearchView,
 )
 
 urlpatterns = [
@@ -15,9 +19,29 @@ urlpatterns = [
         name="organization-entity-records",
     ),
     path(
+        "organizations/<uuid:organization_id>/entities/<uuid:entity_id>/records/query",
+        EntityRecordQueryView.as_view(),
+        name="organization-entity-records-query",
+    ),
+    path(
         "organizations/<uuid:organization_id>/entities/<uuid:entity_id>/records/deleted",
         EntityDeletedRecordCollectionView.as_view(),
         name="organization-entity-records-deleted",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/entities/<uuid:entity_id>/lookups",
+        EntityRecordLookupSearchView.as_view(),
+        name="organization-entity-record-lookups",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/entities/<uuid:entity_id>/schema",
+        EntitySchemaView.as_view(),
+        name="organization-entity-schema",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/lookups/users",
+        UserLookupSearchView.as_view(),
+        name="organization-user-lookups",
     ),
     path(
         "organizations/<uuid:organization_id>/records/<uuid:record_id>",

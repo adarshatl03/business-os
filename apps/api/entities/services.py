@@ -9,6 +9,7 @@ from applications.exceptions import DependencyExists, DraftRevisionConflict
 from applications.models import Application, NavigationItem
 from audit.services import append_audit_event
 from entities.models import Entity, EntityField
+from forms.models import Form
 from identity.models import User
 from tenancy.exceptions import UniqueConflict
 from tenancy.lifecycle import require_organization_action
@@ -249,7 +250,13 @@ def entity_dependencies(
         "fields": [
             {"id": field.id, "alias": field.alias, "status": field.status} for field in fields
         ],
-        "forms": [],
+        "forms": [
+            {"id": form.id, "alias": form.alias, "status": form.status}
+            for form in Form.objects.filter(
+                organization=organization,
+                entity=entity,
+            ).order_by("alias", "id")
+        ],
         "views": [],
         "workflows": [],
         "canDetach": not navigation_items,

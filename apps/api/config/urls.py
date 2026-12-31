@@ -13,5 +13,6 @@ urlpatterns = [
     path("api/v1/", include("policy.urls")),
     path("api/v1/", include("applications.urls")),
     path("api/v1/", include("entities.urls")),
+    path("api/v1/", include("forms.urls")),
     path("api/v1/", include("records.urls")),
 ]

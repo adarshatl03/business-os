@@ -84,7 +84,7 @@ class FieldContractTests(TestCase):
             field_type=EntityField.FieldType.CURRENCY,
             required=True,
             indexed=True,
-            validation=[{"kind": "min", "value": "0.00"}],
+            validation=[],
             configuration={"currency": "INR", "scale": 2},
         )
         field.full_clean()

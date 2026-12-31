@@ -2,7 +2,7 @@
   "definitions": [
     {
       "type": "text",
-      "configuration": {"minLength": 1, "maxLength": 200, "trim": true},
+      "configuration": {"minLength": 1, "maxLength": 200, "trim": true, "pattern": "^[A-Za-z ]+$"},
       "defaultValue": "Office supplies",
       "required": true
     },
@@ -59,6 +59,7 @@
   ],
   "values": [
     {"type": "text", "value": "  Chair  ", "canonical": "Chair", "valid": true},
+    {"type": "text", "value": "Chair 1", "canonical": null, "valid": false, "configuration": {"minLength": 1, "maxLength": 200, "trim": true, "pattern": "^[A-Za-z ]+$"}},
     {"type": "text", "value": "Line\nbreak", "canonical": null, "valid": false},
     {"type": "multiline", "value": "Line\nbreak", "canonical": "Line\nbreak", "valid": true},
     {"type": "email", "value": "not-an-email", "canonical": null, "valid": false},

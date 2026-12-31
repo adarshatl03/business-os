@@ -77,3 +77,53 @@ class RecordHistorySerializer(serializers.Serializer):
     recordId = serializers.UUIDField()
     items = RecordHistoryItemSerializer(many=True)
     requestId = serializers.CharField(allow_blank=True)
+
+
+class RecordQueryRequestSerializer(serializers.Serializer):
+    filter = serializers.JSONField(required=False, allow_null=True)
+    search = serializers.CharField(required=False, allow_null=True)
+    sort = serializers.ListField(required=False)
+    select = serializers.ListField(child=serializers.CharField(), required=False)
+    pageSize = serializers.IntegerField(required=False)
+    cursor = serializers.CharField(required=False, allow_null=True)
+    relationshipDepth = serializers.IntegerField(required=False)
+
+
+class RecordQueryItemSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    recordVersion = serializers.IntegerField()
+    schemaVersionId = serializers.UUIDField()
+    data = serializers.DictField()
+
+
+class SchemaReadSerializer(serializers.Serializer):
+    entityId = serializers.UUIDField()
+    schemaVersionId = serializers.UUIDField()
+    current = serializers.BooleanField()
+    formatVersion = serializers.IntegerField()
+    fields = serializers.ListField(child=serializers.DictField())
+    readsDuringMigration = serializers.CharField()
+    requestId = serializers.CharField(allow_blank=True)
+
+
+class RecordQueryResponseSerializer(serializers.Serializer):
+    items = RecordQueryItemSerializer(many=True)
+    total = serializers.IntegerField()
+    pageSize = serializers.IntegerField()
+    hasMore = serializers.BooleanField()
+    nextCursor = serializers.CharField(allow_null=True)
+    requestId = serializers.CharField(allow_blank=True)
+
+
+class LookupItemSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    label = serializers.CharField(allow_null=True)
+    missing = serializers.BooleanField()
+
+
+class LookupSearchResponseSerializer(serializers.Serializer):
+    items = LookupItemSerializer(many=True)
+    pageSize = serializers.IntegerField()
+    hasMore = serializers.BooleanField()
+    nextCursor = serializers.CharField(allow_null=True)
+    requestId = serializers.CharField(allow_blank=True)

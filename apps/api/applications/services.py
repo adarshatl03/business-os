@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 
 from applications.exceptions import DraftRevisionConflict
-from applications.models import Application
+from applications.models import Application, ApplicationVersion
 from audit.services import append_audit_event
 from identity.models import User
 from tenancy.exceptions import UniqueConflict
@@ -48,6 +48,21 @@ def get_application(*, organization: Organization, application_id: UUID) -> Appl
     if application is None:
         raise ValidationError({"application": "Application not found."})
     return application
+
+
+def list_application_versions(
+    *,
+    organization: Organization,
+    application_id: UUID,
+) -> tuple[Application, list[ApplicationVersion]]:
+    application = get_application(organization=organization, application_id=application_id)
+    versions = list(
+        ApplicationVersion.objects.filter(
+            organization=organization,
+            application=application,
+        ).order_by("-sequence", "-published_at", "id")
+    )
+    return application, versions
 
 
 def create_application(

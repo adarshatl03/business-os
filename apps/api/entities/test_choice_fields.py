@@ -163,6 +163,15 @@ class ChoiceFieldModelTests(TestCase):
                 field=field,
                 value=str(option.id),
             )
+        self.assertEqual(
+            validate_choice_value(
+                field_type="radio",
+                field=field,
+                value=str(option.id),
+                previous=str(option.id),
+            ),
+            str(option.id),
+        )
         with self.assertRaises(ValidationError):
             EntityFieldOption.objects.create(
                 organization=self.organization,

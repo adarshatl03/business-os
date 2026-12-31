@@ -11,7 +11,7 @@
   "searchable": false,
   "indexed": true,
   "defaultValue": null,
-  "validation": [{"kind": "min", "value": "0.00"}],
+  "validation": [],
   "configuration": {"currency": "INR", "scale": 2},
   "status": "active"
 }

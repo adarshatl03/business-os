@@ -53,6 +53,30 @@ def _active_option_ids(field) -> set[str]:  # type: ignore[no-untyped-def]
     }
 
 
+def _existing_option_ids(field) -> set[str]:  # type: ignore[no-untyped-def]
+    from entities.models import EntityFieldOption
+
+    if field is None or field.pk is None:
+        return set()
+    return {
+        str(option_id)
+        for option_id in EntityFieldOption.objects.filter(field=field).values_list("id", flat=True)
+    }
+
+
+def _historical_option_ids(previous: Any) -> set[str]:
+    if previous in (None, ""):
+        return set()
+    values = previous if isinstance(previous, list) else [previous]
+    found: set[str] = set()
+    for item in values:
+        try:
+            found.add(canonical_option_id(item))
+        except ValidationError:
+            continue
+    return found
+
+
 def validate_boolean_value(*, value: Any, required: bool = False) -> bool | None:
     if value is None:
         if required:
@@ -69,12 +93,15 @@ def validate_choice_value(
     field,
     value: Any,
     required: bool = False,
+    previous: Any = None,
 ) -> str | list[str] | None:
     if value is None:
         if required:
             raise ValidationError({"value": "This field is required."})
         return None
-    allowed = _active_option_ids(field)
+    allowed = _active_option_ids(field) | (
+        _historical_option_ids(previous) & _existing_option_ids(field)
+    )
     if field_type in MULTI_CHOICE_TYPES:
         if not isinstance(value, list):
             raise ValidationError({"value": "Multi-choice values must be a list of option IDs."})

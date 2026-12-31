@@ -1,0 +1,392 @@
+{
+  "formatVersion": 1,
+  "fields": [
+    {
+      "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      "type": "text",
+      "configuration": {"minLength": 0, "maxLength": 200, "trim": true}
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "type": "integer",
+      "configuration": {"minValue": 1, "maxValue": 10000}
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "type": "currency",
+      "configuration": {"currency": "INR", "precision": 18, "scale": 2, "minValue": "0.00"}
+    },
+    {
+      "id": "44444444-4444-4444-8444-444444444444",
+      "type": "date",
+      "configuration": {}
+    },
+    {
+      "id": "55555555-5555-4555-8555-555555555555",
+      "type": "datetime",
+      "configuration": {}
+    },
+    {
+      "id": "66666666-6666-4666-8666-666666666666",
+      "type": "boolean",
+      "configuration": {}
+    },
+    {
+      "id": "77777777-7777-4777-8777-777777777777",
+      "type": "multi_select",
+      "configuration": {}
+    },
+    {
+      "id": "88888888-8888-4888-8888-888888888888",
+      "type": "lookup",
+      "configuration": {"targetEntityId": "99999999-9999-4999-8999-999999999999"}
+    },
+    {
+      "id": "12121212-1212-4121-8121-121212121212",
+      "type": "dropdown",
+      "configuration": {}
+    }
+  ],
+  "operatorsByQueryType": {
+    "text": ["eq", "ne", "in", "contains", "is_null", "is_missing"],
+    "integer": ["eq", "ne", "in", "gt", "gte", "lt", "lte", "is_null", "is_missing"],
+    "decimal": ["eq", "ne", "in", "gt", "gte", "lt", "lte", "is_null", "is_missing"],
+    "currency": ["eq", "ne", "in", "gt", "gte", "lt", "lte", "is_null", "is_missing"],
+    "percentage": ["eq", "ne", "in", "gt", "gte", "lt", "lte", "is_null", "is_missing"],
+    "date": ["eq", "ne", "in", "gt", "gte", "lt", "lte", "is_null", "is_missing"],
+    "time": ["eq", "ne", "in", "gt", "gte", "lt", "lte", "is_null", "is_missing"],
+    "datetime": ["eq", "ne", "in", "gt", "gte", "lt", "lte", "is_null", "is_missing"],
+    "boolean": ["eq", "ne", "in", "is_null", "is_missing"],
+    "option": ["eq", "ne", "in", "is_null", "is_missing"],
+    "option_list": ["eq", "ne", "in", "contains", "is_null", "is_missing"],
+    "lookup": ["eq", "ne", "in", "is_null", "is_missing"],
+    "user": ["eq", "ne", "in", "is_null", "is_missing"],
+    "null_only": ["is_null", "is_missing"]
+  },
+  "validAsts": [
+    {
+      "name": "nested-and-or",
+      "input": {
+        "op": "and",
+        "args": [
+          {
+            "op": "gt",
+            "left": {"fieldId": "33333333-3333-4333-8333-333333333333"},
+            "right": {"type": "currency", "value": "50000.0"}
+          },
+          {
+            "op": "or",
+            "args": [
+              {
+                "op": "eq",
+                "left": {"fieldId": "12121212-1212-4121-8121-121212121212"},
+                "right": {"type": "option", "value": "13131313-1313-4131-8131-131313131313"}
+              },
+              {
+                "op": "eq",
+                "left": {"fieldId": "66666666-6666-4666-8666-666666666666"},
+                "right": {"type": "boolean", "value": true}
+              }
+            ]
+          }
+        ]
+      },
+      "canonical": {
+        "op": "and",
+        "args": [
+          {
+            "op": "gt",
+            "left": {"fieldId": "33333333-3333-4333-8333-333333333333"},
+            "right": {"type": "currency", "value": "50000.00"}
+          },
+          {
+            "op": "or",
+            "args": [
+              {
+                "op": "eq",
+                "left": {"fieldId": "12121212-1212-4121-8121-121212121212"},
+                "right": {"type": "option", "value": "13131313-1313-4131-8131-131313131313"}
+              },
+              {
+                "op": "eq",
+                "left": {"fieldId": "66666666-6666-4666-8666-666666666666"},
+                "right": {"type": "boolean", "value": true}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "explicit-null-and-missing",
+      "input": {
+        "op": "or",
+        "args": [
+          {"op": "is_null", "left": {"fieldId": "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAA1"}},
+          {"op": "is_missing", "left": {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"}}
+        ]
+      },
+      "canonical": {
+        "op": "or",
+        "args": [
+          {"op": "is_null", "left": {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"}},
+          {"op": "is_missing", "left": {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"}}
+        ]
+      }
+    },
+    {
+      "name": "text-contains-and-multi-select-membership",
+      "input": {
+        "op": "and",
+        "args": [
+          {
+            "op": "contains",
+            "left": {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"},
+            "right": {"type": "text", "value": "Paper"}
+          },
+          {
+            "op": "contains",
+            "left": {"fieldId": "77777777-7777-4777-8777-777777777777"},
+            "right": {"type": "option", "value": "14141414-1414-4141-8141-141414141414"}
+          }
+        ]
+      }
+    },
+    {
+      "name": "not-and-field-equality",
+      "input": {
+        "op": "not",
+        "args": [
+          {
+            "op": "eq",
+            "left": {"fieldId": "22222222-2222-4222-8222-222222222222"},
+            "right": {"fieldId": "22222222-2222-4222-8222-222222222222"}
+          }
+        ]
+      }
+    }
+  ],
+  "invalidAsts": [
+    {
+      "name": "legacy-operator-conditions",
+      "input": {
+        "operator": "and",
+        "conditions": [
+          {
+            "fieldId": "33333333-3333-4333-8333-333333333333",
+            "operator": "greater_than",
+            "value": 50000
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown-operator",
+      "input": {
+        "op": "regex",
+        "left": {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"},
+        "right": {"type": "text", "value": ".*"}
+      }
+    },
+    {
+      "name": "and-with-one-arg",
+      "input": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "left": {"fieldId": "66666666-6666-4666-8666-666666666666"},
+            "right": {"type": "boolean", "value": true}
+          }
+        ]
+      }
+    },
+    {
+      "name": "implicit-infix-keys",
+      "input": {
+        "op": "eq",
+        "left": {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"},
+        "right": {"type": "text", "value": "Paper"},
+        "or": {
+          "op": "eq",
+          "left": {"fieldId": "66666666-6666-4666-8666-666666666666"},
+          "right": {"type": "boolean", "value": true}
+        }
+      }
+    },
+    {
+      "name": "decimal-field-integer-literal",
+      "input": {
+        "op": "gt",
+        "left": {"fieldId": "33333333-3333-4333-8333-333333333333"},
+        "right": {"type": "integer", "value": 50000}
+      }
+    },
+    {
+      "name": "currency-json-number",
+      "input": {
+        "op": "eq",
+        "left": {"fieldId": "33333333-3333-4333-8333-333333333333"},
+        "right": {"type": "currency", "value": 50000.5}
+      }
+    },
+    {
+      "name": "range-on-text",
+      "input": {
+        "op": "gt",
+        "left": {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"},
+        "right": {"type": "text", "value": "Paper"}
+      }
+    },
+    {
+      "name": "contains-on-integer",
+      "input": {
+        "op": "contains",
+        "left": {"fieldId": "22222222-2222-4222-8222-222222222222"},
+        "right": {"type": "integer", "value": 5}
+      }
+    },
+    {
+      "name": "unknown-field",
+      "input": {
+        "op": "eq",
+        "left": {"fieldId": "15151515-1515-4151-8151-151515151515"},
+        "right": {"type": "text", "value": "Paper"}
+      }
+    },
+    {
+      "name": "empty-in-list",
+      "input": {
+        "op": "in",
+        "left": {"fieldId": "12121212-1212-4121-8121-121212121212"},
+        "right": {"type": "option", "value": []}
+      }
+    }
+  ],
+  "evaluations": [
+    {
+      "name": "and-or-grouping-left",
+      "ast": {
+        "op": "and",
+        "args": [
+          {
+            "op": "or",
+            "args": [
+              {
+                "op": "eq",
+                "left": {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"},
+                "right": {"type": "text", "value": "Paper"}
+              },
+              {
+                "op": "eq",
+                "left": {"fieldId": "66666666-6666-4666-8666-666666666666"},
+                "right": {"type": "boolean", "value": true}
+              }
+            ]
+          },
+          {
+            "op": "gt",
+            "left": {"fieldId": "33333333-3333-4333-8333-333333333333"},
+            "right": {"type": "currency", "value": "10.00"}
+          }
+        ]
+      },
+      "payload": {
+        "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1": "Ink",
+        "33333333-3333-4333-8333-333333333333": "20.00",
+        "66666666-6666-4666-8666-666666666666": true
+      },
+      "result": true
+    },
+    {
+      "name": "and-or-grouping-right",
+      "ast": {
+        "op": "or",
+        "args": [
+          {
+            "op": "eq",
+            "left": {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"},
+            "right": {"type": "text", "value": "Paper"}
+          },
+          {
+            "op": "and",
+            "args": [
+              {
+                "op": "eq",
+                "left": {"fieldId": "66666666-6666-4666-8666-666666666666"},
+                "right": {"type": "boolean", "value": true}
+              },
+              {
+                "op": "gt",
+                "left": {"fieldId": "33333333-3333-4333-8333-333333333333"},
+                "right": {"type": "currency", "value": "10.00"}
+              }
+            ]
+          }
+        ]
+      },
+      "payload": {
+        "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1": "Ink",
+        "33333333-3333-4333-8333-333333333333": "20.00",
+        "66666666-6666-4666-8666-666666666666": true
+      },
+      "result": true
+    },
+    {
+      "name": "grouping-changes-result",
+      "ast": {
+        "op": "and",
+        "args": [
+          {
+            "op": "or",
+            "args": [
+              {
+                "op": "eq",
+                "left": {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"},
+                "right": {"type": "text", "value": "Paper"}
+              },
+              {
+                "op": "eq",
+                "left": {"fieldId": "66666666-6666-4666-8666-666666666666"},
+                "right": {"type": "boolean", "value": true}
+              }
+            ]
+          },
+          {
+            "op": "gt",
+            "left": {"fieldId": "33333333-3333-4333-8333-333333333333"},
+            "right": {"type": "currency", "value": "10.00"}
+          }
+        ]
+      },
+      "payload": {
+        "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1": "Paper",
+        "33333333-3333-4333-8333-333333333333": "5.00",
+        "66666666-6666-4666-8666-666666666666": false
+      },
+      "result": false
+    },
+    {
+      "name": "null-comparison-is-false",
+      "ast": {
+        "op": "eq",
+        "left": {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"},
+        "right": {"type": "text", "value": "Paper"}
+      },
+      "payload": {"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1": null},
+      "result": false
+    },
+    {
+      "name": "missing-is-not-null",
+      "ast": {"op": "is_null", "left": {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"}},
+      "payload": {},
+      "result": false
+    },
+    {
+      "name": "missing-operator",
+      "ast": {"op": "is_missing", "left": {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"}},
+      "payload": {},
+      "result": true
+    }
+  ]
+}

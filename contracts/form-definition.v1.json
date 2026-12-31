@@ -1,0 +1,113 @@
+{
+  "formatVersion": 1,
+  "valid": {
+    "formatVersion": 1,
+    "formId": "55555555-5555-4555-8555-555555555555",
+    "entityId": "33333333-3333-4333-8333-333333333333",
+    "name": "Purchase request",
+    "modes": ["create", "edit", "view"],
+    "layout": [
+      {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+        "kind": "section",
+        "label": "Request",
+        "children": [
+          {
+            "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+            "kind": "columns",
+            "count": 2,
+            "children": [
+              {
+                "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3",
+                "kind": "field",
+                "fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+                "span": 1
+              },
+              {
+                "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4",
+                "kind": "group",
+                "label": "Amount",
+                "children": [
+                  {
+                    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5",
+                    "kind": "field",
+                    "fieldId": "33333333-3333-4333-8333-333333333333",
+                    "span": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "invalid": [
+    {
+      "id": "unknown-key",
+      "document": {
+        "formatVersion": 1,
+        "formId": "55555555-5555-4555-8555-555555555555",
+        "entityId": "33333333-3333-4333-8333-333333333333",
+        "name": "Purchase request",
+        "modes": ["create"],
+        "layout": [],
+        "fieldType": "text"
+      }
+    },
+    {
+      "id": "field-type-on-node",
+      "document": {
+        "formatVersion": 1,
+        "formId": "55555555-5555-4555-8555-555555555555",
+        "entityId": "33333333-3333-4333-8333-333333333333",
+        "name": "Purchase request",
+        "modes": ["create"],
+        "layout": [
+          {
+            "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3",
+            "kind": "field",
+            "fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+            "span": 1,
+            "fieldType": "text"
+          }
+        ]
+      }
+    },
+    {
+      "id": "duplicate-field",
+      "document": {
+        "formatVersion": 1,
+        "formId": "55555555-5555-4555-8555-555555555555",
+        "entityId": "33333333-3333-4333-8333-333333333333",
+        "name": "Purchase request",
+        "modes": ["edit"],
+        "layout": [
+          {
+            "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3",
+            "kind": "field",
+            "fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+            "span": 6
+          },
+          {
+            "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6",
+            "kind": "field",
+            "fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+            "span": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "unsupported-mode",
+      "document": {
+        "formatVersion": 1,
+        "formId": "55555555-5555-4555-8555-555555555555",
+        "entityId": "33333333-3333-4333-8333-333333333333",
+        "name": "Purchase request",
+        "modes": ["print"],
+        "layout": []
+      }
+    }
+  ]
+}

@@ -6,7 +6,12 @@ from django.utils import timezone
 
 from identity.models import User
 from policy.models import FieldPermission, PermissionPolicy, Role, RoleAssignment
-from policy.resolution import AuthorizationTarget, resolve_action, resolve_field_access
+from policy.resolution import (
+    AuthorizationTarget,
+    resolve_action,
+    resolve_field_access,
+    resolve_field_access_map,
+)
 from tenancy.models import Membership
 from tenancy.services import accept_invitation, issue_invitation, provision_organization
 from tenancy.testing import bind_tenant
@@ -303,6 +308,16 @@ class ResolutionTests(TestCase):
         missing = resolve_field_access(membership=self.member_membership, field_id=uuid4())
         self.assertEqual(missing.access, FieldPermission.Access.HIDDEN)
         self.assertEqual(missing.reason, "default_deny")
+
+        missing_id = uuid4()
+        batched = resolve_field_access_map(
+            membership=self.member_membership,
+            field_ids=[field_id, missing_id],
+        )
+        self.assertEqual(batched[field_id].access, FieldPermission.Access.HIDDEN)
+        self.assertEqual(batched[field_id].reason, "explicit_deny")
+        self.assertEqual(batched[missing_id].access, FieldPermission.Access.HIDDEN)
+        self.assertEqual(batched[missing_id].reason, "default_deny")
 
     def test_fail_closed_for_missing_inactive_foreign_and_unknown_inputs(self) -> None:
         self.assertEqual(

@@ -17,6 +17,14 @@ from entities.date_fields import (
     normalize_date_configuration,
     validate_date_family_value,
 )
+from entities.field_rules import (
+    ConditionEvalBudget,
+    apply_field_rules,
+    assert_definition_rule_graph,
+    field_catalog,
+    field_is_visible,
+    hidden_field_changed,
+)
 from entities.lookup_fields import (
     canonical_lookup_id,
     is_lookup_family,
@@ -124,6 +132,7 @@ def _field_from_snapshot(
         ),
         "unique": bool(snapshot.get("unique", live.unique if live else False)),
         "status": snapshot.get("status", live.status if live else EntityField.Status.ACTIVE),
+        "validation": list(live.validation) if live is not None else [],
         "live": live,
     }
 
@@ -158,6 +167,7 @@ def load_record_definitions(
             "readOnly": field.read_only,
             "unique": field.unique,
             "status": field.status,
+            "validation": list(field.validation),
             "live": field,
         }
     return definitions
@@ -204,6 +214,7 @@ def _canonicalize_writable_value(
     organization: Organization,
     definition: dict[str, Any],
     value: Any,
+    previous_value: Any = None,
 ) -> Any:
     field_type = definition["type"]
     configuration = (
@@ -244,6 +255,7 @@ def _canonicalize_writable_value(
             field=live,
             value=value,
             required=required,
+            previous=previous_value,
         )
     if field_type == "user":
         if live is None:
@@ -270,6 +282,7 @@ def validate_record_write(
     payload: Any,
     schema_version: EntityVersion | None = None,
     partial: bool = False,
+    stored: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     if entity.organization_id != organization.id:
         raise ValidationError({"entity": "Entity must belong to the same organization."})
@@ -288,6 +301,7 @@ def validate_record_write(
     errors: dict[str, str] = {}
     canonical: dict[str, Any] = {}
     seen: set[str] = set()
+    previous = stored or {}
 
     for raw_key, value in payload.items():
         try:
@@ -314,10 +328,14 @@ def validate_record_write(
                 organization=organization,
                 definition=definition,
                 value=value,
+                previous_value=previous.get(field_id),
             )
         except ValidationError as exc:
             errors[field_id] = _error_message(exc)
 
+    catalog = field_catalog(definitions)
+    assert_definition_rule_graph(definitions)
+    budget = ConditionEvalBudget()
     if not partial:
         for field_id, definition in definitions.items():
             if definition["status"] not in _WRITABLE_STATUSES:
@@ -326,10 +344,37 @@ def validate_record_write(
                 continue
             if definition["type"] == "attachment":
                 continue
+            visible = field_is_visible(
+                definition,
+                payload=canonical,
+                catalog=catalog,
+                budget=budget,
+            )
+            if not visible:
+                if hidden_field_changed(field_id, payload=canonical, previous=previous):
+                    errors.setdefault(
+                        field_id,
+                        "Hidden field values are retained and cannot be changed.",
+                    )
+                elif field_id in previous:
+                    canonical[field_id] = previous[field_id]
+                else:
+                    canonical.pop(field_id, None)
+                continue
             if not definition["required"]:
                 continue
             if field_id not in canonical or _is_blank(definition["type"], canonical.get(field_id)):
                 errors.setdefault(field_id, "This field is required.")
+
+    if not errors:
+        errors.update(
+            apply_field_rules(
+                definitions=definitions,
+                payload=canonical,
+                stored=stored,
+                budget=budget,
+            )
+        )
 
     if errors:
         raise ValidationError(errors)

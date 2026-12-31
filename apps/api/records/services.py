@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from applications.models import Application
 from audit.services import append_audit_event
 from entities.models import Entity, EntityField, EntityVersion
 from entities.system_fields import is_system_family
@@ -15,6 +16,7 @@ from policy.field_masks import reject_unwritable_keys
 from policy.resolution import GrantDecision
 from records.access import queryset_for_record_scope
 from records.exceptions import IdempotencyKeyReused, RecordVersionConflict, SchemaVersionConflict
+from records.historic import retain_historical_values
 from records.idempotency import RECORD_CREATE, lookup_receipt, store_receipt
 from records.links import restrict_referenced_record_delete, sync_record_links
 from records.models import EntityRecord, RecordRevision
@@ -29,14 +31,66 @@ LIST_LIMIT = 100
 
 
 def _active_entity(*, organization: Organization, entity_id: UUID) -> Entity:
-    entity = Entity.objects.filter(
-        organization=organization,
-        pk=entity_id,
-        status=Entity.Status.ACTIVE,
-    ).first()
+    entity = (
+        Entity.objects.select_related("application")
+        .filter(
+            organization=organization,
+            pk=entity_id,
+            status=Entity.Status.ACTIVE,
+        )
+        .first()
+    )
     if entity is None:
         raise ValidationError({"entity": "Entity not found."})
     return entity
+
+
+def _lock_application_and_entity_for_write(
+    *,
+    organization: Organization,
+    entity_id: UUID,
+) -> Entity:
+    entity = (
+        Entity.objects.filter(
+            organization=organization,
+            pk=entity_id,
+            status=Entity.Status.ACTIVE,
+        )
+        .only("id", "application_id")
+        .first()
+    )
+    if entity is None:
+        raise ValidationError({"entity": "Entity not found."})
+    application = (
+        Application.objects.select_for_update()
+        .filter(organization=organization, pk=entity.application_id)
+        .first()
+    )
+    if application is None:
+        raise ValidationError({"entity": "Entity not found."})
+    locked = (
+        Entity.objects.select_for_update()
+        .select_related("application")
+        .filter(
+            organization=organization,
+            pk=entity_id,
+            status=Entity.Status.ACTIVE,
+        )
+        .first()
+    )
+    if locked is None:
+        raise ValidationError({"entity": "Entity not found."})
+    return locked
+
+
+def _require_writable_application(entity: Entity) -> None:
+    if entity.application.status in {
+        Application.Status.UNPUBLISHED,
+        Application.Status.ARCHIVED,
+    }:
+        raise ValidationError(
+            {"non_field_errors": "This application is not accepting record writes."}
+        )
 
 
 def _schema_version(
@@ -247,7 +301,11 @@ def _create_entity_record_once(
             request_hash=request_hash,
             resource_id=receipt.resource_id,
         )
-    entity = _active_entity(organization=organization, entity_id=entity_id)
+    entity = _lock_application_and_entity_for_write(
+        organization=organization,
+        entity_id=entity_id,
+    )
+    _require_writable_application(entity)
     schema_version = _schema_version(
         organization=organization,
         entity=entity,
@@ -375,6 +433,25 @@ def update_entity_record(
     unset_field_ids: list[Any] | None = None,
 ) -> EntityRecord:
     with transaction.atomic():
+        located = (
+            queryset_for_record_scope(
+                EntityRecord.objects.filter(
+                    organization=organization,
+                    deleted_at__isnull=True,
+                ),
+                organization=organization,
+                actor=actor,
+                decision=decision,
+            )
+            .filter(pk=record_id)
+            .first()
+        )
+        if located is None:
+            raise ValidationError({"record": "Record not found."})
+        _lock_application_and_entity_for_write(
+            organization=organization,
+            entity_id=located.entity_id,
+        )
         record = (
             queryset_for_record_scope(
                 EntityRecord.objects.select_for_update().filter(
@@ -392,8 +469,7 @@ def update_entity_record(
             raise ValidationError({"record": "Record not found."})
         if record.record_version != expected_record_version:
             raise RecordVersionConflict()
-        if record.schema_version_id != schema_version_id:
-            raise SchemaVersionConflict()
+        _require_writable_application(record.entity)
         reject_unwritable_keys(membership=membership, payload=changes, container="changes")
         reject_unwritable_keys(
             membership=membership,
@@ -421,6 +497,7 @@ def update_entity_record(
             entity=record.entity,
             schema_version=schema_version,
             payload=merged,
+            stored=record.data if isinstance(record.data, dict) else {},
         )
         stored = record.data if isinstance(record.data, dict) else {}
         previous_snapshot, previous_deleted = previous_revision_state(
@@ -431,12 +508,18 @@ def update_entity_record(
             "recordVersion": record.record_version,
             "fieldIds": sorted(stored),
         }
-        record.data = canonical
+        retained = retain_historical_values(
+            stored=stored,
+            canonical=canonical,
+            definitions=definitions,
+        )
+        record.data = retained
+        record.schema_version = schema_version
         record.record_version = record.record_version + 1
         record.updated_by = actor
         record.save()
         record.data = assign_system_fields(
-            payload=canonical,
+            payload=retained,
             record=record,
             actor=actor,
             definitions=definitions,
@@ -494,6 +577,25 @@ def delete_entity_record(
     expected_record_version: int,
 ) -> EntityRecord:
     with transaction.atomic():
+        located = (
+            queryset_for_record_scope(
+                EntityRecord.objects.filter(
+                    organization=organization,
+                    deleted_at__isnull=True,
+                ),
+                organization=organization,
+                actor=actor,
+                decision=decision,
+            )
+            .filter(pk=record_id)
+            .first()
+        )
+        if located is None:
+            raise ValidationError({"record": "Record not found."})
+        _lock_application_and_entity_for_write(
+            organization=organization,
+            entity_id=located.entity_id,
+        )
         record = (
             queryset_for_record_scope(
                 EntityRecord.objects.select_for_update().filter(
@@ -511,6 +613,7 @@ def delete_entity_record(
             raise ValidationError({"record": "Record not found."})
         if record.record_version != expected_record_version:
             raise RecordVersionConflict()
+        _require_writable_application(record.entity)
         restrict_referenced_record_delete(organization=organization, record=record)
         release_record_unique_values(organization=organization, record=record)
         previous_snapshot, previous_deleted = previous_revision_state(
@@ -576,6 +679,25 @@ def restore_entity_record(
     expected_record_version: int,
 ) -> EntityRecord:
     with transaction.atomic():
+        located = (
+            queryset_for_record_scope(
+                EntityRecord.objects.filter(
+                    organization=organization,
+                    deleted_at__isnull=False,
+                ),
+                organization=organization,
+                actor=actor,
+                decision=decision,
+            )
+            .filter(pk=record_id)
+            .first()
+        )
+        if located is None:
+            raise ValidationError({"record": "Record not found."})
+        entity = _lock_application_and_entity_for_write(
+            organization=organization,
+            entity_id=located.entity_id,
+        )
         record = (
             queryset_for_record_scope(
                 EntityRecord.objects.select_for_update().filter(
@@ -593,11 +715,11 @@ def restore_entity_record(
             raise ValidationError({"record": "Record not found."})
         if record.record_version != expected_record_version:
             raise RecordVersionConflict()
-        _active_entity(organization=organization, entity_id=record.entity_id)
+        _require_writable_application(entity)
         schema_version = _schema_version(
             organization=organization,
             entity=record.entity,
-            schema_version_id=record.schema_version_id,
+            schema_version_id=entity.active_version_id or record.schema_version_id,
         )
         stored = record.data if isinstance(record.data, dict) else {}
         definitions = load_record_definitions(
@@ -610,12 +732,19 @@ def restore_entity_record(
             entity=record.entity,
             schema_version=schema_version,
             payload=_restore_writable_payload(stored=stored, definitions=definitions),
+            stored=stored,
         )
         previous_snapshot, previous_deleted = previous_revision_state(
             organization=organization,
             record=record,
         )
-        record.data = {**stored, **canonical}
+        record.data = retain_historical_values(
+            stored=stored,
+            canonical=canonical,
+            definitions=definitions,
+        )
+        record.data = {**stored, **record.data}
+        record.schema_version = schema_version
         record.deleted_at = None
         record.record_version = record.record_version + 1
         record.updated_by = actor

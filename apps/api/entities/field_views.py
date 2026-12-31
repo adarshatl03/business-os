@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from entities.choice_fields import is_choice_family
+from entities.field_dependencies import scan_field_dependencies
 from entities.field_serializers import (
     EntityFieldArchiveSerializer,
     EntityFieldCreateSerializer,
@@ -20,6 +21,7 @@ from entities.field_serializers import (
     EntityFieldReorderSerializer,
     EntityFieldResponseSerializer,
     EntityFieldUpdateSerializer,
+    FieldDependenciesSerializer,
     FieldOptionArchiveSerializer,
     FieldOptionCreateSerializer,
     FieldOptionListSerializer,
@@ -687,6 +689,62 @@ class FieldOptionDetailView(APIView):
                     "draftRevision": application.draft_revision,
                     "entityDraftRevision": entity.draft_revision,
                     "option": _option_payload(option),
+                    "requestId": _request_id(request),
+                }
+            ).data
+        )
+
+
+class EntityFieldDependenciesView(APIView):
+    authentication_classes = [SessionAuthenticationWithChallenge]
+    permission_classes = [IsAuthenticated]
+    serializer_class = FieldDependenciesSerializer
+
+    @extend_schema(responses={200: FieldDependenciesSerializer})
+    def get(
+        self,
+        request: Request,
+        organization_id: UUID,
+        application_id: UUID,
+        entity_id: UUID,
+        field_id: UUID,
+    ) -> Response:
+        actor = _require_actor(request)
+        organization, _membership = _require_application_access(
+            actor=actor,
+            organization_id=organization_id,
+            write=False,
+        )
+        try:
+            application, entity, field = get_entity_field(
+                organization=organization,
+                application_id=application_id,
+                entity_id=entity_id,
+                field_id=field_id,
+            )
+        except DjangoValidationError as exc:
+            _raise_validation(exc)
+        dependencies = scan_field_dependencies(
+            organization=organization,
+            entity=entity,
+            field=field,
+        )
+        return Response(
+            FieldDependenciesSerializer(
+                {
+                    "applicationId": application.id,
+                    "entityId": entity.id,
+                    "fieldId": field.id,
+                    "referenced": dependencies["referenced"],
+                    "canArchive": dependencies["canArchive"],
+                    "rules": dependencies["rules"],
+                    "permissions": dependencies["permissions"],
+                    "lookupLinks": dependencies["lookupLinks"],
+                    "savedFilters": dependencies["savedFilters"],
+                    "forms": dependencies["forms"],
+                    "views": dependencies["views"],
+                    "workflows": dependencies["workflows"],
+                    "templates": dependencies["templates"],
                     "requestId": _request_id(request),
                 }
             ).data

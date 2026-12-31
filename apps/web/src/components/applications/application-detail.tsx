@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { ApplicationStudio } from "@/components/applications/application-studio";
 import { fieldMessage } from "@/components/applications/studio-helpers";
 import { FormAlert, FormStatus } from "@/components/identity/identity-shell";
 import { Button, TextField } from "@/components/ui/form-controls";
@@ -82,8 +83,19 @@ export function ApplicationDetail({
       <FormStatus message={status} />
       {application ? (
         <p className="text-sm text-zinc-600">
-          {application.slug} · draft revision {draftRevision}
+          {application.slug} · {application.status} · draft revision {draftRevision}
         </p>
+      ) : null}
+      {application && entities ? (
+        <ApplicationStudio
+          organizationId={organizationId}
+          applicationId={applicationId}
+          application={application}
+          draftRevision={draftRevision}
+          entities={entities}
+          onApplicationChange={setApplication}
+          onDraftRevisionChange={setDraftRevision}
+        />
       ) : null}
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">Entities</h2>

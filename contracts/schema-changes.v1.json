@@ -1,0 +1,22 @@
+{
+  "formatVersion": 1,
+  "classes": ["compatible", "migration_required", "blocked"],
+  "compatibleKinds": [
+    "addOptionalField",
+    "addOption",
+    "archiveOption",
+    "archiveUnusedField",
+    "display",
+    "renameOption"
+  ],
+  "migrationRequiredKinds": [
+    "addRequiredField",
+    "precisionOrConfiguration",
+    "relationshipTarget",
+    "required",
+    "typeChange",
+    "unique",
+    "validation"
+  ],
+  "blockedKinds": ["archiveReferencedField"]
+}

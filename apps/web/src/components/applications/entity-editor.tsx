@@ -12,6 +12,8 @@ import {
   SYSTEM_TYPES,
   fieldMessage,
 } from "@/components/applications/studio-helpers";
+import { FieldRulesEditor } from "@/components/conditions/field-rules-editor";
+import { FormDesigner } from "@/components/forms/form-designer";
 import { FormAlert, FormStatus } from "@/components/identity/identity-shell";
 import { Button, Checkbox, Select, TextField } from "@/components/ui/form-controls";
 import {
@@ -20,6 +22,7 @@ import {
   createEntityField,
   createFieldOption,
   getEntity,
+  getFieldDependencies,
   listEntities,
   listEntityFields,
   reorderEntityFields,
@@ -29,6 +32,7 @@ import {
   updateFieldOption,
   type Entity,
   type EntityField,
+  type FieldDependencies,
 } from "@/lib/application-api";
 import { switchOrganization } from "@/lib/organization-api";
 
@@ -77,6 +81,7 @@ export function EntityEditor({
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [optionLabels, setOptionLabels] = useState<Record<string, string>>({});
+  const [dependencies, setDependencies] = useState<FieldDependencies | null>(null);
   const entityForm = useForm<z.infer<typeof entitySchema>>({
     resolver: zodResolver(entitySchema),
     defaultValues: { name: "" },
@@ -189,6 +194,7 @@ export function EntityEditor({
 
   function selectField(field: EntityField) {
     setSelectedId(field.id);
+    setDependencies(null);
     editForm.reset({
       label: field.label,
       description: field.description,
@@ -198,6 +204,13 @@ export function EntityEditor({
       searchable: field.searchable,
       indexed: field.indexed,
     });
+    void getFieldDependencies(organizationId, applicationId, entityId, field.id)
+      .then((report) => {
+        setDependencies(report);
+      })
+      .catch((caught) => {
+        setError(fieldMessage(caught));
+      });
   }
 
   async function moveField(index: number, direction: -1 | 1) {
@@ -289,7 +302,7 @@ export function EntityEditor({
           <h2 className="text-lg font-medium">Entity storage</h2>
           <p className="text-sm text-zinc-600">
             {entity.alias} · these settings describe stored records. Form layout is configured
-            separately.
+            below.
           </p>
           <TextField
             id="entity-storage-name"
@@ -461,6 +474,7 @@ export function EntityEditor({
               )}
               <Button
                 type="button"
+                disabled={dependencies !== null && !dependencies.canArchive}
                 onClick={async () => {
                   setError(null);
                   setStatus(null);
@@ -486,6 +500,83 @@ export function EntityEditor({
             </div>
           )}
         </form>
+      ) : null}
+
+      {selected ? (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-medium">Field dependencies</h2>
+          {dependencies === null ? (
+            <p>Loading field dependencies.</p>
+          ) : (
+            <>
+              <p>
+                {dependencies.canArchive
+                  ? "This field can be archived."
+                  : "Archive is blocked while other configuration still references this field."}
+              </p>
+              <ul>
+                <li>Rule references: {dependencies.rules.length}</li>
+                <li>Permission rows: {dependencies.permissions.length}</li>
+                <li>Lookup links: {dependencies.lookupLinks.length}</li>
+                <li>Saved filters: {dependencies.savedFilters.length}</li>
+                <li>Forms: {dependencies.forms.length}</li>
+                <li>Views: {dependencies.views.length}</li>
+                <li>Workflows: {dependencies.workflows.length}</li>
+                <li>Templates: {dependencies.templates.length}</li>
+              </ul>
+            </>
+          )}
+        </section>
+      ) : null}
+
+      {selectedEditable &&
+      selected.fieldType !== "attachment" &&
+      !SYSTEM_TYPES.has(selected.fieldType) ? (
+        <FieldRulesEditor
+          key={selected.id}
+          fields={fields.map((field) => ({
+            id: field.id,
+            label: field.label,
+            type: field.fieldType,
+            configuration: field.configuration,
+            options: field.options
+              .filter((option) => option.status === "active")
+              .map((option) => ({ id: option.id, label: option.label })),
+          }))}
+          targetField={{
+            id: selected.id,
+            label: selected.label,
+            type: selected.fieldType,
+            configuration: selected.configuration,
+            options: selected.options
+              .filter((option) => option.status === "active")
+              .map((option) => ({ id: option.id, label: option.label })),
+          }}
+          value={selected.validation}
+          onSave={async (rules) => {
+            try {
+              const updated = await updateEntityField(
+                organizationId,
+                applicationId,
+                entityId,
+                selected.id,
+                { expectedDraftRevision: draftRevision, validation: rules },
+              );
+              setDraftRevision(updated.draftRevision);
+              await refresh();
+              const report = await getFieldDependencies(
+                organizationId,
+                applicationId,
+                entityId,
+                selected.id,
+              );
+              setDependencies(report);
+              setStatus("Field rules saved.");
+            } catch (caught) {
+              throw new Error(fieldMessage(caught));
+            }
+          }}
+        />
       ) : null}
 
       {selected && selected.status === "archived" ? (
@@ -642,6 +733,17 @@ export function EntityEditor({
             </form>
           ) : null}
         </section>
+      ) : null}
+
+      {entity ? (
+        <FormDesigner
+          organizationId={organizationId}
+          applicationId={applicationId}
+          entityId={entityId}
+          fields={[...fields, ...archivedFields]}
+          draftRevision={draftRevision}
+          onDraftRevision={setDraftRevision}
+        />
       ) : null}
 
       {entity ? (

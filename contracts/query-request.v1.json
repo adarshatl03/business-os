@@ -1,0 +1,143 @@
+{
+  "formatVersion": 1,
+  "fields": [
+    {
+      "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+      "type": "text",
+      "status": "active",
+      "configuration": {"minLength": 0, "maxLength": 200, "trim": true}
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "type": "currency",
+      "status": "active",
+      "configuration": {"currency": "INR", "precision": 18, "scale": 2, "minValue": "0.00"}
+    },
+    {
+      "id": "12121212-1212-4121-8121-121212121212",
+      "type": "dropdown",
+      "status": "active",
+      "configuration": {},
+      "optionIds": [
+        "13131313-1313-4131-8131-131313131313",
+        "14141414-1414-4141-8141-141414141414"
+      ]
+    },
+    {
+      "id": "77777777-7777-4777-8777-777777777777",
+      "type": "multi_select",
+      "status": "active",
+      "configuration": {},
+      "optionIds": [
+        "13131313-1313-4131-8131-131313131313",
+        "14141414-1414-4141-8141-141414141414"
+      ]
+    },
+    {
+      "id": "16161616-1616-4161-8161-161616161616",
+      "type": "text",
+      "status": "archived",
+      "configuration": {"minLength": 0, "maxLength": 200, "trim": true}
+    }
+  ],
+  "validRequests": [
+    {
+      "name": "defaults",
+      "input": {},
+      "canonical": {
+        "filter": null,
+        "search": null,
+        "sort": [],
+        "select": null,
+        "pageSize": 50,
+        "cursor": null,
+        "relationshipDepth": 0
+      }
+    },
+    {
+      "name": "filter-sort-select-page",
+      "input": {
+        "filter": {
+          "op": "gte",
+          "left": {"fieldId": "33333333-3333-4333-8333-333333333333"},
+          "right": {"type": "currency", "value": "50000.00"}
+        },
+        "sort": [{"fieldId": "33333333-3333-4333-8333-333333333333", "direction": "desc"}],
+        "select": ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"],
+        "pageSize": 25,
+        "cursor": null,
+        "relationshipDepth": 1
+      },
+      "canonical": {
+        "filter": {
+          "op": "gte",
+          "left": {"fieldId": "33333333-3333-4333-8333-333333333333"},
+          "right": {"type": "currency", "value": "50000.00"}
+        },
+        "search": null,
+        "sort": [{"fieldId": "33333333-3333-4333-8333-333333333333", "direction": "desc"}],
+        "select": ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"],
+        "pageSize": 25,
+        "cursor": null,
+        "relationshipDepth": 1
+      }
+    }
+  ],
+  "invalidRequests": [
+    {"name": "unknown-key", "input": {"offset": 0}},
+    {
+      "name": "unknown-field",
+      "input": {
+        "filter": {
+          "op": "eq",
+          "left": {"fieldId": "15151515-1515-4151-8151-151515151515"},
+          "right": {"type": "text", "value": "Paper"}
+        }
+      }
+    },
+    {
+      "name": "archived-select",
+      "input": {"select": ["16161616-1616-4161-8161-161616161616"]}
+    },
+    {
+      "name": "unknown-option",
+      "input": {
+        "filter": {
+          "op": "eq",
+          "left": {"fieldId": "12121212-1212-4121-8121-121212121212"},
+          "right": {"type": "option", "value": "15151515-1515-4151-8151-151515151515"}
+        }
+      }
+    },
+    {
+      "name": "too-many-sort-fields",
+      "input": {
+        "sort": [
+          {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", "direction": "asc"},
+          {"fieldId": "33333333-3333-4333-8333-333333333333", "direction": "desc"},
+          {"fieldId": "12121212-1212-4121-8121-121212121212", "direction": "asc"},
+          {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", "direction": "desc"}
+        ]
+      }
+    },
+    {
+      "name": "multi-select-sort",
+      "input": {
+        "sort": [{"fieldId": "77777777-7777-4777-8777-777777777777", "direction": "asc"}]
+      }
+    },
+    {"name": "page-size-too-large", "input": {"pageSize": 101}},
+    {"name": "page-size-zero", "input": {"pageSize": 0}},
+    {"name": "relationship-depth-too-deep", "input": {"relationshipDepth": 2}},
+    {
+      "name": "text-filter-too-long",
+      "input": {
+        "filter": {
+          "op": "contains",
+          "left": {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"},
+          "right": {"type": "text", "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+        }
+      }
+    }
+  ]
+}

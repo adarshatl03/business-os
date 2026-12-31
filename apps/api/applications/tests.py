@@ -264,11 +264,13 @@ class ApplicationIsolationTests(TransactionTestCase):
                         "applications_application",
                         "applications_applicationversion",
                         "applications_navigationitem",
+                        "applications_schemamigrationpreview",
+                        "applications_schemamigrationrun",
                     ]
                 ],
             )
             rows = cursor.fetchall()
-        self.assertEqual(len(rows), 3)
+        self.assertEqual(len(rows), 5)
         for _name, enabled, forced, owner in rows:
             self.assertTrue(enabled)
             self.assertTrue(forced)

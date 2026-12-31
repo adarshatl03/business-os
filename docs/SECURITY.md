@@ -10,7 +10,7 @@ Threat assumptions: attacker can change every request ID/header/body, replay a c
 
 ## 2. Authorization policy contract
 
-Trace: E03-07, E07-02, E07-03, E07-11. Grant combination is implemented in `apps/api/policy/resolution.py`. `apps/api/policy/authorization.py` is the central service: unknown actions deny, and a missing grant denies. Current organization admin and record routes call that service. Owner administration and configuration-only builder roles do not grant record access. `authorize` reloads the membership and may reuse a short tenant-scoped cache entry keyed by policy revision and current role assignments. The owner Policy roles panel is a confirmation UI only; the API still authorizes assignment and revocation. Operator support access requires MFA, owner approval, a 5–120 minute expiry and an unexpired grant. `authorize_support` default-denies missing or expired grants. Members-scope grants cannot authorize `support.records.read`. The operator session is not switched to a tenant member.
+Trace: E03-07, E07-02, E07-03, E07-11. Grant combination is implemented in `apps/api/policy/resolution.py`. `apps/api/policy/authorization.py` is the central service: unknown actions deny, and a missing grant denies. Current organization admin and record routes call that service. Owner administration and configuration-only builder roles do not grant record access. Field dependency reports require `application.configure` and return lookup-link IDs without source or target record IDs. Schema-change classification also requires `application.configure` and returns field IDs and compatibility classes without record payloads. Migration dry-run uses the same grant and returns counts, field IDs and issue codes without record IDs or stored values. Migration execution requires `application.publish`. Migration history requires `application.configure` and returns actor IDs, progress, failures and reconciliation counts without record IDs or stored values. Draft form list/create/read/update and draft form runtime also require `application.configure` and do not grant record access. Published form runtime requires the matching record grant, omits unreadable fields and labels, omits rule documents that reference unreadable fields, fail-closes visibility or read-only when those rules cannot be evaluated safely, and never treats disabled UI as authorization. Published lookup displays resolve only authorized labels and omit labels for missing or unauthorized targets. Draft form runtime returns empty lookup displays and does not read live records. Lookup search cursors bind tenant, actor, policy revision, search fingerprint and page size. `authorize` reloads the membership and may reuse a short tenant-scoped cache entry keyed by policy revision and current role assignments. The owner Policy roles panel is a confirmation UI only; the API still authorizes assignment and revocation. Operator support access requires MFA, owner approval, a 5–120 minute expiry and an unexpired grant. `authorize_support` default-denies missing or expired grants. Members-scope grants cannot authorize `support.records.read`. The operator session is not switched to a tenant member.
 
 Default deny. Unknown action, invalid policy, missing tenant context or inactive membership fails closed.
 
@@ -22,7 +22,7 @@ Every protected action evaluates all of the following, in order. A later allow c
 2. Validate tenant membership and tenant status. Client organization IDs are selectors only.
 3. Check subscription entitlement for the action. Entitlement never grants access by itself.
 4. Resolve application/entity/action grants. Require a positive allow. Explicit deny at the same action and scope overrides allow.
-5. Apply record scope to the queryset before counts, filters, search or export.
+5. Apply record scope to the queryset before counts, filters, search or export. Query compilation uses `query_entity_records` so tenant and record scope bound the queryset before filter, sort and `total`. HTTP query and lookup search call the same services. Hidden-field filter, sort, select, search, count and lookup labels fail closed without naming the field. Saved filters are owner-scoped and grant no extra record access.
 6. Apply field read and write masks independently. Deny on a field wins.
 7. Enforce workflow state and current task eligibility.
 8. Audit sensitive allow and deny outcomes without writing secrets or unauthorized field values.
@@ -65,13 +65,13 @@ Team/department record scope is not a pilot default. Purchase department is a ch
 - Write requires field `write` and a non-hidden state. Direct API, import, bulk update and workflow edits use the same mask.
 - A trusted workflow guard may read a hidden field only when the workflow definition explicitly authorizes that evaluation and the result does not disclose the value to an unauthorized actor.
 - Historical revisions re-apply current field masks.
-- Implemented record API masks live in `policy.field_masks`. Missing field rows hide the field. Field create seeds employee write (read for read-only/system fields), manager read and auditor read. Owner and builder receive no default field rows. Hidden field IDs are omitted from record error payloads. Import, bulk and workflow paths must use the same helpers when those modules land.
+- Implemented record and query API masks live in `policy.field_masks`. HTTP query rejects unreadable filter, sort and select fields. Lookup search labels use only readable searchable text fields. Missing field rows hide the field. Field create seeds employee write (read for read-only/system fields), manager read and auditor read. Owner and builder receive no default field rows. Hidden field IDs are omitted from record error payloads. Import, bulk and workflow paths must use the same helpers when those modules land.
 
 ### 2.4 Builder versus production data
 
 | Actor | Configuration | Production records |
 |---|---|---|
-| Builder | Draft, preview, publish if granted | Denied unless a separate record grant exists |
+| Builder | Draft, validate, preview, publish if granted | Denied unless a separate record grant exists |
 | Organization owner | Tenant administration | Production data only with explicit data grants |
 | Requester / approver / auditor | No Studio publish rights by default | Scoped record/task/history access only |
 | Operator | Control-plane metadata | Denied unless a time-limited audited support grant is active |
@@ -89,7 +89,7 @@ Every grant revocation increments the relevant policy version, invalidates cache
 | Session theft / fixation / CSRF | Secure HttpOnly SameSite cookies, rotation, revocation, CSRF, TLS, MFA privileged accounts | T20/X14; E05/E20 |
 | Brute force / recovery enumeration | Rate limits, safe uniform responses, expiring single-use digest tokens | X14, E05/E20 |
 | Privilege escalation / mass assignment | Default deny, explicit writable fields, current grants, separate admin/builder | T04/T20, X02/X15; E07 |
-| SQL injection / unsafe formulas | Parameterized queries, typed AST allowlist and bounds, no eval | T24; E12/E13 |
+| SQL injection / unsafe formulas | Parameterized queries, typed AST allowlist and bounds, no eval. Condition evaluation caps depth, nodes, `in` lists and steps; recursive visibility/default rules are rejected | T24; E12/E13 |
 | XSS / malicious config | Escape text, sanitize approved rich content, CSP; no arbitrary code | E14/E20; add UI negative fixtures |
 | Malicious uploads / object traversal | Private storage, random keys, size/type/hash, quarantine/scan, scoped link and download | T03/T26, X16; E17 |
 | Spreadsheet formula injection / archive bomb | No formula execution/macros, bounded parsers, safe export cells, size/row/time limits | T15/T16; E18 |
@@ -144,7 +144,7 @@ Trace: E03-12. Each case assumes the attacker can alter IDs, headers, bodies and
 ### Operations
 
 - [ ] Protected secrets, separate environments, database roles and cloud credentials; rotate secrets and restrict CI deploy privileges. Dependencies/license scan, patch process, production debug disabled.
-- [ ] Audit high-impact actions: login/security changes, grant changes, publish, record mutation, transition, export, support grants, billing, closure. Append-only application audit, protected retention deletion, no passwords/tokens/full sensitive payloads; no claim of tamper-proofing against DB administrators. Partial evidence: `audit.append_audit_event` records tenant organization mutations and support-grant request, approval, revoke, deny and member-read events with redacted before/after details. Runtime role cannot UPDATE or DELETE audit rows. `GET /organizations/{id}/audit-events` requires `audit.read` and returns redacted details. Remaining action coverage and retention deletion stay open.
+- [ ] Audit high-impact actions: login/security changes, grant changes, publish, record mutation, transition, export, support grants, billing, closure. Append-only application audit, protected retention deletion, no passwords/tokens/full sensitive payloads; no claim of tamper-proofing against DB administrators. Partial evidence: `audit.append_audit_event` records tenant organization mutations, application publish/unpublish/republish/rollback/archive and support-grant request, approval, revoke, deny and member-read events with redacted before/after details. Runtime role cannot UPDATE or DELETE audit rows. `GET /organizations/{id}/audit-events` requires `audit.read` and returns redacted details. Remaining action coverage and retention deletion stay open.
 - [ ] Alert suspicious authentication, cross-tenant denial spikes, abnormal downloads/exports, queue failures and backup issues. Verify restore, incident runbook and communication decision process.
 
 ## 5. Privacy and retention design

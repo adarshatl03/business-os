@@ -73,6 +73,14 @@ class ApplicationManifestFixtureTests(SimpleTestCase):
                     ],
                 }
             )
+        validate_application_manifest(
+            {
+                **valid,
+                "navigation": [
+                    {"label": "Requests", "entityId": str(uuid4()), "order": 0},
+                ],
+            }
+        )
 
 
 class PublishedSnapshotIsolationTests(TestCase):

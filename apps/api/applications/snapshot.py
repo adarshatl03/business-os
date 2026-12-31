@@ -97,12 +97,16 @@ def validate_application_manifest(
         raise ValidationError({"manifest": "navigation must be a list."})
     seen_orders: set[int] = set()
     for entry in navigation:
-        if not isinstance(entry, dict) or set(entry) != {"label", "viewId", "order"}:
+        allowed = {"label", "order", "viewId", "entityId"}
+        if not isinstance(entry, dict) or not {"label", "order"} <= set(entry) <= allowed:
             raise ValidationError({"manifest": "navigation entries are invalid."})
         label = entry["label"]
         if not isinstance(label, str) or not label.strip():
             raise ValidationError({"manifest": "navigation label is required."})
-        _require_uuid(entry["viewId"], "navigation.viewId")
+        if "viewId" in entry:
+            _require_uuid(entry["viewId"], "navigation.viewId")
+        if "entityId" in entry:
+            _require_uuid(entry["entityId"], "navigation.entityId")
         order = entry["order"]
         if not isinstance(order, int) or order < 0:
             raise ValidationError({"manifest": "navigation order must be a non-negative integer."})

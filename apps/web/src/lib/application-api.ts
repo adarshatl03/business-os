@@ -13,6 +13,30 @@ export type Application = {
   activeVersionId: string | null;
 };
 
+export type ApplicationVersion = {
+  id: string;
+  applicationId: string;
+  sequence: number;
+  sourceDraftRevision: number;
+  checksum: string;
+  publishedAt: string;
+};
+
+export type DraftValidationIssue = {
+  path: string;
+  code: string;
+  message: string;
+};
+
+export type NavigationItem = {
+  id: string;
+  applicationId: string;
+  label: string;
+  sortOrder: number;
+  targetEntityId: string | null;
+  targetViewId: string | null;
+};
+
 export type Entity = {
   id: string;
   organizationId: string;
@@ -128,6 +152,164 @@ export function getApplication(organizationId: string, applicationId: string) {
   );
 }
 
+export function updateApplication(
+  organizationId: string,
+  applicationId: string,
+  payload: {
+    expectedDraftRevision: number;
+    name?: string;
+    description?: string;
+    icon?: string;
+  },
+) {
+  return sendJson<{ application: Application }>(
+    "PATCH",
+    applicationsPath(organizationId, `/${applicationId}`),
+    payload,
+  );
+}
+
+export function listApplicationVersions(organizationId: string, applicationId: string) {
+  return getJson<{ applicationId: string; versions: ApplicationVersion[] }>(
+    applicationsPath(organizationId, `/${applicationId}/versions`),
+  );
+}
+
+export type ApplicationPreviewMode = "synthetic" | "live";
+
+export type ApplicationPreviewField = {
+  id: string;
+  label: string;
+  fieldType: string;
+  sampleValue?: unknown;
+};
+
+export type ApplicationPreviewRecord = {
+  id: string;
+  recordVersion: number;
+  data: Record<string, unknown>;
+};
+
+export type ApplicationPreviewEntity = {
+  id: string;
+  name: string;
+  alias: string;
+  fields: ApplicationPreviewField[];
+  records: ApplicationPreviewRecord[];
+};
+
+export type ApplicationPreview = {
+  formatVersion: number;
+  applicationId: string;
+  draftRevision: number;
+  mode: ApplicationPreviewMode;
+  mutatesLiveRecords: boolean;
+  entities: ApplicationPreviewEntity[];
+};
+
+export function getApplicationPreview(
+  organizationId: string,
+  applicationId: string,
+  mode: ApplicationPreviewMode = "synthetic",
+) {
+  return getJson<ApplicationPreview>(
+    applicationsPath(organizationId, `/${applicationId}/preview?mode=${mode}`),
+  );
+}
+
+export function validateApplication(organizationId: string, applicationId: string) {
+  return sendJson<{
+    applicationId: string;
+    draftRevision: number;
+    valid: boolean;
+    issues: DraftValidationIssue[];
+  }>("POST", applicationsPath(organizationId, `/${applicationId}/validate`));
+}
+
+export function publishApplication(
+  organizationId: string,
+  applicationId: string,
+  payload: { expectedDraftRevision: number },
+) {
+  return sendJson<{ application: Application; version: ApplicationVersion }>(
+    "POST",
+    applicationsPath(organizationId, `/${applicationId}/publish`),
+    payload,
+  );
+}
+
+export function unpublishApplication(
+  organizationId: string,
+  applicationId: string,
+  payload: { expectedDraftRevision: number },
+) {
+  return sendJson<{ application: Application }>(
+    "POST",
+    applicationsPath(organizationId, `/${applicationId}/unpublish`),
+    payload,
+  );
+}
+
+export function republishApplication(
+  organizationId: string,
+  applicationId: string,
+  payload: { expectedDraftRevision: number },
+) {
+  return sendJson<{ application: Application; version: ApplicationVersion }>(
+    "POST",
+    applicationsPath(organizationId, `/${applicationId}/republish`),
+    payload,
+  );
+}
+
+export function rollbackApplication(
+  organizationId: string,
+  applicationId: string,
+  payload: { expectedDraftRevision: number; versionId: string },
+) {
+  return sendJson<{ application: Application; version: ApplicationVersion }>(
+    "POST",
+    applicationsPath(organizationId, `/${applicationId}/rollback`),
+    payload,
+  );
+}
+
+export function archiveApplication(
+  organizationId: string,
+  applicationId: string,
+  payload: { expectedDraftRevision: number },
+) {
+  return sendJson<{ application: Application }>(
+    "POST",
+    applicationsPath(organizationId, `/${applicationId}/archive`),
+    payload,
+  );
+}
+
+export function listNavigation(organizationId: string, applicationId: string) {
+  return getJson<{
+    applicationId: string;
+    draftRevision: number;
+    items: NavigationItem[];
+  }>(applicationsPath(organizationId, `/${applicationId}/navigation`));
+}
+
+export function createNavigationItem(
+  organizationId: string,
+  applicationId: string,
+  payload: {
+    expectedDraftRevision: number;
+    label: string;
+    targetEntityId?: string | null;
+  },
+) {
+  return sendJson<{
+    applicationId: string;
+    draftRevision: number;
+    item: NavigationItem;
+  }>("POST", applicationsPath(organizationId, `/${applicationId}/navigation`), payload);
+}
+
 export function listEntities(organizationId: string, applicationId: string) {
   return getJson<{
     applicationId: string;
@@ -234,6 +416,7 @@ export function updateEntityField(
     searchable?: boolean;
     indexed?: boolean;
     configuration?: Record<string, unknown>;
+    validation?: unknown;
     status?: "active" | "deprecated";
   },
 ) {
@@ -247,6 +430,36 @@ export function updateEntityField(
     "PATCH",
     applicationsPath(organizationId, `/${applicationId}/entities/${entityId}/fields/${fieldId}`),
     payload,
+  );
+}
+
+export type FieldDependencies = {
+  applicationId: string;
+  entityId: string;
+  fieldId: string;
+  referenced: boolean;
+  canArchive: boolean;
+  rules: { fieldId: string; entityId: string; alias: string }[];
+  permissions: { id: string; roleKey: string; access: string }[];
+  lookupLinks: { id: string }[];
+  savedFilters: { id: string }[];
+  forms: Record<string, unknown>[];
+  views: Record<string, unknown>[];
+  workflows: Record<string, unknown>[];
+  templates: Record<string, unknown>[];
+};
+
+export function getFieldDependencies(
+  organizationId: string,
+  applicationId: string,
+  entityId: string,
+  fieldId: string,
+) {
+  return getJson<FieldDependencies>(
+    applicationsPath(
+      organizationId,
+      `/${applicationId}/entities/${entityId}/fields/${fieldId}/dependencies`,
+    ),
   );
 }
 
@@ -343,6 +556,130 @@ export function reorderFieldOptions(
       organizationId,
       `/${applicationId}/entities/${entityId}/fields/${fieldId}/options/reorder`,
     ),
+    payload,
+  );
+}
+
+export type EntityForm = {
+  id: string;
+  organizationId: string;
+  applicationId: string;
+  entityId: string;
+  name: string;
+  alias: string;
+  status: string;
+  draftRevision: number;
+  draftDefinition: Record<string, unknown>;
+  activeVersionId: string | null;
+};
+
+export function listEntityForms(organizationId: string, applicationId: string, entityId: string) {
+  return getJson<{
+    applicationId: string;
+    entityId: string;
+    draftRevision: number;
+    entityDraftRevision: number;
+    forms: EntityForm[];
+  }>(applicationsPath(organizationId, `/${applicationId}/entities/${entityId}/forms`));
+}
+
+export function createEntityForm(
+  organizationId: string,
+  applicationId: string,
+  entityId: string,
+  payload: { expectedDraftRevision: number; name: string; alias?: string },
+) {
+  return sendJson<{
+    applicationId: string;
+    entityId: string;
+    draftRevision: number;
+    entityDraftRevision: number;
+    form: EntityForm;
+  }>(
+    "POST",
+    applicationsPath(organizationId, `/${applicationId}/entities/${entityId}/forms`),
+    payload,
+  );
+}
+
+export type FormRuntimeField = {
+  id: string;
+  label: string;
+  fieldType: string;
+  required: boolean;
+  readOnly: boolean;
+  access: "read" | "write";
+  options: { id: string; label: string }[];
+  validation?: unknown;
+  configuration?: Record<string, unknown>;
+};
+
+export type FormRuntime = {
+  formId: string;
+  entityId: string;
+  applicationId: string;
+  formVersionId: string | null;
+  schemaVersionId: string | null;
+  source: "draft" | "published";
+  mode: "create" | "edit" | "view";
+  modes: Array<"create" | "edit" | "view">;
+  name: string;
+  layout: unknown[];
+  fields: FormRuntimeField[];
+  values: Record<string, unknown>;
+  lookups?: Record<string, { id: string; label: string | null; missing: boolean }>;
+  recordId: string | null;
+  recordVersion: number | null;
+  requestId: string;
+};
+
+export function getDraftFormRuntime(
+  organizationId: string,
+  applicationId: string,
+  entityId: string,
+  formId: string,
+  mode: "create" | "edit" | "view",
+) {
+  return getJson<FormRuntime>(
+    applicationsPath(
+      organizationId,
+      `/${applicationId}/entities/${entityId}/forms/${formId}/runtime?mode=${mode}`,
+    ),
+  );
+}
+
+export function getPublishedFormRuntime(
+  organizationId: string,
+  entityId: string,
+  formId: string,
+  mode: "create" | "edit" | "view",
+  recordId?: string,
+) {
+  const params = new URLSearchParams({ mode });
+  if (recordId) {
+    params.set("recordId", recordId);
+  }
+  return getJson<FormRuntime>(
+    `/api/v1/organizations/${organizationId}/entities/${entityId}/forms/${formId}/runtime?${params}`,
+  );
+}
+
+export function updateEntityFormDraft(
+  organizationId: string,
+  applicationId: string,
+  entityId: string,
+  formId: string,
+  payload: { expectedDraftRevision: number; definition: Record<string, unknown> },
+) {
+  return sendJson<{
+    applicationId: string;
+    entityId: string;
+    draftRevision: number;
+    entityDraftRevision: number;
+    form: EntityForm;
+  }>(
+    "PATCH",
+    applicationsPath(organizationId, `/${applicationId}/entities/${entityId}/forms/${formId}`),
     payload,
   );
 }

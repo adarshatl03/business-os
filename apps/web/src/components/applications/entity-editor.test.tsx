@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { EntityEditor } from "./entity-editor";
 
 const field = {
-  id: "field-1",
+  id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
   organizationId: "org-1",
   entityId: "entity-1",
   alias: "title",
@@ -29,7 +29,15 @@ describe("EntityEditor", () => {
   it("distinguishes storage fields from form layout and reorders fields", async () => {
     let listed = [
       field,
-      { ...field, id: "field-2", alias: "amount", label: "Amount", sortOrder: 1 },
+      {
+        ...field,
+        id: "33333333-3333-4333-8333-333333333333",
+        alias: "amount",
+        label: "Amount",
+        fieldType: "currency",
+        configuration: { currency: "INR", precision: 18, scale: 2, minValue: "0.00" },
+        sortOrder: 1,
+      },
     ];
     const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -98,6 +106,40 @@ describe("EntityEditor", () => {
           }),
         };
       }
+      if (url.endsWith("/forms") && (!init || init.method === undefined)) {
+        return {
+          ok: true,
+          json: async () => ({
+            applicationId: "app-1",
+            entityId: "entity-1",
+            draftRevision: 3,
+            entityDraftRevision: 2,
+            forms: [],
+            requestId: "web",
+          }),
+        };
+      }
+      if (url.includes("/dependencies") && (!init || init.method === undefined)) {
+        return {
+          ok: true,
+          json: async () => ({
+            applicationId: "app-1",
+            entityId: "entity-1",
+            fieldId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+            referenced: true,
+            canArchive: true,
+            rules: [],
+            permissions: [{ id: "perm-1", roleKey: "employee", access: "write" }],
+            lookupLinks: [],
+            savedFilters: [],
+            forms: [],
+            views: [],
+            workflows: [],
+            templates: [],
+            requestId: "web",
+          }),
+        };
+      }
       if (url.endsWith("/fields/reorder") && init?.method === "POST") {
         listed = [listed[1], listed[0]];
         return {
@@ -129,5 +171,142 @@ describe("EntityEditor", () => {
     const items = screen.getAllByRole("listitem");
     expect(items[0]).toHaveTextContent("Amount");
     expect(items[1]).toHaveTextContent("Title");
+  });
+
+  it("opens the reusable condition editor for field rules", async () => {
+    const listed = [
+      field,
+      {
+        ...field,
+        id: "33333333-3333-4333-8333-333333333333",
+        alias: "amount",
+        label: "Amount",
+        fieldType: "currency",
+        configuration: { currency: "INR", precision: 18, scale: 2, minValue: "0.00" },
+        sortOrder: 1,
+      },
+    ];
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/switch") && init?.method === "POST") {
+        return {
+          ok: true,
+          json: async () => ({ organization: {}, membership: {}, requestId: "web" }),
+        };
+      }
+      if (url.endsWith("/api/v1/auth/csrf")) {
+        return { ok: true, json: async () => ({ csrfToken: "csrf", requestId: "web" }) };
+      }
+      if (url.endsWith("/entities/entity-1") && (!init || init.method === undefined)) {
+        return {
+          ok: true,
+          json: async () => ({
+            applicationId: "app-1",
+            draftRevision: 3,
+            entity: {
+              id: "entity-1",
+              organizationId: "org-1",
+              applicationId: "app-1",
+              name: "Purchase request",
+              alias: "purchase-request",
+              status: "active",
+              draftRevision: 1,
+              activeVersionId: null,
+            },
+            requestId: "web",
+          }),
+        };
+      }
+      if (url.endsWith("/entities") && (!init || init.method === undefined)) {
+        return {
+          ok: true,
+          json: async () => ({
+            applicationId: "app-1",
+            draftRevision: 3,
+            entities: [
+              {
+                id: "entity-1",
+                organizationId: "org-1",
+                applicationId: "app-1",
+                name: "Purchase request",
+                alias: "purchase-request",
+                status: "active",
+                draftRevision: 1,
+                activeVersionId: null,
+              },
+            ],
+            requestId: "web",
+          }),
+        };
+      }
+      if (url.endsWith("/fields") && (!init || init.method === undefined)) {
+        return {
+          ok: true,
+          json: async () => ({
+            applicationId: "app-1",
+            entityId: "entity-1",
+            draftRevision: 3,
+            entityDraftRevision: 2,
+            fields: listed,
+            archivedFields: [],
+            requestId: "web",
+          }),
+        };
+      }
+      if (url.endsWith("/forms") && (!init || init.method === undefined)) {
+        return {
+          ok: true,
+          json: async () => ({
+            applicationId: "app-1",
+            entityId: "entity-1",
+            draftRevision: 3,
+            entityDraftRevision: 2,
+            forms: [],
+            requestId: "web",
+          }),
+        };
+      }
+      if (url.includes("/dependencies") && (!init || init.method === undefined)) {
+        return {
+          ok: true,
+          json: async () => ({
+            applicationId: "app-1",
+            entityId: "entity-1",
+            fieldId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+            referenced: true,
+            canArchive: false,
+            rules: [
+              {
+                fieldId: "33333333-3333-4333-8333-333333333333",
+                entityId: "entity-1",
+                alias: "amount",
+              },
+            ],
+            permissions: [{ id: "perm-1", roleKey: "employee", access: "write" }],
+            lookupLinks: [],
+            savedFilters: [],
+            forms: [],
+            views: [],
+            workflows: [],
+            templates: [],
+            requestId: "web",
+          }),
+        };
+      }
+      return { ok: false, status: 500, json: async () => null };
+    });
+    vi.stubGlobal("fetch", fetchImpl);
+
+    render(<EntityEditor organizationId="org-1" applicationId="app-1" entityId="entity-1" />);
+    await userEvent.click(await screen.findByRole("button", { name: "Title" }));
+    expect(await screen.findByRole("heading", { name: "Field rules" })).toBeVisible();
+    expect(
+      await screen.findByText(
+        "Archive is blocked while other configuration still references this field.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Archive Title" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Add field rule" }));
+    expect(screen.getByLabelText("Clause 1 field")).toBeVisible();
   });
 });
