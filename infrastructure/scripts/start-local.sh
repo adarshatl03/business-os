@@ -50,6 +50,31 @@ if [[ ! -x apps/api/.venv/bin/python ]]; then
   apps/api/.venv/bin/pip install -r apps/api/requirements-dev.txt
 fi
 
+DB_NAME="$(
+  python3 - <<'PY'
+from urllib.parse import urlparse
+import os
+path = urlparse(os.environ.get("DATABASE_URL", "")).path.lstrip("/")
+if not path:
+    raise SystemExit("DATABASE_URL must include a database name.")
+print(path)
+PY
+)"
+SCHEMA_STATE="$(
+  "$ROOT/infrastructure/scripts/compose.sh" exec -T db \
+    psql -U businessos -d "$DB_NAME" -tAc \
+    "SELECT CASE WHEN to_regclass('public.identity_user') IS NULL AND to_regclass('public.auth_user') IS NOT NULL THEN 'stale' ELSE 'ok' END;"
+)"
+if [[ "${SCHEMA_STATE//[[:space:]]/}" == "stale" ]]; then
+  cat >&2 <<EOF
+The local database '$DB_NAME' still has Django's default auth_user table and no identity_user table.
+The custom user model cannot migrate on top of that schema.
+Recreate this database, or run RESET_CONFIRM=yes infrastructure/scripts/reset-local.sh to delete the local Compose volume.
+See docs/LOCAL_SETUP.md.
+EOF
+  exit 1
+fi
+
 export DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-config.settings_local}"
 apps/api/.venv/bin/python apps/api/manage.py migrate
 apps/api/.venv/bin/python apps/api/manage.py seed_synthetic

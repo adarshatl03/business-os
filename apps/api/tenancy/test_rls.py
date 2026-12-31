@@ -1,3 +1,4 @@
+from threading import Thread
 from uuid import uuid4
 
 import psycopg
@@ -219,3 +220,32 @@ class TenantRlsTests(TransactionTestCase):
                 cursor.execute("SELECT organization_id FROM tenancy_membership")
                 self.assertEqual({row[0] for row in cursor.fetchall()}, {self.org_b.id})
                 cursor.execute("COMMIT")
+
+    def test_simultaneous_runtime_connections_keep_separate_tenant_context(self) -> None:
+        results: dict[str, set] = {}
+        errors: list[BaseException] = []
+
+        def read_memberships(organization_id, key: str) -> None:
+            try:
+                with runtime_connect() as conn:
+                    with conn.cursor() as cursor:
+                        cursor.execute("BEGIN")
+                        cursor.execute(
+                            "SELECT set_config('app.tenant_id', %s, true)",
+                            [str(organization_id)],
+                        )
+                        cursor.execute("SELECT organization_id FROM tenancy_membership")
+                        results[key] = {row[0] for row in cursor.fetchall()}
+                        cursor.execute("COMMIT")
+            except BaseException as exc:  # noqa: BLE001
+                errors.append(exc)
+
+        thread_a = Thread(target=read_memberships, args=(self.org_a.id, "a"))
+        thread_b = Thread(target=read_memberships, args=(self.org_b.id, "b"))
+        thread_a.start()
+        thread_b.start()
+        thread_a.join()
+        thread_b.join()
+        self.assertEqual(errors, [])
+        self.assertEqual(results["a"], {self.org_a.id})
+        self.assertEqual(results["b"], {self.org_b.id})

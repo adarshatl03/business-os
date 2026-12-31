@@ -115,12 +115,12 @@ Highest-priority missing tests for the current tenancy slice:
 
 These were not explicit ChatGPT remaining gaps, but they now affect delivery:
 
-- Default local database `businessos` still has `InconsistentMigrationHistory` and no tenancy tables. Isolated `businessos_e2e` is the reliable target.
+- Default local database `businessos` still has `InconsistentMigrationHistory` and no tenancy tables. `start-local.sh` now exits 1 on that stale schema. Isolated `businessos_e2e` and `businessos_clean` remain reliable targets.
 - Destructive local reset needs founder `RESET_CONFIRM=yes`.
 - Docker Desktop WSL integration for Ubuntu is enabled; native `/usr/bin/docker` works in a fresh WSL login shell. Scripts still fall back to the Windows engine if the Linux CLI cannot reach the socket.
-- The repository is public. Ruleset `protect-develop-main` is active on `develop` and `main`. `gh` 2.108.0 is installed at `~/.local/bin/gh` but is not authenticated.
-- Identity, tenancy, RLS, operator lifecycle, MFA hardening and secret-encryption work is on `origin/develop` at `68fa940`. Public Actions runs for `cd8d638`, `3b3b8f9` and `68fa940` failed at Set up Python because `ubuntu-latest` is Ubuntu 26.04 and has no Python `3.14.4` build. A local follow-on pins CI to `ubuntu-24.04`.
-- Git author identity is unset in this environment.
+- The repository is public. Ruleset `protect-develop-main` is active on `develop` and `main` and requires status check `checks`. `gh` 2.108.0 is authenticated as `adarshatl03` with admin access to this repository.
+- Identity, tenancy, RLS, operator lifecycle, MFA hardening, secret-encryption and the Ubuntu 24.04 CI pin are on `origin/develop` at `6394bf6`. Public Actions [CI #5](https://github.com/adarshatl03/business-os/actions/runs/52930195190) and [CI #6](https://github.com/adarshatl03/business-os/actions/runs/52930575671) passed after the pin.
+- Repository-local Git author identity is `Adarsh A` / `adarshatl03@gmail.com`. Global Git identity remains unset.
 - Runtime DB role is `businessos_app`; migrate/seed still use the owner role.
 - Invitation accept needed a reviewed security-definer lookup because RLS hides invitation rows without tenant context.
 - Privileged MFA currently means `is_staff` / `is_superuser` until tenant roles exist. Django `/admin/login/` previously created a session without the MFA challenge; MFA-enabled sessions now need verification. Tenant, identity user and bootstrap seed admin pages return 403, and Django Group admin is unregistered. Re-enrollment and confirm cannot disable an already enabled authenticator or rotate its recovery codes. Lost-device reset uses operator `manage.py disable_mfa` after out-of-band identity checks. Unenrolled privileged sessions can enroll MFA; organization, operator and Django admin routes stay closed until enrollment is confirmed. TOTP secrets are encrypted at rest; ADR-011 for that dependency is still proposed.
@@ -151,9 +151,8 @@ This chat added or materially changed:
 
 Engineering, still synthetic-only:
 
-1. Finish E06-12 after record joins and record/file export paths exist, or keep E06 open and do not start E07 until isolation evidence is complete.
-2. Land the `ubuntu-24.04` CI pin through a pull request, then record a green Actions run for E04-10. After CI is green, add the `checks` job as a required status on `protect-develop-main`.
-3. Keep E07 as the next isolation/authorization epic after E06.
+1. Finish E06-12 after record joins and record/file export paths exist, or keep E06 open and do not start E07 until isolation evidence is complete. Current tenancy routes now also cover foreign reopen, own-member list isolation, simultaneous runtime connections, and operator mark-deleted leaving the other tenant readable.
+2. Keep E07 as the next isolation/authorization epic after E06.
 
 Founder-side, from [FOUNDER_BLOCKERS.md](FOUNDER_BLOCKERS.md):
 
