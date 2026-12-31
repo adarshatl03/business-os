@@ -27,13 +27,13 @@ These currently block repository protection, CI evidence, local DB repair, or ar
 
 - [x] **E04-01 branch protection.** Enable branch protection on `develop`/`main` in GitHub. Rechecked on 2026-12-31: repository is public; ruleset `protect-develop-main` is active on `develop` and `main` with deletion restricted, force-push blocked, pull request required, and required status check `checks`.
 - [x] **Install or authorize GitHub admin tooling.** Rechecked on 2026-12-31: `gh` 2.108.0 is authenticated as `adarshatl03` with admin access to `adarshatl03/business-os`.
-- [ ] **Authorize commit of the current tree.** You asked to commit and raise a pull request. The current tree includes CI evidence, founder-blocker records, stale-schema `start-local.sh` fail-closed behavior, and additional two-tenant isolation tests.
-- [ ] **Authorize push after commit.** You asked to raise a pull request. `origin/develop` is at `6394bf6`. GitHub Actions [CI #6](https://github.com/adarshatl03/business-os/actions/runs/52930575671) passed on that merge.
+- [x] **Authorize commit of the current tree.** Founder asked to commit, push and create a pull request on 2026-12-31. The tree records ADR-010, ADR-011, FormixUI audit confirmation, and the authorized default-database repair.
+- [x] **Authorize push after commit.** Founder asked to push and create a pull request on 2026-12-31. Base branch is `develop` at `f76d644`.
 - [x] **Set local Git author identity if you want commits under your name.** Recorded on 2026-12-31: repository-local Git config is `Adarsh A` / `adarshatl03@gmail.com`. Global Git identity remains unset. Tick this box yourself.
-- [ ] **Authorize local database reset if you want the default `businessos` database repaired.** Rechecked on 2026-12-31: `businessos` still has Django `auth_user` and no `identity_user` / `tenancy_organization`. `manage.py migrate --check` exited 1 with `InconsistentMigrationHistory: Migration admin.0001_initial is applied before its dependency identity.0001_initial`. Isolated `businessos_e2e` and `businessos_clean` already have identity and tenancy tables. Reset is destructive and requires `RESET_CONFIRM=yes infrastructure/scripts/reset-local.sh`.
-- [ ] **Accept, reject or supersede ADR-010.** Custom email identity is implemented, but [ADR-010](adr/0010-global-email-identity.md) is still Proposed. Reply accept, reject or supersede.
-- [ ] **Accept, reject or supersede ADR-011.** MFA TOTP secrets are encrypted with a pinned `cryptography` package, but [ADR-011](adr/0011-mfa-secret-encryption.md) is still Proposed. Reply accept, reject or supersede.
-- [ ] **Confirm E02-08 FormixUI audit.** [FORMIXUI_AUDIT.md](FORMIXUI_AUDIT.md) records MIT reuse, no `formix-ui` package dependency, and copied native-control source. Tick this box and E02-08 in TODO only after you accept that audit.
+- [x] **Authorize local database reset if you want the default `businessos` database repaired.** Founder ran `RESET_CONFIRM=yes infrastructure/scripts/reset-local.sh` on 2026-12-31. After `start-local.sh`, default `businessos` has `identity_user` and `tenancy_organization` and no Django `auth_user`. `manage.py migrate --check` exited 0.
+- [x] **Accept, reject or supersede ADR-010.** Founder accepted ADR-010 on 2026-12-31.
+- [x] **Accept, reject or supersede ADR-011.** Founder accepted ADR-011 on 2026-12-31.
+- [x] **Confirm E02-08 FormixUI audit.** Founder confirmed [FORMIXUI_AUDIT.md](FORMIXUI_AUDIT.md) on 2026-12-31. E02-08 is ticked in TODO.
 - [x] **Optional: enable Docker Desktop WSL integration.** Enabled for Ubuntu on 2026-12-30. Native `/usr/bin/docker` works in a fresh WSL login shell. Existing sessions may still need a new terminal for `docker` group membership.
 
 ## Founder decisions still needed before real customer data

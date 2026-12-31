@@ -17,8 +17,8 @@ The last ChatGPT documentation package listed these remaining gaps.
 |---|---|---|
 | Actual repository initialization | Done | `apps/web`, `apps/api`, Compose, scripts, CI workflow, proprietary license |
 | Dependency version selection | Done | ADR-009; Python 3.14.4, Django 6.1.4, Next.js 16.5.3 and lockfiles |
-| ADR approval | Partial | ADR-001 through ADR-009 accepted. ADR-010 identity and ADR-011 MFA secret encryption remain Proposed |
-| FormixUI audit | Partial | [FORMIXUI_AUDIT.md](FORMIXUI_AUDIT.md) exists and source was vendored. E02-08 is still unchecked pending founder confirmation |
+| ADR approval | Done | ADR-001 through ADR-011 accepted. ADR-010 and ADR-011 accepted 2026-12-31 |
+| FormixUI audit | Done | Founder confirmed [FORMIXUI_AUDIT.md](FORMIXUI_AUDIT.md) on 2026-12-31. E02-08 is ticked |
 | Story-level effort estimates | Open | Stories still inherit epic prerequisites; no sprint estimates |
 | Customer validation | Open | E01 interviews, demos, paid-pilot evidence not done |
 | Legal review | Open | Employment/IP, privacy terms, permitted data classes not reviewed |
@@ -115,15 +115,14 @@ Highest-priority missing tests for the current tenancy slice:
 
 These were not explicit ChatGPT remaining gaps, but they now affect delivery:
 
-- Default local database `businessos` still has `InconsistentMigrationHistory` and no tenancy tables. `start-local.sh` now exits 1 on that stale schema. Isolated `businessos_e2e` and `businessos_clean` remain reliable targets.
-- Destructive local reset needs founder `RESET_CONFIRM=yes`.
+- Default local database `businessos` was reset on 2026-12-31 after founder `RESET_CONFIRM=yes`. Recreating with `start-local.sh` migrated identity and tenancy tables. A leftover Django `auth_user` schema still makes `start-local.sh` exit 1 until recreate or authorized reset.
 - Docker Desktop WSL integration for Ubuntu is enabled; native `/usr/bin/docker` works in a fresh WSL login shell. Scripts still fall back to the Windows engine if the Linux CLI cannot reach the socket.
 - The repository is public. Ruleset `protect-develop-main` is active on `develop` and `main` and requires status check `checks`. `gh` 2.108.0 is authenticated as `adarshatl03` with admin access to this repository.
-- Identity, tenancy, RLS, operator lifecycle, MFA hardening, secret-encryption and the Ubuntu 24.04 CI pin are on `origin/develop` at `6394bf6`. Public Actions [CI #5](https://github.com/adarshatl03/business-os/actions/runs/52930195190) and [CI #6](https://github.com/adarshatl03/business-os/actions/runs/52930575671) passed after the pin.
+- Identity, tenancy, RLS, operator lifecycle, MFA hardening, secret-encryption, the Ubuntu 24.04 CI pin, CI evidence and extra tenancy isolation tests are on `origin/develop` at `f76d644`. Public Actions [CI](https://github.com/adarshatl03/business-os/actions/runs/52933793746) passed after pull request #2 merged.
 - Repository-local Git author identity is `Adarsh A` / `adarshatl03@gmail.com`. Global Git identity remains unset.
 - Runtime DB role is `businessos_app`; migrate/seed still use the owner role.
 - Invitation accept needed a reviewed security-definer lookup because RLS hides invitation rows without tenant context.
-- Privileged MFA currently means `is_staff` / `is_superuser` until tenant roles exist. Django `/admin/login/` previously created a session without the MFA challenge; MFA-enabled sessions now need verification. Tenant, identity user and bootstrap seed admin pages return 403, and Django Group admin is unregistered. Re-enrollment and confirm cannot disable an already enabled authenticator or rotate its recovery codes. Lost-device reset uses operator `manage.py disable_mfa` after out-of-band identity checks. Unenrolled privileged sessions can enroll MFA; organization, operator and Django admin routes stay closed until enrollment is confirmed. TOTP secrets are encrypted at rest; ADR-011 for that dependency is still proposed.
+- Privileged MFA currently means `is_staff` / `is_superuser` until tenant roles exist. Django `/admin/login/` previously created a session without the MFA challenge; MFA-enabled sessions now need verification. Tenant, identity user and bootstrap seed admin pages return 403, and Django Group admin is unregistered. Re-enrollment and confirm cannot disable an already enabled authenticator or rotate its recovery codes. Lost-device reset uses operator `manage.py disable_mfa` after out-of-band identity checks. Unenrolled privileged sessions can enroll MFA; organization, operator and Django admin routes stay closed until enrollment is confirmed. TOTP secrets are encrypted at rest; ADR-011 was accepted on 2026-12-31.
 - Staff operators can suspend, unsuspend and mark deleted through reviewed `/api/v1/operator/organizations/{id}/suspend`, `/unsuspend` and `/mark-deleted` routes. Those routes return organization metadata only and do not grant tenant record access. Mark-deleted does not purge rows.
 - E06-12 cannot finish until record joins and tenant exports exist.
 - E05 and E06 parent stories remain incomplete even where child tasks are ticked.
@@ -156,10 +155,6 @@ Engineering, still synthetic-only:
 
 Founder-side, from [FOUNDER_BLOCKERS.md](FOUNDER_BLOCKERS.md):
 
-1. Branch protection / GitHub admin
-2. Commit and push authorization
-3. ADR-010 and ADR-011 decisions
-4. Local DB reset authorization if the default database should be repaired
-5. E01/E02 discovery, IP, privacy and PRD review before any real-data claim
+1. E01/E02 discovery, IP, privacy and PRD review before any real-data claim
 
 Do not treat this review as TODO completion, customer validation, or a real-data release approval.

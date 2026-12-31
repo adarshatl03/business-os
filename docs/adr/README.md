@@ -1,6 +1,6 @@
 # Architecture Decision Records (ADRs)
 
-**Status:** ADR-001 through ADR-009 accepted by the founder on 2026-12-30. ADR-010 is proposed for the custom user model. ADR-011 is proposed for MFA secret encryption. Implementation and test evidence remain outstanding until the related epics complete. Never treat an accepted ADR as tested product functionality.
+**Status:** ADR-001 through ADR-009 accepted by the founder on 2026-12-30. ADR-010 and ADR-011 accepted by the founder on 2026-12-31. Never treat an accepted ADR as tested product functionality.
 
 E03-13 record: the required technology choices and rejected alternatives are captured as ADRs. Shared database + RLS is ADR-002. JSONB versus EAV/table-per-entity is ADR-003. Persistent state machine versus BPMN is ADR-005. Deferred Redis/Celery and minimal infrastructure is ADR-007 and ADR-008. Modular monolith versus microservices is ADR-001. Session authentication is ADR-006. Immutable publication is ADR-004. Pinned runtimes are ADR-009.
 
