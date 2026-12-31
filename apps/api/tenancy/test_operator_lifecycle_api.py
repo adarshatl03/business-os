@@ -253,6 +253,16 @@ class OperatorLifecycleApiTests(TestCase):
         organization = Organization.objects.get(pk=self.organization_id)
         self.assertEqual(organization.status, Organization.Status.DELETED)
         self.assertEqual(organization.name, "Suspend Org")
+        other = self.owner_b_client.get(f"/api/v1/organizations/{self.organization_b_id}")
+        self.assertEqual(other.status_code, 200)
+        self.assertEqual(other.json()["organization"]["id"], self.organization_b_id)
+        self.assertEqual(other.json()["organization"]["status"], "active")
+        self.assertNotIn(self.organization_id, other.content.decode())
+        listed_b = self.owner_b_client.get("/api/v1/organizations")
+        self.assertEqual(
+            [item["id"] for item in listed_b.json()["organizations"]],
+            [self.organization_b_id],
+        )
 
     def test_unenrolled_operator_cannot_suspend(self) -> None:
         staff = _activate_user("unenrolled-operator@example.com", self.password, staff=True)

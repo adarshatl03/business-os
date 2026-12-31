@@ -26,7 +26,7 @@ npm ci --prefix tests/e2e
 npx --prefix tests/e2e playwright install chromium
 ```
 
-`start-local.sh` starts Compose, waits for database health, creates the API virtualenv if needed, migrates and runs the synthetic seed. Local, staging and production settings reject a missing or invalid Fernet key before migrate.
+`start-local.sh` starts Compose, waits for database health, creates the API virtualenv if needed, migrates and runs the synthetic seed. Local, staging and production settings reject a missing or invalid Fernet key before migrate. If the target database still has Django `auth_user` and no `identity_user`, `start-local.sh` exits 1 before migrate and tells you to recreate that database or run the authorized volume reset.
 
 Start the processes in separate terminals:
 
@@ -98,7 +98,7 @@ This deletes the local `businessos_postgres_data` volume. It does not touch remo
 | Ports 3010 or 8010 already serving HTTP | Stop the leftover e2e process, then re-run `e2e.sh` |
 | OpenAPI drift | Run `manage.py export_openapi` and include the updated `contracts/openapi.v1.json` |
 | Lost MFA authenticator and recovery codes | After out-of-band identity checks, run `python manage.py disable_mfa --email USER --confirm-email USER` from `apps/api`. See [MFA.md](MFA.md) |
-| Migrate fails after the custom user model | The existing database still has Django `auth_user`. Recreate the local or e2e database, then migrate |
+| Migrate fails after the custom user model | The existing database still has Django `auth_user`. `start-local.sh` exits 1 for that schema. Recreate the local or e2e database, then migrate. Volume reset still requires `RESET_CONFIRM=yes` |
 | `next dev` reports another instance | Use the existing process or stop it. E2E uses `next start` on port 3010 |
 
 SQLite may appear only when `DATABASE_URL` is unset. Integration tests, seed, readiness and e2e require PostgreSQL.

@@ -81,6 +81,7 @@ class TwoTenantApiIsolationTests(TestCase):
         members = self.client_a.get(f"/api/v1/organizations/{self.org_b}/members")
         invitations = self.client_a.get(f"/api/v1/organizations/{self.org_b}/invitations")
         listed_invitations = self.client_a.get(f"/api/v1/organizations/{self.org_a}/invitations")
+        own_members = self.client_a.get(f"/api/v1/organizations/{self.org_a}/members")
         self.assertEqual(foreign.status_code, 404)
         self.assertEqual(guessed.status_code, 404)
         self.assertEqual(members.status_code, 404)
@@ -89,6 +90,13 @@ class TwoTenantApiIsolationTests(TestCase):
         self.assertEqual(listed_invitations.json()["invitations"], [])
         self.assertNotIn("invitee-b@example.com", listed_invitations.content.decode())
         self.assertNotIn(self.invitation_b, listed_invitations.content.decode())
+        self.assertEqual(own_members.status_code, 200)
+        self.assertEqual(
+            [item["email"] for item in own_members.json()["members"]],
+            ["tenant-a@example.com"],
+        )
+        self.assertNotIn("tenant-b@example.com", own_members.content.decode())
+        self.assertNotIn("invitee-b@example.com", own_members.content.decode())
         self.assertEqual(
             [item["id"] for item in listed.json()["organizations"]],
             [self.org_a],
@@ -117,6 +125,11 @@ class TwoTenantApiIsolationTests(TestCase):
         switch = self.client_a.post(f"/api/v1/organizations/{self.org_b}/switch")
         close = self.client_a.post(
             f"/api/v1/organizations/{self.org_b}/close",
+            {"password": self.password},
+            format="json",
+        )
+        reopen = self.client_a.post(
+            f"/api/v1/organizations/{self.org_b}/reopen",
             {"password": self.password},
             format="json",
         )
@@ -151,6 +164,7 @@ class TwoTenantApiIsolationTests(TestCase):
         self.assertEqual(invite.status_code, 404)
         self.assertEqual(switch.status_code, 404)
         self.assertEqual(close.status_code, 404)
+        self.assertEqual(reopen.status_code, 404)
         self.assertEqual(transfer.status_code, 404)
         self.assertEqual(revoke.status_code, 404)
         self.assertEqual(mixed_member.status_code, 400)
@@ -170,6 +184,35 @@ class TwoTenantApiIsolationTests(TestCase):
         remaining = Membership.objects.get(pk=self.membership_b.id)
         self.assertEqual(remaining.role, Membership.Role.OWNER)
         self.assertEqual(remaining.status, Membership.Status.ACTIVE)
+
+    def test_foreign_and_guessed_invitation_accept_does_not_join_the_other_tenant(
+        self,
+    ) -> None:
+        guessed = self.client_a.post(
+            f"/api/v1/invitations/{uuid4()}/accept",
+            {"token": "not-a-real-token"},
+            format="json",
+        )
+        foreign = self.client_a.post(
+            f"/api/v1/invitations/{self.invitation_b}/accept",
+            {"token": "not-a-real-token"},
+            format="json",
+        )
+        self.assertEqual(guessed.status_code, 400)
+        self.assertEqual(foreign.status_code, 400)
+        self.assertNotIn(self.org_b, guessed.content.decode())
+        self.assertNotIn(self.org_b, foreign.content.decode())
+        self.assertNotIn("invitee-b@example.com", foreign.content.decode())
+        self.assertNotIn("tenant-b-org", foreign.content.decode())
+        bind_tenant(self.org_b)
+        self.assertEqual(
+            Invitation.objects.get(pk=self.invitation_b).status,
+            Invitation.Status.PENDING,
+        )
+        self.assertEqual(
+            Membership.objects.filter(organization_id=self.org_b, user=self.owner_a).count(),
+            0,
+        )
 
     def test_sequential_tenant_requests_do_not_reuse_previous_context(self) -> None:
         first = self.client_a.get(f"/api/v1/organizations/{self.org_a}")
