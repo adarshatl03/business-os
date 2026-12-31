@@ -14,7 +14,7 @@ Non-privileged accounts may enroll MFA; it is optional for them in this baseline
 2. Open Account and start MFA enrollment.
 3. Add the secret or `otpauthUrl` to an authenticator app.
 4. Confirm with a current 6-digit code.
-5. Store the recovery codes. They are shown once and stored only as digests. The TOTP secret is encrypted at rest with `IDENTITY_MFA_FERNET_KEY` and is shown only during enrollment.
+5. Store the recovery codes. They are shown once and stored only as digests. The TOTP secret is encrypted at rest with `IDENTITY_MFA_FERNET_KEY` and is shown only during enrollment. Local, staging and production settings reject a missing or invalid Fernet key.
 
 ## Recovery
 

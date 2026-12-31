@@ -21,6 +21,9 @@ if [[ ! -x apps/api/.venv/bin/python ]]; then
   exit 1
 fi
 
+# shellcheck disable=SC1091
+source "$ROOT/infrastructure/scripts/ensure-mfa-key.sh"
+
 apps/api/.venv/bin/python - <<'PY'
 import os
 from urllib.parse import urlparse, urlunparse

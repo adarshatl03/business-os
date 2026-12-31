@@ -8,7 +8,7 @@ Pinned runtimes: Python 3.14.4, Node 24.24.0, npm 11.21.3, PostgreSQL 16.6 in Co
 
 - Linux or WSL with `python3`, `node`, `npm` and `curl`
 - Docker Compose. Enable Docker Desktop WSL integration for the Ubuntu distro so `/usr/bin/docker` works. If the Linux CLI cannot reach the socket, the scripts fall back to Docker Desktop's Windows engine
-- Copy `.env.example` to `.env`. Do not commit `.env`
+- Copy `.env.example` to `.env`. Replace `IDENTITY_MFA_FERNET_KEY` with a generated Fernet key. Do not commit `.env`
 
 Local PostgreSQL is published on host port **54329** because Windows PostgreSQL often occupies 5432.
 
@@ -16,15 +16,17 @@ Local PostgreSQL is published on host port **54329** because Windows PostgreSQL 
 
 ```bash
 cp .env.example .env
-infrastructure/scripts/start-local.sh
 python3 -m venv apps/api/.venv
 apps/api/.venv/bin/pip install -r apps/api/requirements-dev.txt
+apps/api/.venv/bin/python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+# Put the generated value in .env as IDENTITY_MFA_FERNET_KEY. The example placeholder is not a valid key.
+infrastructure/scripts/start-local.sh
 npm ci --prefix apps/web
 npm ci --prefix tests/e2e
 npx --prefix tests/e2e playwright install chromium
 ```
 
-`start-local.sh` starts Compose, waits for database health, creates the API virtualenv if needed, migrates and runs the synthetic seed.
+`start-local.sh` starts Compose, waits for database health, creates the API virtualenv if needed, migrates and runs the synthetic seed. Local, staging and production settings reject a missing or invalid Fernet key before migrate.
 
 Start the processes in separate terminals:
 
@@ -62,7 +64,7 @@ infrastructure/scripts/e2e.sh
 
 - `check.sh` runs Ruff, Pytest against PostgreSQL, web lint/format/typecheck/Vitest and the OpenAPI drift check. Web typecheck runs `next typegen` first so a clean tree does not depend on a previous `.next` directory
 - `scan.sh` rejects committed env files, scans tracked files for private keys and runs `npm audit`
-- `e2e.sh` prepares isolated database `businessos_e2e`, builds the web app, starts ports 8010 and 3010, then runs Chromium tests
+- `e2e.sh` prepares isolated database `businessos_e2e`, builds the web app, starts ports 8010 and 3010, then runs Chromium tests. Local e2e requires `IDENTITY_MFA_FERNET_KEY`. GitHub Actions sets `CI=true` and derives a throwaway key from `DJANGO_SECRET_KEY` when the Fernet key is unset
 
 Refresh the committed API contract after serializer or route changes:
 
@@ -89,6 +91,9 @@ This deletes the local `businessos_postgres_data` volume. It does not touch remo
 | `ImproperlyConfigured` from test settings | Export a `postgres://` `DATABASE_URL`. SQLite is bootstrap-only |
 | `Set DJANGO_SECRET_KEY` | Copy `.env.example` to `.env` or export the variable |
 | `IDENTITY_MFA_FERNET_KEY must be set` | Generate a Fernet key and put it in `.env`. See `.env.example` |
+| `IDENTITY_MFA_FERNET_KEY is not a valid Fernet key` | Replace the `.env.example` placeholder with a generated Fernet key |
+| `CSRF_TRUSTED_ORIGINS must be set` | Staging and production must list the browser origins, for example `https://app.example.test` |
+| Browser blocks scripts after a CSP change | Local and e2e Next responses currently allow `'unsafe-inline'` scripts and styles. Confirm the page is served by this app, then check the response `Content-Security-Policy` header |
 | Playwright waits several minutes on WSL | Use `infrastructure/scripts/e2e.sh`. Closed localhost ports can time out instead of refusing connections |
 | Ports 3010 or 8010 already serving HTTP | Stop the leftover e2e process, then re-run `e2e.sh` |
 | OpenAPI drift | Run `manage.py export_openapi` and include the updated `contracts/openapi.v1.json` |

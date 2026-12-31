@@ -19,10 +19,9 @@ Names are proposed; E04 must implement and document actual `.env.example` and va
 
 | Variable / group | Purpose | Secret? |
 |---|---|---|
-| `APP_ENV`, `APP_BASE_URL`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` | Environment, gateway and origin config | No |
-| `DJANGO_SECRET_KEY` | Framework signing | Yes |
-| `DATABASE_URL` | Restricted runtime DB credentials | Yes |
+| `APP_ENV`, `APP_BASE_URL`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` | Environment, gateway and origin config. Staging and production refuse to start without `CSRF_TRUSTED_ORIGINS` because the browser origin is the web app while the API sees the proxied host. | No |
 | `DJANGO_SECRET_KEY` | Session/CSRF signing | Yes |
+| `DATABASE_URL` | Restricted runtime DB credentials | Yes |
 | `IDENTITY_MFA_FERNET_KEY` | Encrypt TOTP secrets at rest | Yes |
 | `MIGRATION_DATABASE_URL` | Separate migration role; deploy job only | Yes |
 | `OBJECT_STORAGE_ENDPOINT`, `OBJECT_STORAGE_BUCKET` | Private object config | No |
@@ -62,7 +61,7 @@ flowchart LR
     R --> H[Health checks / observe / rollback decision]
 ```
 
-CI must run against actual lockfiles, pin action versions as appropriate, scan secrets/dependencies/licenses, verify tenant/RLS tests with real runtime role, preserve redacted outputs. Build immutable artifacts tagged by commit/release; deploy same reviewed artifact to staging then production. Never commit keys into images or expose them to untrusted PR runs. Production deployment requires explicit authorization and recorded sign-off; no automatic deployment merely because tests pass.
+CI must run against actual lockfiles, pin action versions as appropriate, scan secrets/dependencies/licenses, verify tenant/RLS tests with real runtime role, preserve redacted outputs. Build immutable artifacts tagged by commit/release; deploy same reviewed artifact to staging then production. Never commit keys into images or expose them to untrusted PR runs. Production deployment requires explicit authorization and recorded sign-off; no automatic deployment merely because tests pass. GitHub Actions Playwright uses `config.settings_local`. When `CI=true` and `IDENTITY_MFA_FERNET_KEY` is unset, the e2e scripts derive a throwaway Fernet key from `DJANGO_SECRET_KEY`. Staging and production must set a real key. The reverse proxy must overwrite `X-Forwarded-Proto`; staging and production trust that header for HTTPS redirects and Secure cookies.
 
 ## 5. Release runbook
 

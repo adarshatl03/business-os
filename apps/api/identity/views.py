@@ -134,10 +134,12 @@ def _rate_limited(exc: RateLimitExceeded, request: Request) -> Response:
     return response
 
 
-def _validation_error(exc: DjangoValidationError) -> ValidationError:
+def _validation_error(exc: DjangoValidationError, *, field: str | None = None) -> ValidationError:
     if hasattr(exc, "message_dict"):
         return ValidationError(exc.message_dict)
     messages = exc.messages if hasattr(exc, "messages") else [str(exc)]
+    if field is not None:
+        return ValidationError({field: messages})
     return ValidationError({"non_field_errors": messages})
 
 
@@ -158,7 +160,7 @@ class RegisterView(CsrfProtectedAPIView):
         except RateLimitExceeded as exc:
             return _rate_limited(exc, request)
         except DjangoValidationError as exc:
-            raise _validation_error(exc) from exc
+            raise _validation_error(exc, field="password") from exc
         return Response(
             AcceptedSerializer(
                 {
@@ -481,7 +483,7 @@ class ResetPasswordView(CsrfProtectedAPIView):
         except ResetFailed as exc:
             raise ValidationError({"token": [str(exc) or SAFE_RESET_FAILURE]}) from exc
         except DjangoValidationError as exc:
-            raise _validation_error(exc) from exc
+            raise _validation_error(exc, field="password") from exc
         return Response(
             ResetSerializer(
                 {

@@ -33,8 +33,13 @@ def safe_exception_handler(exc, context):
         )
 
     code = "VALIDATION_FAILED" if response.status_code == 400 else "REQUEST_FAILED"
-    if getattr(exc, "default_code", "") == "TENANT_CONTEXT_INVALID":
+    default_code = str(getattr(exc, "default_code", "") or "")
+    if default_code == "TENANT_CONTEXT_INVALID":
         code = "TENANT_CONTEXT_INVALID"
+    elif default_code == "mfa_already_enabled":
+        code = "MFA_ALREADY_ENABLED"
+    elif default_code == "UNIQUE_CONFLICT":
+        code = "UNIQUE_CONFLICT"
     if response.status_code == 401:
         code = "AUTH_REQUIRED"
     elif response.status_code == 403:
@@ -59,17 +64,24 @@ def safe_exception_handler(exc, context):
             if field == "non_field_errors":
                 continue
             if isinstance(errors, list) and errors:
+                message_text = str(errors[0])
                 fields.append(
                     {
                         "field": str(field),
-                        "code": "INVALID_FORMAT",
-                        "message": str(errors[0]),
+                        "fieldId": str(field),
+                        "code": (
+                            "REQUIRED"
+                            if message_text == "This field is required."
+                            else "INVALID_FORMAT"
+                        ),
+                        "message": message_text,
                     }
                 )
             elif errors:
                 fields.append(
                     {
                         "field": str(field),
+                        "fieldId": str(field),
                         "code": "INVALID_FORMAT",
                         "message": str(errors),
                     }

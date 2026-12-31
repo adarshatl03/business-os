@@ -225,6 +225,7 @@ class PasswordResetApiTests(TestCase):
             format="json",
         )
         self.assertEqual(weak.status_code, 400)
+        self.assertEqual(weak.json()["error"]["fields"][0]["fieldId"], "password")
         retry = APIClient().post(
             "/api/v1/auth/password/reset",
             {"token": raw_token, "password": self.new_password},

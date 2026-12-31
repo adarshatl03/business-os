@@ -15,7 +15,7 @@ Privileged MFA is implemented with TOTP. Verification needs the original secret,
 - Encrypt TOTP secrets with Fernet using `IDENTITY_MFA_FERNET_KEY`
 - Return the plaintext secret only during enrollment
 - Keep recovery codes as digests
-- Fail closed if the key is missing or the stored value cannot be decrypted
+- Fail closed if the key is missing, invalid, or the stored value cannot be decrypted
 
 ## Alternatives considered
 
@@ -25,7 +25,7 @@ Privileged MFA is implemented with TOTP. Verification needs the original secret,
 
 ## Consequences and risks
 
-Losing or rotating `IDENTITY_MFA_FERNET_KEY` without re-encrypting stored secrets requires operator MFA reset. Local, CI-adjacent e2e and deployed environments must set the key. Tests derive a key from `DJANGO_SECRET_KEY` only in `config.settings_test`.
+Losing or rotating `IDENTITY_MFA_FERNET_KEY` without re-encrypting stored secrets requires operator MFA reset. Local and deployed environments must set a valid Fernet key. Tests derive a key from `DJANGO_SECRET_KEY` in `config.settings_test`. GitHub Actions e2e derives a throwaway key when `CI=true` and the Fernet key is unset.
 
 ## Verification / acceptance
 

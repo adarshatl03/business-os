@@ -27,6 +27,8 @@ export DATABASE_URL="$E2E_DATABASE_URL"
 export DJANGO_SECRET_KEY="${DJANGO_SECRET_KEY:?'Set DJANGO_SECRET_KEY before running e2e.'}"
 export DJANGO_ALLOWED_HOSTS="${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}"
 export DJANGO_SETTINGS_MODULE=config.settings_local
+# shellcheck disable=SC1091
+source "$ROOT/infrastructure/scripts/ensure-mfa-key.sh"
 
 WEB_PORT="${E2E_WEB_PORT:-3010}"
 API_PORT="${E2E_API_PORT:-8010}"

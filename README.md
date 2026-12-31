@@ -55,7 +55,7 @@ This is not a working purchase workflow. Signup, verification, session login, pa
 
 These commands were run on Linux WSL with Python 3.14.4, Node 24.24.0 and npm 11.21.3. Re-run them after checkout; do not assume they pass on another machine until repeated.
 
-Copy `.env.example` to `.env` for local values. Do not commit `.env`.
+Copy `.env.example` to `.env` for local values. Replace `IDENTITY_MFA_FERNET_KEY` with a generated Fernet key before starting the API. Do not commit `.env`.
 
 PostgreSQL:
 
@@ -73,6 +73,7 @@ apps/api/.venv/bin/pip install -r apps/api/requirements-dev.txt
 export DJANGO_SECRET_KEY='replace-with-a-long-local-only-secret'
 export DJANGO_DEBUG=true
 export DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+export IDENTITY_MFA_FERNET_KEY="$(apps/api/.venv/bin/python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")"
 export DATABASE_URL='postgres://businessos:businessos@127.0.0.1:54329/businessos'
 export DJANGO_SETTINGS_MODULE=config.settings_local
 apps/api/.venv/bin/python apps/api/manage.py check
@@ -120,7 +121,7 @@ infrastructure/scripts/e2e.sh
 
 `e2e.sh` creates the isolated `businessos_e2e` database from `DATABASE_URL`, builds the web app, starts the API on port 8010 and the web app on port 3010, then runs Chromium tests, including two-tenant organization isolation.
 
-GitHub Actions workflow `.github/workflows/ci.yml` runs the same checks on `develop`, `main` and pull requests with `contents: read` permissions. It uses ephemeral PostgreSQL, CI-only placeholder credentials and no deploy secrets. `config.settings_test` refuses SQLite. Automated API tests require PostgreSQL.
+GitHub Actions workflow `.github/workflows/ci.yml` runs the same checks on `develop`, `main` and pull requests with `contents: read` permissions. It uses ephemeral PostgreSQL, CI-only placeholder credentials and no deploy secrets. `config.settings_test` refuses SQLite. Automated API tests require PostgreSQL. Playwright uses `config.settings_local` and derives a throwaway MFA key when `CI=true` and `IDENTITY_MFA_FERNET_KEY` is unset.
 
 Destructive local reset:
 
@@ -130,7 +131,7 @@ RESET_CONFIRM=yes infrastructure/scripts/reset-local.sh
 
 That command deletes the local `businessos_postgres_data` volume. It does not touch remote databases.
 
-SQLite remains bootstrap-only when `DATABASE_URL` is unset. Integration tests and seed require PostgreSQL. `develop` was pushed at `cd8d638`; GitHub Actions results still need to be read from the private repository. See [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md) for setup, migrations, tests and troubleshooting.
+SQLite remains bootstrap-only when `DATABASE_URL` is unset. Integration tests and seed require PostgreSQL. `develop` was pushed at `3b3b8f9`; GitHub Actions results still need to be read from the private repository. See [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md) for setup, migrations, tests and troubleshooting.
 
 ## Delivery strategy
 

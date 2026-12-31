@@ -81,6 +81,15 @@ class SessionApiTests(TestCase):
             self.assertEqual(response.json()["error"]["code"], "AUTH_REQUIRED")
             self.assertEqual(response.json()["error"]["message"], "Invalid email or password.")
 
+    def test_csrf_cookie_is_httponly(self) -> None:
+        client = APIClient(enforce_csrf_checks=True)
+        response = client.get("/api/v1/auth/csrf")
+        self.assertEqual(response.status_code, 200)
+        cookie = response.cookies["csrftoken"]
+        self.assertTrue(cookie["httponly"])
+        self.assertEqual(cookie["samesite"], "Lax")
+        self.assertTrue(response.json()["csrfToken"])
+
     def test_login_without_csrf_is_rejected(self) -> None:
         client = APIClient(enforce_csrf_checks=True)
         response = client.post(

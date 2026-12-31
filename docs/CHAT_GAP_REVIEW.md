@@ -17,7 +17,7 @@ The last ChatGPT documentation package listed these remaining gaps.
 |---|---|---|
 | Actual repository initialization | Done | `apps/web`, `apps/api`, Compose, scripts, CI workflow, proprietary license |
 | Dependency version selection | Done | ADR-009; Python 3.14.4, Django 6.1.4, Next.js 16.5.3 and lockfiles |
-| ADR approval | Partial | ADR-001 through ADR-009 accepted. ADR-010 identity remains Proposed |
+| ADR approval | Partial | ADR-001 through ADR-009 accepted. ADR-010 identity and ADR-011 MFA secret encryption remain Proposed |
 | FormixUI audit | Partial | [FORMIXUI_AUDIT.md](FORMIXUI_AUDIT.md) exists and source was vendored. E02-08 is still unchecked pending founder confirmation |
 | Story-level effort estimates | Open | Stories still inherit epic prerequisites; no sprint estimates |
 | Customer validation | Open | E01 interviews, demos, paid-pilot evidence not done |
@@ -119,7 +119,7 @@ These were not explicit ChatGPT remaining gaps, but they now affect delivery:
 - Destructive local reset needs founder `RESET_CONFIRM=yes`.
 - Docker Desktop WSL integration for Ubuntu is enabled; native `/usr/bin/docker` works in a fresh WSL login shell. Scripts still fall back to the Windows engine if the Linux CLI cannot reach the socket.
 - GitHub branch protection is unset. `gh` 2.108.0 is installed at `~/.local/bin/gh` but is not authenticated.
-- Identity, tenancy and RLS work is on `origin/develop` at `cd8d638`. Later tenant metadata export, membership revocation, deletion-request, operator lifecycle, MFA hardening and secret-encryption work is still local and uncommitted. E04-10 CI results for the pushed commit are unread because the private Actions API returns 404 without GitHub authentication.
+- Identity, tenancy, RLS, operator lifecycle, MFA hardening and secret-encryption work is on `origin/develop` at `3b3b8f9`. Later CI Fernet-key derivation, invalid-key fail-closed, default-deny API permissions, staging CSRF/TLS settings, CSP headers, `fieldId` validation errors, staging/production proxy SSL awareness, HttpOnly CSRF cookies and API `Cache-Control: no-store` are in the current develop tree for this commit/push. E04-10 CI results remain unread because the private Actions API returns 404 without GitHub authentication. After `3b3b8f9`, CI Playwright would fail closed without `IDENTITY_MFA_FERNET_KEY`; the follow-on derives a throwaway CI key.
 - Git author identity is unset in this environment.
 - Runtime DB role is `businessos_app`; migrate/seed still use the owner role.
 - Invitation accept needed a reviewed security-definer lookup because RLS hides invitation rows without tenant context.
@@ -128,7 +128,7 @@ These were not explicit ChatGPT remaining gaps, but they now affect delivery:
 - E06-12 cannot finish until record joins and tenant exports exist.
 - E05 and E06 parent stories remain incomplete even where child tasks are ticked.
 - E07 cannot honestly start until E06 isolation evidence is complete.
-- ChatGPT listed eight ADRs. This repo added ADR-009 pinned runtimes and ADR-010 email identity.
+- ChatGPT listed eight ADRs. This repo added ADR-009 pinned runtimes, ADR-010 email identity and ADR-011 MFA secret encryption.
 - ChatGPT assumed FormixUI reuse. This chat vendored native-control source and banned the package dependency.
 
 ## 6. Documentation deltas from the ChatGPT package
@@ -139,6 +139,7 @@ This chat added or materially changed:
 
 - [ADR-009](adr/0009-pinned-runtimes-and-packages.md)
 - [ADR-010](adr/0010-global-email-identity.md)
+- [ADR-011](adr/0011-mfa-secret-encryption.md)
 - [FORMIXUI_AUDIT.md](FORMIXUI_AUDIT.md)
 - [LOCAL_SETUP.md](LOCAL_SETUP.md)
 - [MFA.md](MFA.md)
@@ -151,14 +152,14 @@ This chat added or materially changed:
 Engineering, still synthetic-only:
 
 1. Finish E06-12 after record joins and record/file export paths exist, or keep E06 open and do not start E07 until isolation evidence is complete.
-2. Read GitHub Actions for E04-10 after authenticating `gh` or opening the private Actions page. `develop` is already pushed at `cd8d638`.
+2. Read GitHub Actions for E04-10 after authenticating `gh` or opening the private Actions page. `develop` was previously pushed at `3b3b8f9`. After this hardening is on the remote, CI Playwright can derive the throwaway Fernet key.
 3. Keep E07 as the next isolation/authorization epic after E06.
 
 Founder-side, from [FOUNDER_BLOCKERS.md](FOUNDER_BLOCKERS.md):
 
 1. Branch protection / GitHub admin
 2. Commit and push authorization
-3. ADR-010 decision
+3. ADR-010 and ADR-011 decisions
 4. Local DB reset authorization if the default database should be repaired
 5. E01/E02 discovery, IP, privacy and PRD review before any real-data claim
 

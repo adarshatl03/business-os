@@ -94,6 +94,7 @@ class AuthApiTests(TestCase):
         self.assertEqual(first.status_code, 200)
         self.assertEqual(second.status_code, 400)
         self.assertEqual(second.json()["error"]["code"], "VALIDATION_FAILED")
+        self.assertEqual(second.json()["error"]["fields"][0]["fieldId"], "token")
         self.assertEqual(
             second.json()["error"]["fields"][0]["message"],
             "The verification token is invalid or expired.",
@@ -182,5 +183,27 @@ class AuthApiTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["error"]["code"], "VALIDATION_FAILED")
         self.assertEqual(response.json()["error"]["requestId"], "req-invalid-01")
+        field_ids = {item["fieldId"] for item in response.json()["error"]["fields"]}
+        self.assertEqual(field_ids, {"email"})
         self.assertEqual(User.objects.count(), 0)
         self.assertEqual(len(mail.outbox), 0)
+
+    def test_weak_register_password_uses_password_field_id(self) -> None:
+        response = self.client.post(
+            "/api/v1/auth/register",
+            {"email": "weak@example.com", "password": "short"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"]["code"], "VALIDATION_FAILED")
+        self.assertEqual(response.json()["error"]["fields"][0]["fieldId"], "password")
+        self.assertEqual(User.objects.count(), 0)
+
+    def test_missing_register_fields_use_required_code(self) -> None:
+        response = self.client.post("/api/v1/auth/register", {}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"]["code"], "VALIDATION_FAILED")
+        codes = {item["code"] for item in response.json()["error"]["fields"]}
+        field_ids = {item["fieldId"] for item in response.json()["error"]["fields"]}
+        self.assertEqual(codes, {"REQUIRED"})
+        self.assertEqual(field_ids, {"email", "password"})

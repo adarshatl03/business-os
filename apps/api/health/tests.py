@@ -1,5 +1,9 @@
+import os
+import subprocess
+import sys
 from pathlib import Path
 
+from django.conf import settings
 from django.db import connection
 from django.test import SimpleTestCase, TestCase, override_settings
 from drf_spectacular.generators import SchemaGenerator
@@ -38,6 +42,16 @@ class HealthViewTests(SimpleTestCase):
         self.assertEqual(response["X-Content-Type-Options"], "nosniff")
         self.assertEqual(response["X-Frame-Options"], "DENY")
         self.assertEqual(response["Referrer-Policy"], "same-origin")
+        self.assertEqual(
+            response["Content-Security-Policy"],
+            "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+        )
+        self.assertEqual(
+            response["Permissions-Policy"],
+            "camera=(), microphone=(), geolocation=()",
+        )
+        self.assertEqual(response["Cache-Control"], "no-store")
+        self.assertEqual(response["Cross-Origin-Resource-Policy"], "same-origin")
         _validator_for("Health").validate(response.json())
 
     def test_request_log_includes_request_id_and_omits_secrets(self) -> None:
@@ -119,6 +133,15 @@ class HealthViewTests(SimpleTestCase):
         )
         self.assertEqual(payload["info"]["title"], "BusinessOS API")
 
+    def test_api_defaults_to_authenticated_access(self) -> None:
+        self.assertEqual(
+            settings.REST_FRAMEWORK["DEFAULT_PERMISSION_CLASSES"],
+            ["rest_framework.permissions.IsAuthenticated"],
+        )
+        anonymous = self.client.get("/api/v1/organizations")
+        self.assertEqual(anonymous.status_code, 401)
+        self.assertEqual(anonymous.json()["error"]["code"], "AUTH_REQUIRED")
+
 
 @override_settings(ROOT_URLCONF="config.urls")
 class ReadyViewTests(TestCase):
@@ -136,6 +159,50 @@ class ReadyViewTests(TestCase):
         self.assertEqual(response.json()["requestId"], "req-ready-01")
         self.assertEqual(response["X-Request-Id"], "req-ready-01")
         _validator_for("Ready").validate(response.json())
+
+
+def _setup_deployed_settings(
+    module: str, *, csrf_origins: str | None
+) -> subprocess.CompletedProcess[str]:
+    env = os.environ.copy()
+    env["DJANGO_SETTINGS_MODULE"] = module
+    env["IDENTITY_MFA_FERNET_KEY"] = settings.IDENTITY_MFA_FERNET_KEY
+    if csrf_origins is None:
+        env.pop("CSRF_TRUSTED_ORIGINS", None)
+    else:
+        env["CSRF_TRUSTED_ORIGINS"] = csrf_origins
+    return subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import django; django.setup(); "
+                "from django.conf import settings; "
+                "print(settings.SESSION_COOKIE_SECURE, settings.CSRF_COOKIE_SECURE, "
+                "settings.SECURE_SSL_REDIRECT, ','.join(settings.CSRF_TRUSTED_ORIGINS), "
+                "settings.SECURE_PROXY_SSL_HEADER)"
+            ),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+
+class DeployedSettingsTests(SimpleTestCase):
+    def test_staging_and_production_require_csrf_origins_and_secure_cookies(self) -> None:
+        for module in ("config.settings_staging", "config.settings_production"):
+            missing = _setup_deployed_settings(module, csrf_origins=None)
+            self.assertNotEqual(missing.returncode, 0, module)
+            self.assertIn("CSRF_TRUSTED_ORIGINS must be set", missing.stderr)
+
+            loaded = _setup_deployed_settings(module, csrf_origins="https://app.example.test")
+            self.assertEqual(loaded.returncode, 0, loaded.stderr)
+            self.assertEqual(
+                loaded.stdout.strip(),
+                "True True True https://app.example.test ('HTTP_X_FORWARDED_PROTO', 'https')",
+            )
 
 
 class OpenApiContractTests(SimpleTestCase):

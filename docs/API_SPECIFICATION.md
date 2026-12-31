@@ -67,7 +67,7 @@ See the error shape below. `VALIDATION_FAILED` uses HTTP 400. Each field error h
 }
 ```
 
-Stable codes: `AUTH_REQUIRED`, `FORBIDDEN`, `NOT_FOUND`, `TENANT_CONTEXT_INVALID`, `VALIDATION_FAILED`, `RATE_LIMITED`, `SCHEMA_VERSION_CONFLICT`, `RECORD_VERSION_CONFLICT`, `UNIQUE_CONFLICT`, `DRAFT_REVISION_CONFLICT`, `INVALID_TRANSITION`, `NO_MATCHING_GUARD`, `AMBIGUOUS_GUARD`, `TASK_ALREADY_CLOSED`, `IDEMPOTENCY_KEY_REUSED`, `DEPENDENCY_EXISTS`, `ENTITLEMENT_REQUIRED`, `QUOTA_EXCEEDED`, `JOB_NOT_READY`, `MAINTENANCE`. Field-level messages and conflicts must not disclose invisible field values or identifiers. Re-check permission before returning an idempotent receipt.
+Stable codes: `AUTH_REQUIRED`, `FORBIDDEN`, `NOT_FOUND`, `TENANT_CONTEXT_INVALID`, `VALIDATION_FAILED`, `MFA_ALREADY_ENABLED`, `RATE_LIMITED`, `SCHEMA_VERSION_CONFLICT`, `RECORD_VERSION_CONFLICT`, `UNIQUE_CONFLICT`, `DRAFT_REVISION_CONFLICT`, `INVALID_TRANSITION`, `NO_MATCHING_GUARD`, `AMBIGUOUS_GUARD`, `TASK_ALREADY_CLOSED`, `IDEMPOTENCY_KEY_REUSED`, `DEPENDENCY_EXISTS`, `ENTITLEMENT_REQUIRED`, `QUOTA_EXCEEDED`, `JOB_NOT_READY`, `MAINTENANCE`. Implemented identity and tenancy validation errors include `fieldId` using the serializer field name until canonical metadata field UUIDs exist. Compatible clients may also read `field`. Field-level messages and conflicts must not disclose invisible field values or identifiers. Re-check permission before returning an idempotent receipt.
 
 ## 2. Proposed endpoint inventory
 

@@ -63,6 +63,7 @@ class MfaApiTests(TestCase):
             format="json",
         )
         self.assertEqual(replay_confirm.status_code, 400)
+        self.assertEqual(replay_confirm.json()["error"]["code"], "MFA_ALREADY_ENABLED")
         self.assertEqual(replay_confirm.json()["error"]["message"], "MFA is already enabled.")
         self.assertEqual(MfaRecoveryCode.objects.filter(user=self.user).count(), 8)
 
@@ -199,7 +200,7 @@ class MfaApiTests(TestCase):
         client.credentials(HTTP_X_CSRFTOKEN=csrf.json()["csrfToken"])
         blocked = client.post("/api/v1/auth/mfa/enroll", format="json")
         self.assertEqual(blocked.status_code, 400)
-        self.assertEqual(blocked.json()["error"]["code"], "VALIDATION_FAILED")
+        self.assertEqual(blocked.json()["error"]["code"], "MFA_ALREADY_ENABLED")
         self.assertEqual(blocked.json()["error"]["message"], "MFA is already enabled.")
         self.user.refresh_from_db()
         self.assertTrue(self.user.mfa_enabled)
