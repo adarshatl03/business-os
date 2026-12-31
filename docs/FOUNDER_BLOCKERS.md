@@ -25,8 +25,8 @@ Engineering work such as E06-12 record/export isolation tests is not listed here
 
 These currently block repository protection, CI evidence, local DB repair, or architecture sign-off.
 
-- [ ] **E04-01 branch protection.** Enable branch protection on `develop`/`main` in GitHub. This private repo is on GitHub Free, so rulesets are not enforced until GitHub Pro or Team. Keep the repository private.
-- [ ] **Install or authorize GitHub admin tooling.** Either install and authenticate `gh` for `adarshatl03/business-os`, or set branch protection yourself in the GitHub UI.
+- [ ] **E04-01 branch protection.** Enable branch protection on `develop`/`main` in GitHub. Recorded from the public API on 2026-12-31: repository is public; ruleset `protect-develop-main` is active on `develop` and `main` with deletion restricted, force-push blocked, and pull request required. Tick this box yourself. Required CI checks should wait until Actions is green.
+- [ ] **Install or authorize GitHub admin tooling.** `gh` is still unauthenticated. Public repository and Actions pages are readable without it. Authenticate `gh` if you want the agent to open pull requests.
 - [ ] **Authorize commit of the current tree.** You asked to commit and push. Identity, tenancy, RLS, UI, operator lifecycle, MFA hardening and secret-encryption work was committed and pushed as `3b3b8f9`. This request includes the later CI Fernet-key derivation, invalid-key fail-closed, default-deny API permissions, staging CSRF/TLS settings, CSP headers, `fieldId` validation errors, staging/production proxy SSL awareness, HttpOnly CSRF cookies and API `Cache-Control: no-store`.
 - [ ] **Authorize push after commit.** You asked to push. `3b3b8f9` is on `origin/develop`. GitHub Actions for E04-10 still need a readable Actions result.
 - [ ] **Set local Git author identity if you want commits under your name.** This environment currently has no `user.name` or `user.email` in Git config. Do not ask the agent to write Git config unless you explicitly want that.
