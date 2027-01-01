@@ -127,3 +127,90 @@ class LookupSearchResponseSerializer(serializers.Serializer):
     hasMore = serializers.BooleanField()
     nextCursor = serializers.CharField(allow_null=True)
     requestId = serializers.CharField(allow_blank=True)
+
+
+class ImportMappingColumnSerializer(serializers.Serializer):
+    header = serializers.CharField()
+    fieldId = serializers.UUIDField()
+
+
+class ImportMappingSerializer(serializers.Serializer):
+    formatVersion = serializers.IntegerField()
+    columns = ImportMappingColumnSerializer(many=True)
+
+
+class ImportableFieldSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    alias = serializers.CharField()
+    label = serializers.CharField()
+    fieldType = serializers.CharField()
+
+
+class ImportRowErrorSerializer(serializers.Serializer):
+    row = serializers.IntegerField()
+    header = serializers.CharField(allow_null=True)
+    fieldId = serializers.UUIDField(allow_null=True)
+    message = serializers.CharField()
+
+
+class ImportDuplicateCandidateSerializer(serializers.Serializer):
+    row = serializers.IntegerField()
+    header = serializers.CharField(allow_null=True)
+    fieldId = serializers.UUIDField()
+    kind = serializers.CharField()
+    otherRow = serializers.IntegerField(required=False)
+
+
+class ImportValidationSerializer(serializers.Serializer):
+    validRowCount = serializers.IntegerField()
+    invalidRowCount = serializers.IntegerField()
+    errorCount = serializers.IntegerField()
+    errors = ImportRowErrorSerializer(many=True)
+    errorsTruncated = serializers.BooleanField()
+    duplicateCandidateCount = serializers.IntegerField()
+    duplicateCandidates = ImportDuplicateCandidateSerializer(many=True)
+    recordsCommitted = serializers.BooleanField()
+
+
+class ImportPolicySerializer(serializers.Serializer):
+    formatVersion = serializers.IntegerField()
+    writeMode = serializers.CharField()
+    upsert = serializers.BooleanField()
+    matchingKey = serializers.CharField(allow_null=True)
+    uniqueCollision = serializers.CharField()
+    atomicity = serializers.CharField()
+    partialMode = serializers.BooleanField()
+    previewUploadIdempotency = serializers.CharField()
+    mappingUpdate = serializers.CharField()
+    commitIdempotency = serializers.CharField()
+    commitRetry = serializers.CharField()
+
+
+class ImportPreviewSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    organizationId = serializers.UUIDField()
+    entityId = serializers.UUIDField()
+    schemaVersionId = serializers.UUIDField()
+    filename = serializers.CharField()
+    format = serializers.CharField()
+    encoding = serializers.CharField(allow_null=True)
+    status = serializers.CharField()
+    byteSize = serializers.IntegerField()
+    rowCount = serializers.IntegerField()
+    headers = serializers.ListField(child=serializers.CharField())
+    previewRows = serializers.ListField(child=serializers.ListField(child=serializers.CharField()))
+    mapping = ImportMappingSerializer(allow_null=True)
+    suggestedMapping = ImportMappingSerializer(allow_null=True)
+    unmappedHeaders = serializers.ListField(child=serializers.CharField())
+    importableFields = ImportableFieldSerializer(many=True)
+    expiresAt = serializers.DateTimeField()
+    createdAt = serializers.DateTimeField()
+    updatedAt = serializers.DateTimeField()
+    recordsCommitted = serializers.BooleanField()
+    validation = ImportValidationSerializer(allow_null=True)
+    policy = ImportPolicySerializer()
+    requestId = serializers.CharField(allow_blank=True)
+
+
+class ImportPreviewMappingUpdateSerializer(serializers.Serializer):
+    mapping = ImportMappingSerializer()

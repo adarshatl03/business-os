@@ -191,6 +191,8 @@ class TenantRlsTests(TransactionTestCase):
                 self.assertEqual(cursor.fetchone()[0], 0)
                 cursor.execute("SELECT count(*) FROM records_savedfilter")
                 self.assertEqual(cursor.fetchone()[0], 0)
+                cursor.execute("SELECT count(*) FROM records_importpreview")
+                self.assertEqual(cursor.fetchone()[0], 0)
                 cursor.execute("SELECT count(*) FROM files_storedfile")
                 self.assertEqual(cursor.fetchone()[0], 0)
                 cursor.execute("SELECT count(*) FROM files_recordattachment")

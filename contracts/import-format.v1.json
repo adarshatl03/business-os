@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "formats": ["csv", "xlsx"],
+  "encodings": ["utf-8", "utf-8-sig"],
+  "csvDelimiter": ",",
+  "limits": {
+    "maxBytes": 10485760,
+    "maxRows": 10000,
+    "maxColumns": 100,
+    "maxCellChars": 20000,
+    "maxXlsxEntries": 64,
+    "maxXlsxUncompressedBytes": 52428800
+  },
+  "rejectedExtensions": [".xls", ".xlsm", ".xlsb", ".ods"],
+  "date": "YYYY-MM-DD",
+  "time": "HH:MM:SS or HH:MM",
+  "datetime": "RFC 3339 with timezone, or naive YYYY-MM-DDTHH:MM:SS interpreted in the organization timezone",
+  "decimal": "canonical decimal string; scale padding allowed; excess scale rejected",
+  "boolean": ["true", "false", "yes", "no", "1", "0"],
+  "choice": "option UUID or unique active option label",
+  "multiChoiceSeparator": ";",
+  "emptyCell": "missing",
+  "mapping": {
+    "formatVersion": 1,
+    "requiredKeys": ["formatVersion", "columns"],
+    "columnKeys": ["header", "fieldId"]
+  }
+}

@@ -1968,6 +1968,352 @@
         ],
         "type": "string"
       },
+      "ImportDuplicateCandidate": {
+        "properties": {
+          "fieldId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "header": {
+            "nullable": true,
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "otherRow": {
+            "type": "integer"
+          },
+          "row": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fieldId",
+          "header",
+          "kind",
+          "row"
+        ],
+        "type": "object"
+      },
+      "ImportMapping": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ImportMappingColumn"
+            },
+            "type": "array"
+          },
+          "formatVersion": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "columns",
+          "formatVersion"
+        ],
+        "type": "object"
+      },
+      "ImportMappingColumn": {
+        "properties": {
+          "fieldId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "header": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fieldId",
+          "header"
+        ],
+        "type": "object"
+      },
+      "ImportPolicy": {
+        "properties": {
+          "atomicity": {
+            "type": "string"
+          },
+          "commitIdempotency": {
+            "type": "string"
+          },
+          "commitRetry": {
+            "type": "string"
+          },
+          "formatVersion": {
+            "type": "integer"
+          },
+          "mappingUpdate": {
+            "type": "string"
+          },
+          "matchingKey": {
+            "nullable": true,
+            "type": "string"
+          },
+          "partialMode": {
+            "type": "boolean"
+          },
+          "previewUploadIdempotency": {
+            "type": "string"
+          },
+          "uniqueCollision": {
+            "type": "string"
+          },
+          "upsert": {
+            "type": "boolean"
+          },
+          "writeMode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "atomicity",
+          "commitIdempotency",
+          "commitRetry",
+          "formatVersion",
+          "mappingUpdate",
+          "matchingKey",
+          "partialMode",
+          "previewUploadIdempotency",
+          "uniqueCollision",
+          "upsert",
+          "writeMode"
+        ],
+        "type": "object"
+      },
+      "ImportPreview": {
+        "properties": {
+          "byteSize": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "encoding": {
+            "nullable": true,
+            "type": "string"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "importableFields": {
+            "items": {
+              "$ref": "#/components/schemas/ImportableField"
+            },
+            "type": "array"
+          },
+          "mapping": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImportMapping"
+              }
+            ],
+            "nullable": true
+          },
+          "organizationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/ImportPolicy"
+          },
+          "previewRows": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "recordsCommitted": {
+            "type": "boolean"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "rowCount": {
+            "type": "integer"
+          },
+          "schemaVersionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "suggestedMapping": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImportMapping"
+              }
+            ],
+            "nullable": true
+          },
+          "unmappedHeaders": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "validation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImportValidation"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "byteSize",
+          "createdAt",
+          "encoding",
+          "entityId",
+          "expiresAt",
+          "filename",
+          "format",
+          "headers",
+          "id",
+          "importableFields",
+          "mapping",
+          "organizationId",
+          "policy",
+          "previewRows",
+          "recordsCommitted",
+          "requestId",
+          "rowCount",
+          "schemaVersionId",
+          "status",
+          "suggestedMapping",
+          "unmappedHeaders",
+          "updatedAt",
+          "validation"
+        ],
+        "type": "object"
+      },
+      "ImportRowError": {
+        "properties": {
+          "fieldId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "header": {
+            "nullable": true,
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "row": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fieldId",
+          "header",
+          "message",
+          "row"
+        ],
+        "type": "object"
+      },
+      "ImportValidation": {
+        "properties": {
+          "duplicateCandidateCount": {
+            "type": "integer"
+          },
+          "duplicateCandidates": {
+            "items": {
+              "$ref": "#/components/schemas/ImportDuplicateCandidate"
+            },
+            "type": "array"
+          },
+          "errorCount": {
+            "type": "integer"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ImportRowError"
+            },
+            "type": "array"
+          },
+          "errorsTruncated": {
+            "type": "boolean"
+          },
+          "invalidRowCount": {
+            "type": "integer"
+          },
+          "recordsCommitted": {
+            "type": "boolean"
+          },
+          "validRowCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "duplicateCandidateCount",
+          "duplicateCandidates",
+          "errorCount",
+          "errors",
+          "errorsTruncated",
+          "invalidRowCount",
+          "recordsCommitted",
+          "validRowCount"
+        ],
+        "type": "object"
+      },
+      "ImportableField": {
+        "properties": {
+          "alias": {
+            "type": "string"
+          },
+          "fieldType": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "alias",
+          "fieldType",
+          "id",
+          "label"
+        ],
+        "type": "object"
+      },
       "Invitation": {
         "properties": {
           "email": {
@@ -3219,6 +3565,14 @@
             "type": "integer"
           },
           "selection": {}
+        },
+        "type": "object"
+      },
+      "PatchedImportPreviewMappingUpdate": {
+        "properties": {
+          "mapping": {
+            "$ref": "#/components/schemas/ImportMapping"
+          }
         },
         "type": "object"
       },
@@ -8954,6 +9308,72 @@
         ]
       }
     },
+    "/api/v1/organizations/{organization_id}/entities/{entity_id}/imports": {
+      "post": {
+        "operationId": "organizations_entities_imports_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  },
+                  "mapping": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreview"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
     "/api/v1/organizations/{organization_id}/entities/{entity_id}/lookups": {
       "get": {
         "operationId": "organizations_entities_lookups_retrieve",
@@ -9530,6 +9950,113 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FileUploadFinalizeResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/imports/{import_id}": {
+      "get": {
+        "operationId": "organizations_imports_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreview"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      },
+      "patch": {
+        "operationId": "organizations_imports_partial_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedImportPreviewMappingUpdate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedImportPreviewMappingUpdate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedImportPreviewMappingUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreview"
                 }
               }
             },

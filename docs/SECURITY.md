@@ -62,7 +62,7 @@ Team/department record scope is not a pilot default. Purchase department is a ch
 
 - Hidden or unreadable fields are omitted from API responses, history, exports, notifications and error payloads.
 - Unreadable fields cannot be used in user-visible filters, sorts, grouping, search, aggregates or lookup displays that would reveal values.
-- Write requires field `write` and a non-hidden state. Direct API, import, bulk update and workflow edits use the same mask.
+- Write requires field `write` and a non-hidden state. Direct API, import, bulk update and workflow edits use the same mask. Import preview mapping lists only writable non-system, non-attachment fields and omits hidden field IDs. Mapped preview reuses record create defaults, field write checks and `validate_record_write`.
 - A trusted workflow guard may read a hidden field only when the workflow definition explicitly authorizes that evaluation and the result does not disclose the value to an unauthorized actor.
 - Historical revisions re-apply current field masks.
 - Implemented record and query API masks live in `policy.field_masks`. HTTP query rejects unreadable filter, sort and select fields. Lookup search labels use only readable searchable text fields. Missing field rows hide the field. Field create seeds employee write (read for read-only/system fields), manager read and auditor read. Owner and builder receive no default field rows. Hidden field IDs are omitted from record error payloads. Import, bulk and workflow paths must use the same helpers when those modules land.

@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "writeMode": "create",
+  "upsert": false,
+  "matchingKey": null,
+  "uniqueCollision": "reject",
+  "atomicity": "all_or_nothing",
+  "partialMode": false,
+  "previewUploadIdempotency": "none",
+  "mappingUpdate": "last_write_wins",
+  "commitIdempotency": "required",
+  "commitRetry": "same Idempotency-Key and payload replay the recorded outcome; a different payload returns 409 IDEMPOTENCY_KEY_REUSED"
+}

@@ -556,3 +556,118 @@ class SavedFilter(models.Model):
     def save(self, *args, **kwargs) -> None:  # type: ignore[no-untyped-def]
         self.full_clean()
         super().save(*args, **kwargs)
+
+
+class ImportPreview(models.Model):
+    """Actor-owned staged import. Preview never creates or updates records."""
+
+    class Status(models.TextChoices):
+        PREVIEW = "preview", "Preview"
+
+    class SourceFormat(models.TextChoices):
+        CSV = "csv", "CSV"
+        XLSX = "xlsx", "XLSX"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(
+        Organization,
+        on_delete=models.CASCADE,
+        related_name="import_previews",
+    )
+    entity = models.ForeignKey(
+        Entity,
+        on_delete=models.CASCADE,
+        related_name="import_previews",
+    )
+    schema_version = models.ForeignKey(
+        EntityVersion,
+        on_delete=models.PROTECT,
+        related_name="import_previews",
+    )
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="import_previews",
+    )
+    filename = models.CharField(max_length=255)
+    source_format = models.CharField(max_length=8, choices=SourceFormat.choices)
+    encoding = models.CharField(max_length=32, blank=True, default="")
+    headers = models.JSONField(default=list)
+    rows = models.JSONField(default=list)
+    mapping = models.JSONField(null=True, blank=True)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PREVIEW)
+    byte_size = models.PositiveIntegerField()
+    row_count = models.PositiveIntegerField()
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "id"],
+                name="records_importpreview_org_id_uniq",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status="preview"),
+                name="records_importpreview_status_preview",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(source_format__in=["csv", "xlsx"]),
+                name="records_importpreview_format_valid",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(filename=""),
+                name="records_importpreview_filename_present",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(byte_size__gte=1),
+                name="records_importpreview_byte_size_positive",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["organization", "actor", "expires_at"],
+                name="records_imprev_actor_idx",
+            ),
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        self.filename = self.filename.strip()
+        if not self.filename:
+            raise ValidationError({"filename": "Enter an import filename."})
+        if self.status != self.Status.PREVIEW:
+            raise ValidationError({"status": "Import previews cannot be committed yet."})
+        if self.source_format not in self.SourceFormat.values:
+            raise ValidationError({"source_format": "Import format must be CSV or XLSX."})
+        if not isinstance(self.headers, list) or not self.headers:
+            raise ValidationError({"headers": "Import headers must be a non-empty list."})
+        if any(not isinstance(header, str) or not header.strip() for header in self.headers):
+            raise ValidationError({"headers": "Import headers must be non-empty strings."})
+        if len(set(self.headers)) != len(self.headers):
+            raise ValidationError({"headers": "Import headers must be unique."})
+        if not isinstance(self.rows, list):
+            raise ValidationError({"rows": "Import rows must be a list."})
+        if self.row_count != len(self.rows):
+            raise ValidationError({"row_count": "Import row count must match stored rows."})
+        width = len(self.headers)
+        for row in self.rows:
+            if not isinstance(row, list) or len(row) != width:
+                raise ValidationError({"rows": "Import rows must match the header width."})
+            if any(not isinstance(cell, str) for cell in row):
+                raise ValidationError({"rows": "Import cells must be strings."})
+        if self.mapping is not None and not isinstance(self.mapping, dict):
+            raise ValidationError({"mapping": "Import mapping must be an object."})
+        if self.byte_size < 1:
+            raise ValidationError({"byte_size": "Import size must be positive."})
+        if self.entity_id and self.entity.organization_id != self.organization_id:
+            raise ValidationError({"entity": "Entity must belong to this tenant."})
+        if self.schema_version_id and self.schema_version.entity_id != self.entity_id:
+            raise ValidationError({"schema_version": "Schema version must belong to this entity."})
+        if self.schema_version_id and self.schema_version.organization_id != self.organization_id:
+            raise ValidationError({"schema_version": "Schema version must belong to this tenant."})
+
+    def save(self, *args, **kwargs) -> None:  # type: ignore[no-untyped-def]
+        self.full_clean()
+        super().save(*args, **kwargs)

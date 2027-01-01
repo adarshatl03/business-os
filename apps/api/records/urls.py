@@ -1,5 +1,6 @@
 from django.urls import path
 
+from records.import_views import EntityImportCollectionView, ImportPreviewDetailView
 from records.views import (
     EntityDeletedRecordCollectionView,
     EntityRecordCollectionView,
@@ -37,6 +38,16 @@ urlpatterns = [
         "organizations/<uuid:organization_id>/entities/<uuid:entity_id>/schema",
         EntitySchemaView.as_view(),
         name="organization-entity-schema",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/entities/<uuid:entity_id>/imports",
+        EntityImportCollectionView.as_view(),
+        name="organization-entity-imports",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/imports/<uuid:import_id>",
+        ImportPreviewDetailView.as_view(),
+        name="organization-import-preview",
     ),
     path(
         "organizations/<uuid:organization_id>/lookups/users",

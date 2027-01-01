@@ -1303,7 +1303,7 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
 **Acceptance / definition of done:** Users can migrate spreadsheets with preview and row errors; exports contain only authorized data and safe cells.
 
-- [ ] **US-18-01 — Preview spreadsheet imports**
+- [x] **US-18-01 — Preview spreadsheet imports**
 
     **Type:** User story · **Priority:** P0 · **Parent:** `E18` · **Dependencies:** inherit epic prerequisites; refine cross-story dependencies before sprint commitment.
 
@@ -1316,10 +1316,10 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
     **Implementation tasks:**
 
-    - [ ] **E18-01** — Define supported CSV/XLSX formats, size/row caps, encodings, column mapping and timezone/decimal parsing rules.
-    - [ ] **E18-02** — Implement import upload and preview without committing records; map headers to stable field IDs.
-    - [ ] **E18-03** — Validate each row through the same server record/permission service; report row/column errors and duplicate candidates.
-    - [ ] **E18-04** — Define create versus upsert policy, matching key, all-or-nothing versus partial mode and retry/idempotency behavior.
+    - [x] **E18-01** — Define supported CSV/XLSX formats, size/row caps, encodings, column mapping and timezone/decimal parsing rules. Evidence: `records.import_format` accepts `.csv` UTF-8/UTF-8 BOM and `.xlsx` first-sheet tables, and rejects `.xls`/`.xlsm`/`.xlsb`/`.ods`, macros, formulas, non-UTF-8 CSV, files over 10 MiB, more than 10,000 data rows, more than 100 columns and cells over 20,000 characters. XLSX parsing bounds zip entries and uncompressed size and rejects DTDs. Mapping documents are format-version-1 `{header, fieldId}` lists; every header must map to a unique writable non-system, non-attachment field. Empty cells are missing. Dates stay `YYYY-MM-DD`. Naive datetimes use the organization timezone and store UTC. Decimal strings pad to field scale and reject excess scale. Choice cells accept an option UUID or a unique active label. Shared fixture `contracts/import-format.v1.json` is checked in Python and TypeScript. Import upload/preview is E18-02. Verified: `check.sh` exit 0, Pytest 535 passed including `records/test_import_format.py`; Vitest 106 passed including `import-format.test.ts`; OpenAPI matched. US-18-01 stays open.
+    - [x] **E18-02** — Implement import upload and preview without committing records; map headers to stable field IDs. Evidence: `POST /organizations/{organizationId}/entities/{entityId}/imports` requires `record.create`, CSRF and a published writable application, parses CSV/XLSX through `records.import_format`, stores an actor-owned `records_importpreview` row with FORCE RLS, suggests unique header matches to writable field IDs, and never creates records. `GET`/`PATCH /organizations/{organizationId}/imports/{importId}` return a bounded row sample and complete mapping. Hidden, system and read-only fields stay unmapped. Foreign, expired and other-actor preview IDs return 404. Verified: `check.sh` exit 0, Pytest 539 passed including `records/test_import_preview.py`; Vitest 106 passed; OpenAPI matched. US-18-01 stays open.
+    - [x] **E18-03** — Validate each row through the same server record/permission service; report row/column errors and duplicate candidates. Evidence: complete import mappings parse cells with `parse_import_cell`, then run `reject_unwritable_keys`, `apply_create_defaults` and `validate_record_write`. Preview returns spreadsheet row numbers, headers, field IDs and messages for invalid cells, plus existing and in-file unique duplicate candidates without record IDs. Hidden field errors stay scrubbed. Preview still creates no records. Verified: `check.sh` exit 0, Pytest 540 passed including `records/test_import_preview.py`; Vitest 106 passed; OpenAPI matched. US-18-01 stays open.
+    - [x] **E18-04** — Define create versus upsert policy, matching key, all-or-nothing versus partial mode and retry/idempotency behavior. Evidence: `contracts/import-policy.v1.json` and `records.import_policy` pin create-only writes, no upsert, no matching key, unique collisions rejected, all-or-nothing atomicity, partial mode off, non-idempotent preview upload, last-write-wins mapping PATCH, and required commit `Idempotency-Key` with same-payload replay. Preview responses return that policy. Shared fixture is checked in Python and TypeScript. Commit remains E18-05. Verified: `check.sh` exit 0, Pytest 541 passed including `records/test_import_policy.py`; Vitest 107 passed including `import-policy.test.ts`; OpenAPI matched.
 
 - [ ] **US-18-02 — Execute and monitor bounded imports**
 

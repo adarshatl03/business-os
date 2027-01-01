@@ -442,10 +442,10 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
 **Acceptance / definition of done:** Users can migrate spreadsheets with preview and row errors; exports contain only authorized data and safe cells.
 
-- [ ] **E18-01** — Define supported CSV/XLSX formats, size/row caps, encodings, column mapping and timezone/decimal parsing rules.
-- [ ] **E18-02** — Implement import upload and preview without committing records; map headers to stable field IDs.
-- [ ] **E18-03** — Validate each row through the same server record/permission service; report row/column errors and duplicate candidates.
-- [ ] **E18-04** — Define create versus upsert policy, matching key, all-or-nothing versus partial mode and retry/idempotency behavior.
+- [x] **E18-01** — Define supported CSV/XLSX formats, size/row caps, encodings, column mapping and timezone/decimal parsing rules.
+- [x] **E18-02** — Implement import upload and preview without committing records; map headers to stable field IDs.
+- [x] **E18-03** — Validate each row through the same server record/permission service; report row/column errors and duplicate candidates.
+- [x] **E18-04** — Define create versus upsert policy, matching key, all-or-nothing versus partial mode and retry/idempotency behavior.
 - [ ] **E18-05** — Implement import job persistence, progress, cancellation and bounded batches; apply tenant context on every batch.
 - [ ] **E18-06** — Generate downloadable import error report; sanitize spreadsheet cells in errors as well as exported records.
 - [ ] **E18-07** — Implement export selected/filtered/all permitted records using query service and field masks; cap or queue large exports.

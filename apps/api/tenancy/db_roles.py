@@ -34,6 +34,7 @@ TENANT_TABLES = (
     "records_recordsequence",
     "records_idempotencyreceipt",
     "records_savedfilter",
+    "records_importpreview",
     "files_storedfile",
     "files_recordattachment",
 )
