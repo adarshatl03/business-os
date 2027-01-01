@@ -295,6 +295,19 @@ class FormRuntimeApiTests(TestCase):
 
         bind_tenant(self.organization)
         entity = Entity.objects.get(pk=self.entity_id)
+        hidden_write = self.employee_client.post(
+            f"/api/v1/organizations/{self.organization.id}/entities/{self.entity_id}/records",
+            {
+                "schemaVersionId": str(entity.active_version_id),
+                "data": {self.title_id: "Paper", self.salary_id: "1"},
+            },
+            format="json",
+            HTTP_IDEMPOTENCY_KEY=str(uuid4()),
+        )
+        self.assertEqual(hidden_write.status_code, 400, hidden_write.content)
+        self.assertNotIn(self.salary_id, hidden_write.content.decode())
+        self.assertNotIn("Salary", hidden_write.content.decode())
+
         created = self.employee_client.post(
             f"/api/v1/organizations/{self.organization.id}/entities/{self.entity_id}/records",
             {
@@ -320,6 +333,33 @@ class FormRuntimeApiTests(TestCase):
         notes = next(field for field in edited.json()["fields"] if field["id"] == self.notes_id)
         self.assertFalse(title["readOnly"])
         self.assertTrue(notes["readOnly"])
+        read_only_write = self.employee_client.patch(
+            f"/api/v1/organizations/{self.organization.id}/records/{record_id}",
+            {
+                "schemaVersionId": str(entity.active_version_id),
+                "expectedRecordVersion": created.json()["record"]["recordVersion"],
+                "changes": {self.notes_id: "nope"},
+            },
+            format="json",
+        )
+        self.assertEqual(read_only_write.status_code, 400, read_only_write.content)
+        self.assertIn(self.notes_id, read_only_write.content.decode())
+        hidden_patch = self.employee_client.patch(
+            f"/api/v1/organizations/{self.organization.id}/records/{record_id}",
+            {
+                "schemaVersionId": str(entity.active_version_id),
+                "expectedRecordVersion": created.json()["record"]["recordVersion"],
+                "changes": {self.salary_id: "2"},
+            },
+            format="json",
+        )
+        self.assertEqual(hidden_patch.status_code, 400, hidden_patch.content)
+        self.assertNotIn(self.salary_id, hidden_patch.content.decode())
+        self.assertNotIn("Salary", hidden_patch.content.decode())
+        bind_tenant(self.organization)
+        stored = EntityRecord.objects.get(pk=record_id)
+        self.assertEqual(stored.data[self.title_id], "Paper")
+        self.assertNotEqual(stored.data.get(self.notes_id), "nope")
 
         builder_denied = self.builder_client.get(self._published_runtime_url("create"))
         self.assertEqual(builder_denied.status_code, 403)
@@ -332,6 +372,9 @@ class FormRuntimeApiTests(TestCase):
         self.assertEqual(foreign.status_code, 404)
         anonymous = APIClient().get(self._published_runtime_url("create"))
         self.assertEqual(anonymous.status_code, 401)
+        invalid_mode = self.employee_client.get(self._published_runtime_url("delete"))
+        self.assertEqual(invalid_mode.status_code, 400, invalid_mode.content)
+        self.assertEqual(invalid_mode.json()["error"]["code"], "VALIDATION_FAILED")
 
         renamed = self.builder_client.patch(
             self._forms_url(f"/{self.form_id}"),
@@ -634,3 +677,146 @@ class FormRuntimeApiTests(TestCase):
             HTTP_IDEMPOTENCY_KEY=str(uuid4()),
         )
         self.assertEqual(created.status_code, 400, created.content)
+
+    def test_published_runtime_uses_configured_form_selection(self) -> None:
+        second = self.builder_client.post(
+            self._forms_url(),
+            {"expectedDraftRevision": self.draft_revision, "name": "Approval form"},
+            format="json",
+        )
+        self.assertEqual(second.status_code, 201, second.content)
+        second_id = second.json()["form"]["id"]
+        self.draft_revision = second.json()["draftRevision"]
+        saved_form = self.builder_client.patch(
+            self._forms_url(f"/{second_id}"),
+            {
+                "expectedDraftRevision": second.json()["form"]["draftRevision"],
+                "definition": self._layout(second_id, name="Approval form"),
+            },
+            format="json",
+        )
+        self.assertEqual(saved_form.status_code, 200, saved_form.content)
+        self.draft_revision = saved_form.json()["draftRevision"]
+        selection = self.builder_client.patch(
+            self._entities_url(f"/{self.entity_id}/form-selection"),
+            {
+                "expectedDraftRevision": self.draft_revision,
+                "selection": {
+                    "formatVersion": 1,
+                    "actions": {
+                        "create": self.form_id,
+                        "edit": second_id,
+                        "view": second_id,
+                    },
+                    "views": [],
+                },
+            },
+            format="json",
+        )
+        self.assertEqual(selection.status_code, 200, selection.content)
+        self.draft_revision = selection.json()["draftRevision"]
+        self._publish()
+        bind_tenant(self.organization)
+        version = ApplicationVersion.objects.get(pk=self.published_version_id)
+        frozen = version.manifest["formSelections"][0]
+        self.assertEqual(frozen["entityId"], self.entity_id)
+        self.assertEqual(frozen["actions"]["create"], self.form_id)
+        self.assertEqual(frozen["actions"]["edit"], second_id)
+
+        published_selection = self.employee_client.get(
+            f"/api/v1/organizations/{self.organization.id}/entities/{self.entity_id}/form-selection"
+        )
+        self.assertEqual(published_selection.status_code, 200, published_selection.content)
+        self.assertEqual(published_selection.json()["selection"]["actions"]["view"], second_id)
+
+        created_runtime = self.employee_client.get(
+            f"/api/v1/organizations/{self.organization.id}/entities/"
+            f"{self.entity_id}/forms/runtime?mode=create"
+        )
+        self.assertEqual(created_runtime.status_code, 200, created_runtime.content)
+        self.assertEqual(created_runtime.json()["formId"], self.form_id)
+
+        bind_tenant(self.organization)
+        entity = Entity.objects.get(pk=self.entity_id)
+        record = self.employee_client.post(
+            f"/api/v1/organizations/{self.organization.id}/entities/{self.entity_id}/records",
+            {
+                "schemaVersionId": str(entity.active_version_id),
+                "data": {self.title_id: "Paper"},
+            },
+            format="json",
+            HTTP_IDEMPOTENCY_KEY=str(uuid4()),
+        )
+        self.assertEqual(record.status_code, 201, record.content)
+        record_id = record.json()["record"]["id"]
+        viewed = self.employee_client.get(
+            f"/api/v1/organizations/{self.organization.id}/entities/"
+            f"{self.entity_id}/forms/runtime?mode=view&recordId={record_id}"
+        )
+        self.assertEqual(viewed.status_code, 200, viewed.content)
+        self.assertEqual(viewed.json()["formId"], second_id)
+
+        later = self.builder_client.patch(
+            self._entities_url(f"/{self.entity_id}/form-selection"),
+            {
+                "expectedDraftRevision": self.draft_revision,
+                "selection": {
+                    "formatVersion": 1,
+                    "actions": {
+                        "create": second_id,
+                        "edit": second_id,
+                        "view": second_id,
+                    },
+                    "views": [],
+                },
+            },
+            format="json",
+        )
+        self.assertEqual(later.status_code, 200, later.content)
+        self.draft_revision = later.json()["draftRevision"]
+        unchanged = self.employee_client.get(
+            f"/api/v1/organizations/{self.organization.id}/entities/"
+            f"{self.entity_id}/forms/runtime?mode=create"
+        )
+        self.assertEqual(unchanged.status_code, 200, unchanged.content)
+        self.assertEqual(unchanged.json()["formId"], self.form_id)
+
+        builder_denied = self.builder_client.get(
+            f"/api/v1/organizations/{self.organization.id}/entities/{self.entity_id}/form-selection"
+        )
+        self.assertEqual(builder_denied.status_code, 403)
+        foreign = self.employee_client.get(
+            f"/api/v1/organizations/{self.other_org.id}/entities/{self.entity_id}/form-selection"
+        )
+        self.assertEqual(foreign.status_code, 404)
+        foreign_runtime = self.employee_client.get(
+            f"/api/v1/organizations/{self.other_org.id}/entities/"
+            f"{self.entity_id}/forms/runtime?mode=create"
+        )
+        self.assertEqual(foreign_runtime.status_code, 404)
+        anonymous = APIClient().get(
+            f"/api/v1/organizations/{self.organization.id}/entities/{self.entity_id}/form-selection"
+        )
+        self.assertEqual(anonymous.status_code, 401)
+
+        first_version_id = self.published_version_id
+        self._publish()
+        republished = self.employee_client.get(
+            f"/api/v1/organizations/{self.organization.id}/entities/"
+            f"{self.entity_id}/forms/runtime?mode=create"
+        )
+        self.assertEqual(republished.status_code, 200, republished.content)
+        self.assertEqual(republished.json()["formId"], second_id)
+        rolled = self.builder_client.post(
+            f"/api/v1/organizations/{self.organization.id}/applications/"
+            f"{self.application_id}/rollback",
+            {"expectedDraftRevision": self.draft_revision, "versionId": first_version_id},
+            format="json",
+        )
+        self.assertEqual(rolled.status_code, 200, rolled.content)
+        restored = self.employee_client.get(
+            f"/api/v1/organizations/{self.organization.id}/entities/"
+            f"{self.entity_id}/forms/runtime?mode=create"
+        )
+        self.assertEqual(restored.status_code, 200, restored.content)
+        self.assertEqual(restored.json()["formId"], self.form_id)

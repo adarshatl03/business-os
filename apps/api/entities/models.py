@@ -39,6 +39,7 @@ class Entity(models.Model):
         default=Status.ACTIVE,
     )
     draft_revision = models.PositiveIntegerField(default=1)
+    draft_form_selection = models.JSONField(default=dict, blank=True)
     active_version = models.ForeignKey(
         "EntityVersion",
         on_delete=models.SET_NULL,
@@ -103,10 +104,16 @@ class Entity(models.Model):
                 raise ValidationError(
                     {"active_version": "Active version must belong to this entity."}
                 )
+        from forms.selection import parse_form_selection
+
+        self.draft_form_selection = parse_form_selection(self.draft_form_selection)
 
     def save(self, *args, **kwargs) -> None:  # type: ignore[no-untyped-def]
         self.name = self.name.strip()
         self.alias = normalize_slug(self.alias)
+        from forms.selection import parse_form_selection
+
+        self.draft_form_selection = parse_form_selection(self.draft_form_selection)
         super().save(*args, **kwargs)
 
 

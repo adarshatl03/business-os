@@ -21,6 +21,7 @@ from entities.system_fields import is_system_family
 from expressions.condition_ast import evaluate_condition_document
 from forms.layout import FORM_MODES, collect_layout_field_ids, parse_form_definition
 from forms.models import Form
+from forms.selection import parse_form_selection, resolve_selected_form_id
 from identity.models import User
 from policy.field_masks import mask_record_data, readable_field_ids, writable_field_ids
 from policy.resolution import GrantDecision
@@ -428,6 +429,106 @@ def _project_runtime(
         "recordId": record_id,
         "recordVersion": record_version,
     }
+
+
+def _published_selection(*, application: Application, entity_id: UUID) -> dict[str, Any]:
+    version = application.active_version
+    raw_manifest = version.manifest if version is not None else None
+    manifest = raw_manifest if isinstance(raw_manifest, dict) else {}
+    entries = manifest.get("formSelections")
+    if not isinstance(entries, list):
+        return parse_form_selection({})
+    for entry in entries:
+        if isinstance(entry, dict) and str(entry.get("entityId")) == str(entity_id):
+            return parse_form_selection(
+                {
+                    "formatVersion": 1,
+                    "actions": entry.get("actions"),
+                    "views": entry.get("views"),
+                }
+            )
+    return parse_form_selection({})
+
+
+def get_draft_form_selection(
+    *,
+    organization: Organization,
+    application_id: UUID,
+    entity_id: UUID,
+) -> dict[str, Any]:
+    application = Application.objects.filter(
+        organization=organization,
+        pk=application_id,
+    ).first()
+    if application is None:
+        raise ValidationError({"application": "Application not found."})
+    entity = _active_entity(organization=organization, entity_id=entity_id)
+    if entity.application_id != application.id:
+        raise ValidationError({"entity": "Entity not found."})
+    return parse_form_selection(entity.draft_form_selection)
+
+
+def get_published_form_selection(
+    *,
+    organization: Organization,
+    entity_id: UUID,
+) -> tuple[Entity, dict[str, Any]]:
+    entity = _active_entity(organization=organization, entity_id=entity_id)
+    application = entity.application
+    if application.active_version_id is None:
+        raise ValidationError({"form": "Form not found."})
+    return entity, _published_selection(application=application, entity_id=entity.id)
+
+
+def get_draft_selected_form_runtime(
+    *,
+    organization: Organization,
+    application_id: UUID,
+    entity_id: UUID,
+    mode: str | None,
+    view_id: UUID | None = None,
+) -> dict[str, Any]:
+    selection = get_draft_form_selection(
+        organization=organization,
+        application_id=application_id,
+        entity_id=entity_id,
+    )
+    form_id = resolve_selected_form_id(selection, mode=_require_mode(mode), view_id=view_id)
+    return get_draft_form_runtime(
+        organization=organization,
+        application_id=application_id,
+        entity_id=entity_id,
+        form_id=form_id,
+        mode=mode,
+    )
+
+
+def get_published_selected_form_runtime(
+    *,
+    organization: Organization,
+    membership: Membership,
+    actor: User,
+    entity_id: UUID,
+    mode: str | None,
+    record_id: UUID | None,
+    read_decision: GrantDecision | None,
+    view_id: UUID | None = None,
+) -> dict[str, Any]:
+    _entity, selection = get_published_form_selection(
+        organization=organization,
+        entity_id=entity_id,
+    )
+    form_id = resolve_selected_form_id(selection, mode=_require_mode(mode), view_id=view_id)
+    return get_published_form_runtime(
+        organization=organization,
+        membership=membership,
+        actor=actor,
+        entity_id=entity_id,
+        form_id=form_id,
+        mode=mode,
+        record_id=record_id,
+        read_decision=read_decision,
+    )
 
 
 def get_draft_form_runtime(

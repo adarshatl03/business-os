@@ -19,6 +19,8 @@ REQUIRED_KEYS = (
     "ruleVersions",
     "navigation",
 )
+OPTIONAL_KEYS = ("formSelections",)
+FORM_SELECTION_ACTIONS = ("create", "edit", "view")
 VERSION_LISTS = {
     "entityVersions": ("entityId", "versionId"),
     "formVersions": ("formId", "versionId"),
@@ -51,6 +53,7 @@ def empty_manifest(*, application_id: UUID, application_version_id: UUID) -> dic
         "applicationVersionId": str(application_version_id),
         "entityVersions": [],
         "formVersions": [],
+        "formSelections": [],
         "viewVersions": [],
         "workflowVersions": [],
         "ruleVersions": [],
@@ -66,7 +69,7 @@ def validate_application_manifest(
 ) -> dict[str, Any]:
     if not isinstance(manifest, dict):
         raise ValidationError({"manifest": "Manifest must be an object."})
-    unknown = sorted(set(manifest) - set(REQUIRED_KEYS))
+    unknown = sorted(set(manifest) - set(REQUIRED_KEYS) - set(OPTIONAL_KEYS))
     if unknown:
         raise ValidationError({"manifest": "Manifest contains unsupported keys."})
     missing = [key for key in REQUIRED_KEYS if key not in manifest]
@@ -113,4 +116,38 @@ def validate_application_manifest(
         if order in seen_orders:
             raise ValidationError({"manifest": "navigation order must be unique."})
         seen_orders.add(order)
+    if "formSelections" in manifest:
+        _validate_form_selections(manifest["formSelections"])
     return manifest
+
+
+def _validate_form_selections(entries: Any) -> None:
+    if not isinstance(entries, list):
+        raise ValidationError({"manifest": "formSelections must be a list."})
+    seen_entities: set[UUID] = set()
+    for entry in entries:
+        if not isinstance(entry, dict) or set(entry) != {"entityId", "actions", "views"}:
+            raise ValidationError({"manifest": "formSelections entries are invalid."})
+        entity_id = _require_uuid(entry["entityId"], "formSelections.entityId")
+        if entity_id in seen_entities:
+            raise ValidationError({"manifest": "formSelections entity IDs must be unique."})
+        seen_entities.add(entity_id)
+        actions = entry["actions"]
+        if not isinstance(actions, dict) or set(actions) != set(FORM_SELECTION_ACTIONS):
+            raise ValidationError({"manifest": "formSelections actions are invalid."})
+        for mode in FORM_SELECTION_ACTIONS:
+            value = actions[mode]
+            if value is not None:
+                _require_uuid(value, f"formSelections.actions.{mode}")
+        views = entry["views"]
+        if not isinstance(views, list):
+            raise ValidationError({"manifest": "formSelections views must be a list."})
+        seen_views: set[UUID] = set()
+        for view in views:
+            if not isinstance(view, dict) or set(view) != {"viewId", "formId"}:
+                raise ValidationError({"manifest": "formSelections view bindings are invalid."})
+            view_id = _require_uuid(view["viewId"], "formSelections.views.viewId")
+            _require_uuid(view["formId"], "formSelections.views.formId")
+            if view_id in seen_views:
+                raise ValidationError({"manifest": "formSelections view IDs must be unique."})
+            seen_views.add(view_id)

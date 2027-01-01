@@ -664,6 +664,63 @@ export function getPublishedFormRuntime(
   );
 }
 
+export type FormSelection = {
+  formatVersion: 1;
+  actions: {
+    create: string | null;
+    edit: string | null;
+    view: string | null;
+  };
+  views: Array<{ viewId: string; formId: string }>;
+};
+
+export function getEntityFormSelection(
+  organizationId: string,
+  applicationId: string,
+  entityId: string,
+) {
+  return getJson<{
+    applicationId: string;
+    entityId: string;
+    draftRevision: number;
+    entityDraftRevision: number;
+    selection: FormSelection;
+  }>(applicationsPath(organizationId, `/${applicationId}/entities/${entityId}/form-selection`));
+}
+
+export function updateEntityFormSelection(
+  organizationId: string,
+  applicationId: string,
+  entityId: string,
+  payload: { expectedDraftRevision: number; selection: FormSelection },
+) {
+  return sendJson<{
+    applicationId: string;
+    entityId: string;
+    draftRevision: number;
+    entityDraftRevision: number;
+    selection: FormSelection;
+  }>(
+    "PATCH",
+    applicationsPath(organizationId, `/${applicationId}/entities/${entityId}/form-selection`),
+    payload,
+  );
+}
+
+export function getDraftSelectedFormRuntime(
+  organizationId: string,
+  applicationId: string,
+  entityId: string,
+  mode: "create" | "edit" | "view",
+) {
+  return getJson<FormRuntime>(
+    applicationsPath(
+      organizationId,
+      `/${applicationId}/entities/${entityId}/forms/runtime?mode=${mode}`,
+    ),
+  );
+}
+
 export function updateEntityFormDraft(
   organizationId: string,
   applicationId: string,

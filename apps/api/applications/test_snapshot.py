@@ -57,6 +57,12 @@ class ApplicationManifestFixtureTests(SimpleTestCase):
             validate_application_manifest({**valid, "extra": True})
         with self.assertRaises(ValidationError):
             validate_application_manifest({k: v for k, v in valid.items() if k != "navigation"})
+        legacy = {k: v for k, v in valid.items() if k != "formSelections"}
+        validate_application_manifest(
+            legacy,
+            application_id=application_id,
+            application_version_id=version_id,
+        )
         with self.assertRaises(ValidationError):
             validate_application_manifest(
                 valid,

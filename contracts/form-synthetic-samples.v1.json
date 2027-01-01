@@ -1,0 +1,38 @@
+{
+  "formatVersion": 1,
+  "cases": [
+    { "id": "text", "fieldType": "text", "configuration": {}, "options": [], "sampleValue": "Sample text" },
+    { "id": "multiline", "fieldType": "multiline", "configuration": {}, "options": [], "sampleValue": "Sample text" },
+    { "id": "email", "fieldType": "email", "configuration": {}, "options": [], "sampleValue": "preview@example.com" },
+    { "id": "url", "fieldType": "url", "configuration": {}, "options": [], "sampleValue": "https://example.com/preview" },
+    { "id": "phone", "fieldType": "phone", "configuration": {}, "options": [], "sampleValue": "+15555550100" },
+    { "id": "integer", "fieldType": "integer", "configuration": {}, "options": [], "sampleValue": 1 },
+    { "id": "decimal-default-scale", "fieldType": "decimal", "configuration": {}, "options": [], "sampleValue": "1.00" },
+    { "id": "currency-scale-3", "fieldType": "currency", "configuration": { "scale": 3 }, "options": [], "sampleValue": "1.000" },
+    { "id": "percentage-default-scale", "fieldType": "percentage", "configuration": {}, "options": [], "sampleValue": "1.00" },
+    { "id": "date", "fieldType": "date", "configuration": {}, "options": [], "sampleValue": "2026-01-15" },
+    { "id": "time", "fieldType": "time", "configuration": {}, "options": [], "sampleValue": "09:00:00" },
+    { "id": "datetime", "fieldType": "datetime", "configuration": {}, "options": [], "sampleValue": "2026-01-15T09:00:00Z" },
+    { "id": "boolean", "fieldType": "boolean", "configuration": {}, "options": [], "sampleValue": false },
+    {
+      "id": "dropdown-first-option",
+      "fieldType": "dropdown",
+      "configuration": {},
+      "options": [{ "id": "706cf467-bb62-40bc-abee-ad74f43f7918", "label": "Opened" }],
+      "sampleValue": "706cf467-bb62-40bc-abee-ad74f43f7918"
+    },
+    { "id": "dropdown-empty", "fieldType": "dropdown", "configuration": {}, "options": [], "sampleValue": null },
+    {
+      "id": "multi-select-first-option",
+      "fieldType": "multi_select",
+      "configuration": {},
+      "options": [{ "id": "706cf467-bb62-40bc-abee-ad74f43f7918", "label": "Opened" }],
+      "sampleValue": ["706cf467-bb62-40bc-abee-ad74f43f7918"]
+    },
+    { "id": "checkbox-group-empty", "fieldType": "checkbox_group", "configuration": {}, "options": [], "sampleValue": [] },
+    { "id": "user", "fieldType": "user", "configuration": {}, "options": [], "sampleValue": null },
+    { "id": "lookup", "fieldType": "lookup", "configuration": {}, "options": [], "sampleValue": null },
+    { "id": "attachment", "fieldType": "attachment", "configuration": {}, "options": [], "sampleValue": null },
+    { "id": "record-id", "fieldType": "record_id", "configuration": {}, "options": [], "sampleValue": null }
+  ]
+}

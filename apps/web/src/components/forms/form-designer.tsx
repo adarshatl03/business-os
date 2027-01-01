@@ -1,22 +1,28 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { fieldMessage } from "@/components/applications/studio-helpers";
 import { FormLayout } from "@/components/forms/form-layout";
 import { FormRuntime } from "@/components/forms/form-runtime";
 import { FormAlert, FormStatus } from "@/components/identity/identity-shell";
-import { Button, Select, TextField } from "@/components/ui/form-controls";
+import { Button, Checkbox, Select, TextField } from "@/components/ui/form-controls";
 import {
   createEntityForm,
   getDraftFormRuntime,
+  getDraftSelectedFormRuntime,
+  getEntityFormSelection,
   listEntityForms,
   updateEntityFormDraft,
+  updateEntityFormSelection,
   type EntityField,
   type EntityForm,
   type FormRuntime as FormRuntimePayload,
+  type FormSelection,
 } from "@/lib/application-api";
+import { emptyFormSelection, parseFormSelection } from "@/lib/form-selection";
 import {
+  FORM_MODES,
   parseFormDefinition,
   parseFormLayout,
   type FormLayoutNode,
@@ -31,6 +37,7 @@ import {
   removeLayoutNode,
   updateLayoutNode,
 } from "@/lib/form-layout";
+import { syntheticSampleValues } from "@/lib/form-synthetic-samples";
 
 function nodeTitle(node: FormLayoutNode, fields: EntityField[]): string {
   if (node.kind === "field") {
@@ -42,36 +49,66 @@ function nodeTitle(node: FormLayoutNode, fields: EntityField[]): string {
   return node.label ?? node.kind;
 }
 
+function draftSnapshot(name: string, modes: FormMode[], layout: FormLayoutNode[]): string {
+  return JSON.stringify({ name, modes, layout });
+}
+
+function confirmDiscardUnsaved(dirty: boolean): boolean {
+  if (!dirty) {
+    return true;
+  }
+  return window.confirm("Discard unsaved form changes?");
+}
+
+function ruleKinds(validation: unknown): string[] {
+  if (!Array.isArray(validation)) {
+    return [];
+  }
+  return validation.flatMap((rule) =>
+    rule && typeof rule === "object" && "kind" in rule && typeof rule.kind === "string"
+      ? [rule.kind]
+      : [],
+  );
+}
+
 function DesignerNode({
   node,
   fields,
   selectedId,
+  inspectedId,
   onSelect,
+  onInspect,
   onMove,
   onRemove,
-  onChange,
 }: {
   node: FormLayoutNode;
   fields: EntityField[];
   selectedId: string | null;
+  inspectedId: string | null;
   onSelect: (nodeId: string) => void;
+  onInspect: (nodeId: string) => void;
   onMove: (nodeId: string, direction: -1 | 1) => void;
   onRemove: (nodeId: string) => void;
-  onChange: (nodeId: string, patch: Partial<FormLayoutNode>) => void;
 }) {
   const title = nodeTitle(node, fields);
-  const selectable = node.kind !== "field";
+  const inspected = inspectedId === node.id;
   return (
     <li className="rounded border border-zinc-200 p-3">
       <div className="flex flex-wrap items-center gap-2">
-        {selectable ? (
-          <button className="underline" type="button" onClick={() => onSelect(node.id)}>
-            {title}
-            {selectedId === node.id ? " · selected" : ""}
-          </button>
-        ) : (
-          <span>{title}</span>
-        )}
+        <button
+          className="underline"
+          type="button"
+          onClick={() => {
+            onInspect(node.id);
+            if (node.kind !== "field") {
+              onSelect(node.id);
+            }
+          }}
+        >
+          {title}
+          {inspected ? " · selected" : ""}
+          {selectedId === node.id ? " · insert target" : ""}
+        </button>
         <Button type="button" onClick={() => onMove(node.id, -1)}>
           Move {title} up
         </Button>
@@ -82,52 +119,6 @@ function DesignerNode({
           Remove {title}
         </Button>
       </div>
-      {node.kind === "field" ? (
-        <label className="mt-2 flex flex-col gap-1 text-sm">
-          Span for {title}
-          <select
-            className="rounded border border-zinc-300 px-2 py-1"
-            value={node.span}
-            onChange={(event) =>
-              onChange(node.id, { span: Number.parseInt(event.target.value, 10) })
-            }
-          >
-            {Array.from({ length: 12 }, (_, index) => index + 1).map((span) => (
-              <option key={span} value={span}>
-                {span}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-      {node.kind === "columns" ? (
-        <label className="mt-2 flex flex-col gap-1 text-sm">
-          Columns in {title}
-          <select
-            className="rounded border border-zinc-300 px-2 py-1"
-            value={node.count ?? 1}
-            onChange={(event) =>
-              onChange(node.id, { count: Number.parseInt(event.target.value, 10) })
-            }
-          >
-            {[1, 2, 3, 4].map((count) => (
-              <option key={count} value={count}>
-                {count}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-      {node.kind === "section" || node.kind === "group" ? (
-        <label className="mt-2 flex flex-col gap-1 text-sm">
-          {node.kind === "section" ? "Section" : "Group"} label
-          <input
-            className="rounded border border-zinc-300 px-2 py-1"
-            value={node.label ?? ""}
-            onChange={(event) => onChange(node.id, { label: event.target.value })}
-          />
-        </label>
-      ) : null}
       {node.kind !== "field" ? (
         <ol className="mt-3 flex flex-col gap-2">
           {node.children.map((child) => (
@@ -136,10 +127,11 @@ function DesignerNode({
               node={child}
               fields={fields}
               selectedId={selectedId}
+              inspectedId={inspectedId}
               onSelect={onSelect}
+              onInspect={onInspect}
               onMove={onMove}
               onRemove={onRemove}
-              onChange={onChange}
             />
           ))}
         </ol>
@@ -166,19 +158,38 @@ export function FormDesigner({
   const [forms, setForms] = useState<EntityForm[]>([]);
   const [formId, setFormId] = useState<string | null>(null);
   const [name, setName] = useState("Request form");
+  const [formName, setFormName] = useState("Request form");
+  const [formModes, setFormModes] = useState<FormMode[]>([...FORM_MODES]);
   const [layout, setLayout] = useState<FormLayoutNode[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
   const [fieldId, setFieldId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState<FormMode>("create");
   const [runtime, setRuntime] = useState<FormRuntimePayload | null>(null);
   const [runtimeStatus, setRuntimeStatus] = useState<string | null>(null);
+  const [syntheticStatus, setSyntheticStatus] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const [selection, setSelection] = useState<FormSelection>(emptyFormSelection());
+  const [savedForm, setSavedForm] = useState<string | null>(null);
+  const [savedSelection, setSavedSelection] = useState<FormSelection>(emptyFormSelection());
   const selectedForm = forms.find((form) => form.id === formId) ?? null;
+  const layoutDirty =
+    savedForm !== null && draftSnapshot(formName, formModes, layout) !== savedForm;
+  const selectionDirty = JSON.stringify(selection) !== JSON.stringify(savedSelection);
+  const unsaved = layoutDirty || selectionDirty;
+  const inspectedNode = inspectedId ? findLayoutNode(layout, inspectedId) : null;
+  const inspectedField =
+    inspectedNode?.kind === "field"
+      ? (fields.find((field) => field.id === inspectedNode.fieldId) ?? null)
+      : null;
   const placed = useMemo(() => collectPlacedFieldIds(layout), [layout]);
   const unusedFields = fields.filter(
     (field) => field.status !== "archived" && !placed.has(field.id),
   );
+  const previewFields = fields.filter((field) => placed.has(field.id));
   const fieldsById = useMemo(
     () =>
       Object.fromEntries(
@@ -195,17 +206,47 @@ export function FormDesigner({
       ),
     [fields],
   );
+  const syntheticValues = useMemo(() => syntheticSampleValues(previewFields), [previewFields]);
+  const syntheticRuntimeFields = previewFields.map((field) => ({
+    id: field.id,
+    label: field.label,
+    fieldType: field.fieldType,
+    required: field.required,
+    readOnly: field.readOnly,
+    options: field.options.map((option) => ({ id: option.id, label: option.label })),
+    configuration: field.configuration,
+    validation: field.validation,
+  }));
 
-  async function refreshForms(nextFormId?: string | null) {
-    const listed = await listEntityForms(organizationId, applicationId, entityId);
+  function applyDefinition(definition: EntityForm["draftDefinition"]) {
+    const parsed = parseFormDefinition(definition);
+    setLayout(parsed.layout);
+    setFormName(parsed.name);
+    setFormModes(parsed.modes);
+    setSavedForm(draftSnapshot(parsed.name, parsed.modes, parsed.layout));
+    setInspectedId(null);
+  }
+
+  function applySelection(next: FormSelection) {
+    setSelection(next);
+    setSavedSelection(next);
+  }
+
+  async function refreshForms(nextFormId?: string | null, preserveSelection = false) {
+    const [listed, selected] = await Promise.all([
+      listEntityForms(organizationId, applicationId, entityId),
+      getEntityFormSelection(organizationId, applicationId, entityId),
+    ]);
     setForms(listed.forms);
+    if (!preserveSelection) {
+      applySelection(parseFormSelection(selected.selection));
+    }
     onDraftRevision(listed.draftRevision);
     const chosen = nextFormId ?? formId ?? listed.forms[0]?.id ?? null;
     setFormId(chosen);
     const current = listed.forms.find((form) => form.id === chosen);
     if (current) {
-      const parsed = parseFormDefinition(current.draftDefinition);
-      setLayout(parsed.layout);
+      applyDefinition(current.draftDefinition);
     } else {
       setLayout([]);
     }
@@ -213,16 +254,20 @@ export function FormDesigner({
 
   useEffect(() => {
     let cancelled = false;
-    listEntityForms(organizationId, applicationId, entityId)
-      .then((listed) => {
+    Promise.all([
+      listEntityForms(organizationId, applicationId, entityId),
+      getEntityFormSelection(organizationId, applicationId, entityId),
+    ])
+      .then(([listed, selected]) => {
         if (cancelled) {
           return;
         }
         setForms(listed.forms);
+        applySelection(parseFormSelection(selected.selection));
         const first = listed.forms[0];
         if (first) {
           setFormId(first.id);
-          setLayout(parseFormDefinition(first.draftDefinition).layout);
+          applyDefinition(first.draftDefinition);
         }
       })
       .catch((caught) => {
@@ -236,11 +281,29 @@ export function FormDesigner({
   }, [organizationId, applicationId, entityId]);
 
   useEffect(() => {
-    if (!formId) {
+    function onBeforeUnload(event: BeforeUnloadEvent) {
+      if (!unsaved) {
+        return;
+      }
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+    };
+  }, [unsaved]);
+
+  useEffect(() => {
+    const boundFormId = selection.actions[previewMode];
+    if (!boundFormId && !formId) {
       return;
     }
     let cancelled = false;
-    getDraftFormRuntime(organizationId, applicationId, entityId, formId, previewMode)
+    const request = boundFormId
+      ? getDraftSelectedFormRuntime(organizationId, applicationId, entityId, previewMode)
+      : getDraftFormRuntime(organizationId, applicationId, entityId, formId as string, previewMode);
+    request
       .then((payload) => {
         if (!cancelled) {
           setRuntime(payload);
@@ -255,7 +318,15 @@ export function FormDesigner({
     return () => {
       cancelled = true;
     };
-  }, [organizationId, applicationId, entityId, formId, previewMode, selectedForm?.draftRevision]);
+  }, [
+    organizationId,
+    applicationId,
+    entityId,
+    formId,
+    previewMode,
+    selectedForm?.draftRevision,
+    selection.actions,
+  ]);
 
   function insert(node: FormLayoutNode) {
     setError(null);
@@ -276,6 +347,8 @@ export function FormDesigner({
       </p>
       <FormAlert message={error} />
       <FormStatus message={status} />
+      {layoutDirty ? <p role="status">You have unsaved form changes.</p> : null}
+      {selectionDirty ? <p role="status">You have unsaved form selection changes.</p> : null}
       <form
         className="flex flex-col gap-4"
         noValidate
@@ -283,6 +356,14 @@ export function FormDesigner({
           event.preventDefault();
           setError(null);
           setStatus(null);
+          if (!confirmDiscardUnsaved(layoutDirty)) {
+            return;
+          }
+          if (savingRef.current) {
+            return;
+          }
+          savingRef.current = true;
+          setSaving(true);
           try {
             const created = await createEntityForm(organizationId, applicationId, entityId, {
               expectedDraftRevision: draftRevision,
@@ -293,6 +374,9 @@ export function FormDesigner({
             setStatus("Form created.");
           } catch (caught) {
             setError(fieldMessage(caught));
+          } finally {
+            savingRef.current = false;
+            setSaving(false);
           }
         }}
       >
@@ -302,7 +386,9 @@ export function FormDesigner({
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-        <Button type="submit">Create form</Button>
+        <Button type="submit" disabled={saving}>
+          {saving ? "Saving…" : "Create form"}
+        </Button>
       </form>
       {forms.length === 0 ? <p>No forms yet.</p> : null}
       {forms.length > 0 ? (
@@ -312,14 +398,86 @@ export function FormDesigner({
           value={formId ?? ""}
           options={forms.map((form) => ({ value: form.id, label: form.name }))}
           onChange={(event) => {
-            const next = forms.find((form) => form.id === event.target.value);
-            setFormId(event.target.value);
+            const nextId = event.target.value;
+            if (nextId === formId) {
+              return;
+            }
+            if (!confirmDiscardUnsaved(layoutDirty)) {
+              return;
+            }
+            const next = forms.find((form) => form.id === nextId);
+            setFormId(nextId);
             setSelectedId(null);
             if (next) {
-              setLayout(parseFormDefinition(next.draftDefinition).layout);
+              applyDefinition(next.draftDefinition);
             }
           }}
         />
+      ) : null}
+      {forms.length > 0 ? (
+        <form
+          className="flex flex-col gap-3"
+          noValidate
+          onSubmit={async (event) => {
+            event.preventDefault();
+            setError(null);
+            setStatus(null);
+            if (savingRef.current) {
+              return;
+            }
+            savingRef.current = true;
+            setSaving(true);
+            try {
+              const saved = await updateEntityFormSelection(
+                organizationId,
+                applicationId,
+                entityId,
+                {
+                  expectedDraftRevision: draftRevision,
+                  selection,
+                },
+              );
+              applySelection(parseFormSelection(saved.selection));
+              onDraftRevision(saved.draftRevision);
+              setStatus("Form selection saved.");
+            } catch (caught) {
+              setError(fieldMessage(caught));
+            } finally {
+              savingRef.current = false;
+              setSaving(false);
+            }
+          }}
+        >
+          <h3 className="text-base font-medium">Form selection</h3>
+          <p className="text-sm text-zinc-600">
+            Choose which form opens for create, edit and view. View-specific bindings wait until
+            views exist.
+          </p>
+          {(["create", "edit", "view"] as const).map((mode) => (
+            <Select
+              key={mode}
+              id={`form-selection-${mode}`}
+              label={`Form for ${mode}`}
+              value={selection.actions[mode] ?? ""}
+              options={[
+                { value: "", label: "Not selected" },
+                ...forms.map((form) => ({ value: form.id, label: form.name })),
+              ]}
+              onChange={(event) =>
+                setSelection((current) => ({
+                  ...current,
+                  actions: {
+                    ...current.actions,
+                    [mode]: event.target.value || null,
+                  },
+                }))
+              }
+            />
+          ))}
+          <Button type="submit" disabled={saving}>
+            {saving ? "Saving…" : "Save form selection"}
+          </Button>
+        </form>
       ) : null}
       {selectedForm ? (
         <>
@@ -363,7 +521,13 @@ export function FormDesigner({
             >
               Add columns
             </Button>
-            <Button type="button" onClick={() => setSelectedId(null)}>
+            <Button
+              type="button"
+              onClick={() => {
+                setSelectedId(null);
+                setInspectedId(null);
+              }}
+            >
               Insert at form root
             </Button>
           </div>
@@ -411,28 +575,155 @@ export function FormDesigner({
                 node={node}
                 fields={fields}
                 selectedId={selectedId}
+                inspectedId={inspectedId}
                 onSelect={setSelectedId}
+                onInspect={setInspectedId}
                 onMove={(nodeId, direction) =>
                   setLayout((current) => moveLayoutNode(current, nodeId, direction))
                 }
                 onRemove={(nodeId) => {
                   setLayout((current) => removeLayoutNode(current, nodeId));
                   setSelectedId((current) => (current === nodeId ? null : current));
+                  setInspectedId((current) => (current === nodeId ? null : current));
                 }}
-                onChange={(nodeId, patch) =>
-                  setLayout((current) => updateLayoutNode(current, nodeId, patch))
-                }
               />
             ))}
           </ol>
+          <section className="flex flex-col gap-3 rounded border border-zinc-200 p-3">
+            <h3 className="text-base font-medium">Properties</h3>
+            <p className="text-sm text-zinc-600">
+              Form name, modes and layout properties stay on the draft form. Field type, required
+              and validation stay on the stored field.
+            </p>
+            <Button type="button" onClick={() => setInspectedId(null)}>
+              Edit form properties
+            </Button>
+            {inspectedNode ? (
+              <>
+                <p className="text-sm">
+                  Selected {nodeTitle(inspectedNode, fields)} ({inspectedNode.kind}).
+                </p>
+                {inspectedNode.kind === "section" || inspectedNode.kind === "group" ? (
+                  <TextField
+                    id="layout-node-label"
+                    label={inspectedNode.kind === "section" ? "Section label" : "Group label"}
+                    value={inspectedNode.label ?? ""}
+                    onChange={(event) =>
+                      setLayout((current) =>
+                        updateLayoutNode(current, inspectedNode.id, { label: event.target.value }),
+                      )
+                    }
+                  />
+                ) : null}
+                {inspectedNode.kind === "columns" ? (
+                  <Select
+                    id="layout-node-columns"
+                    label={`Columns in ${nodeTitle(inspectedNode, fields)}`}
+                    value={String(inspectedNode.count ?? 1)}
+                    options={[1, 2, 3, 4].map((count) => ({
+                      value: String(count),
+                      label: String(count),
+                    }))}
+                    onChange={(event) =>
+                      setLayout((current) =>
+                        updateLayoutNode(current, inspectedNode.id, {
+                          count: Number.parseInt(event.target.value, 10),
+                        }),
+                      )
+                    }
+                  />
+                ) : null}
+                {inspectedNode.kind === "field" ? (
+                  <>
+                    <Select
+                      id="layout-node-span"
+                      label={`Span for ${nodeTitle(inspectedNode, fields)}`}
+                      value={String(inspectedNode.span)}
+                      options={Array.from({ length: 12 }, (_, index) => index + 1).map((span) => ({
+                        value: String(span),
+                        label: String(span),
+                      }))}
+                      onChange={(event) =>
+                        setLayout((current) =>
+                          updateLayoutNode(current, inspectedNode.id, {
+                            span: Number.parseInt(event.target.value, 10),
+                          }),
+                        )
+                      }
+                    />
+                    {inspectedField ? (
+                      <dl className="grid gap-1 text-sm">
+                        <div>
+                          <dt className="font-medium">Stored type</dt>
+                          <dd>{inspectedField.fieldType}</dd>
+                        </div>
+                        <div>
+                          <dt className="font-medium">Required</dt>
+                          <dd>{inspectedField.required ? "Yes" : "No"}</dd>
+                        </div>
+                        <div>
+                          <dt className="font-medium">Read only</dt>
+                          <dd>{inspectedField.readOnly ? "Yes" : "No"}</dd>
+                        </div>
+                        <div>
+                          <dt className="font-medium">Field rules</dt>
+                          <dd>
+                            {ruleKinds(inspectedField.validation).join(", ") ||
+                              "None on this field"}
+                          </dd>
+                        </div>
+                      </dl>
+                    ) : (
+                      <p role="alert">This field is unavailable.</p>
+                    )}
+                  </>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <TextField
+                  id="form-properties-name"
+                  label="Form name"
+                  value={formName}
+                  onChange={(event) => setFormName(event.target.value)}
+                />
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="text-sm font-medium">Form modes</legend>
+                  {FORM_MODES.map((mode) => (
+                    <Checkbox
+                      key={mode}
+                      id={`form-mode-${mode}`}
+                      label={`Allow ${mode}`}
+                      checked={formModes.includes(mode)}
+                      onChange={(event) =>
+                        setFormModes((current) =>
+                          event.target.checked
+                            ? FORM_MODES.filter((item) => current.includes(item) || item === mode)
+                            : current.filter((item) => item !== mode),
+                        )
+                      }
+                    />
+                  ))}
+                </fieldset>
+              </>
+            )}
+          </section>
           <Button
             type="button"
+            disabled={saving}
             onClick={async () => {
               setError(null);
               setStatus(null);
+              if (savingRef.current) {
+                return;
+              }
+              savingRef.current = true;
+              setSaving(true);
               try {
                 const parsed = parseFormDefinition({
                   ...selectedForm.draftDefinition,
+                  name: formName,
+                  modes: formModes,
                   layout,
                 });
                 const saved = await updateEntityFormDraft(
@@ -446,7 +737,7 @@ export function FormDesigner({
                   },
                 );
                 onDraftRevision(saved.draftRevision);
-                await refreshForms(selectedForm.id);
+                await refreshForms(selectedForm.id, selectionDirty);
                 setStatus("Form layout saved.");
               } catch (caught) {
                 setError(
@@ -454,14 +745,41 @@ export function FormDesigner({
                     ? caught.message
                     : fieldMessage(caught),
                 );
+              } finally {
+                savingRef.current = false;
+                setSaving(false);
               }
             }}
           >
-            Save form layout
+            {saving ? "Saving…" : "Save form layout"}
           </Button>
           <div>
             <h3 className="text-base font-medium">Responsive preview</h3>
             <FormLayout nodes={layout} fieldsById={fieldsById} />
+          </div>
+          <div className="flex flex-col gap-3">
+            <h3 className="text-base font-medium">Synthetic preview</h3>
+            <p className="text-sm text-zinc-600">
+              This preview uses type-correct sample values and the current draft layout, including
+              unsaved property edits. It does not load or change live records.
+            </p>
+            {previewFields.length === 0 ? (
+              <p>Place a field to preview synthetic sample values.</p>
+            ) : (
+              <FormRuntime
+                key={`synthetic-${formId}-${previewFields.map((field) => field.id).join(",")}-${JSON.stringify(syntheticValues)}`}
+                mode="create"
+                layout={layout}
+                fields={syntheticRuntimeFields}
+                values={syntheticValues}
+                lookupAccess="isolated"
+                submitLabel="Check synthetic preview"
+                statusMessage={syntheticStatus}
+                onSubmit={() => {
+                  setSyntheticStatus("Synthetic preview is valid. Live records were not changed.");
+                }}
+              />
+            )}
           </div>
           <div className="flex flex-col gap-3">
             <h3 className="text-base font-medium">Mode preview</h3>
@@ -478,7 +796,21 @@ export function FormDesigner({
                 { value: "edit", label: "Edit" },
                 { value: "view", label: "View" },
               ]}
-              onChange={(event) => setPreviewMode(event.target.value as FormMode)}
+              onChange={(event) => {
+                const mode = event.target.value as FormMode;
+                const bound = selection.actions[mode];
+                if (bound && bound !== formId) {
+                  if (!confirmDiscardUnsaved(layoutDirty)) {
+                    return;
+                  }
+                  const next = forms.find((form) => form.id === bound);
+                  setFormId(bound);
+                  if (next) {
+                    applyDefinition(next.draftDefinition);
+                  }
+                }
+                setPreviewMode(mode);
+              }}
             />
             {runtime ? (
               <FormRuntime

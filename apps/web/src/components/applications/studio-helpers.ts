@@ -5,6 +5,9 @@ export function fieldMessage(error: unknown): string {
     if (error.status === 403) {
       return "Application configuration requires the builder role.";
     }
+    if (error.code === "DRAFT_REVISION_CONFLICT") {
+      return "This draft changed. Reload and try again.";
+    }
     if (error.issues[0]?.message) {
       return error.issues[0].message;
     }

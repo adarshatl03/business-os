@@ -20,6 +20,7 @@ from audit.services import append_audit_event
 from entities.choice_fields import is_choice_family
 from entities.models import Entity, EntityField, EntityFieldOption, EntityVersion
 from forms.models import Form
+from forms.selection import parse_form_selection
 from forms.services import freeze_form_version
 from identity.models import User
 from tenancy.lifecycle import require_organization_action
@@ -97,6 +98,10 @@ def publish_application(
                     {"formId": str(form_id), "versionId": str(version.id)}
                     for form_id, version in form_versions
                 ],
+                "formSelections": _freeze_form_selections(
+                    organization=organization,
+                    application=application,
+                ),
                 "viewVersions": [],
                 "workflowVersions": [],
                 "ruleVersions": [],
@@ -297,6 +302,29 @@ def _entity_schema(*, organization: Organization, entity: Entity) -> dict[str, A
         "name": entity.name,
         "fields": payload_fields,
     }
+
+
+def _freeze_form_selections(
+    *,
+    organization: Organization,
+    application: Application,
+) -> list[dict[str, Any]]:
+    entries: list[dict[str, Any]] = []
+    entities = Entity.objects.filter(
+        organization=organization,
+        application=application,
+        status=Entity.Status.ACTIVE,
+    ).order_by("id")
+    for entity in entities:
+        selection = parse_form_selection(entity.draft_form_selection)
+        entries.append(
+            {
+                "entityId": str(entity.id),
+                "actions": selection["actions"],
+                "views": selection["views"],
+            }
+        )
+    return entries
 
 
 def _freeze_navigation(

@@ -13,7 +13,14 @@ from applications.exceptions import DraftRevisionConflict
 from applications.models import Application
 from audit.services import append_audit_event
 from entities.models import Entity
+from forms.layout import parse_form_definition
 from forms.models import Form
+from forms.selection import (
+    default_selection_for_form,
+    is_empty_form_selection,
+    parse_form_selection,
+    validate_form_selection,
+)
 from forms.services import create_form, replace_form_draft
 from identity.models import User
 from tenancy.exceptions import UniqueConflict
@@ -164,6 +171,18 @@ def create_entity_form(
                     "layout": [],
                 },
             )
+            current_selection = parse_form_selection(entity.draft_form_selection)
+            if is_empty_form_selection(current_selection):
+                definition = parse_form_definition(
+                    form.draft_definition,
+                    form_id=form.id,
+                    entity_id=entity.id,
+                )
+                entity.draft_form_selection = default_selection_for_form(
+                    form_id=form.id,
+                    modes=list(definition["modes"]),
+                )
+                entity.save(update_fields=["draft_form_selection", "updated_at"])
             _bump_drafts(application=application, entity=entity)
             append_audit_event(
                 organization=organization,
@@ -247,3 +266,71 @@ def update_entity_form_draft(
             },
         )
         return application, entity, form
+
+
+def get_entity_form_selection(
+    *,
+    organization: Organization,
+    application_id: UUID,
+    entity_id: UUID,
+) -> tuple[Application, Entity, dict[str, Any]]:
+    application, entity, _forms = list_entity_forms(
+        organization=organization,
+        application_id=application_id,
+        entity_id=entity_id,
+    )
+    return application, entity, parse_form_selection(entity.draft_form_selection)
+
+
+def update_entity_form_selection(
+    *,
+    actor: User,
+    organization: Organization,
+    application_id: UUID,
+    entity_id: UUID,
+    expected_draft_revision: int,
+    selection: dict[str, Any],
+) -> tuple[Application, Entity, dict[str, Any]]:
+    with transaction.atomic():
+        application = (
+            Application.objects.select_for_update()
+            .filter(organization=organization, pk=application_id)
+            .first()
+        )
+        if application is None:
+            raise ValidationError({"application": "Application not found."})
+        if application.draft_revision != expected_draft_revision:
+            raise DraftRevisionConflict()
+        entity = (
+            Entity.objects.select_for_update()
+            .filter(
+                organization=organization,
+                application=application,
+                pk=entity_id,
+                status=Entity.Status.ACTIVE,
+            )
+            .first()
+        )
+        if entity is None:
+            raise ValidationError({"entity": "Entity not found."})
+        parsed = validate_form_selection(
+            selection,
+            organization=organization,
+            entity_id=entity.id,
+        )
+        entity.draft_form_selection = parsed
+        entity.full_clean()
+        entity.save(update_fields=["draft_form_selection", "updated_at"])
+        _bump_drafts(application=application, entity=entity)
+        append_audit_event(
+            organization=organization,
+            actor=actor,
+            target_type="entity",
+            target_id=entity.id,
+            event="application.entity.form.selection.update",
+            after={
+                "entityId": str(entity.id),
+                "draftRevision": application.draft_revision,
+            },
+        )
+        return application, entity, parsed

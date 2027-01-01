@@ -119,6 +119,23 @@ describe("EntityEditor", () => {
           }),
         };
       }
+      if (url.endsWith("/form-selection") && (!init || init.method === undefined)) {
+        return {
+          ok: true,
+          json: async () => ({
+            applicationId: "app-1",
+            entityId: "entity-1",
+            draftRevision: 3,
+            entityDraftRevision: 2,
+            selection: {
+              formatVersion: 1,
+              actions: { create: null, edit: null, view: null },
+              views: [],
+            },
+            requestId: "web",
+          }),
+        };
+      }
       if (url.includes("/dependencies") && (!init || init.method === undefined)) {
         return {
           ok: true,
@@ -262,6 +279,23 @@ describe("EntityEditor", () => {
             draftRevision: 3,
             entityDraftRevision: 2,
             forms: [],
+            requestId: "web",
+          }),
+        };
+      }
+      if (url.endsWith("/form-selection") && (!init || init.method === undefined)) {
+        return {
+          ok: true,
+          json: async () => ({
+            applicationId: "app-1",
+            entityId: "entity-1",
+            draftRevision: 3,
+            entityDraftRevision: 2,
+            selection: {
+              formatVersion: 1,
+              actions: { create: null, edit: null, view: null },
+              views: [],
+            },
             requestId: "web",
           }),
         };

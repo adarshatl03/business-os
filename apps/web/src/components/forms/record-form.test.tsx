@@ -67,4 +67,27 @@ describe("RecordForm", () => {
     await userEvent.keyboard("{Enter}");
     expect(onSubmit).toHaveBeenCalledWith({ [title.id]: "Paper" });
   });
+
+  it("ignores a second submit while the first is in flight", async () => {
+    let release: (() => void) | undefined;
+    const onSubmit = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    render(
+      <RecordForm
+        fields={[title]}
+        defaultValues={{ [title.id]: "Paper" }}
+        submitLabel="Check synthetic values"
+        onSubmit={onSubmit}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Check synthetic values" });
+    await userEvent.click(button);
+    await userEvent.click(button);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    release?.();
+  });
 });

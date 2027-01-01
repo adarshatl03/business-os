@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 
@@ -36,25 +37,35 @@ export function RecordForm({
     defaultValues: defaultRecordFormValues(fields, defaultValues),
   });
   const visibleFieldIds = fields.map((field) => field.id);
+  const submittingRef = useRef(false);
 
   return (
     <form
       className="flex flex-col gap-3"
       noValidate
-      onSubmit={form.handleSubmit(async (values) => {
-        form.clearErrors();
-        try {
-          await onSubmit?.(values);
-        } catch (caught) {
-          const mapped = mapRecordFormErrors(caught, visibleFieldIds);
-          for (const [fieldId, message] of Object.entries(mapped.fieldErrors)) {
-            form.setError(fieldId, { type: "server", message });
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit(async (values) => {
+          if (submittingRef.current) {
+            return;
           }
-          if (mapped.formError) {
-            form.setError("root", { type: "server", message: mapped.formError });
+          submittingRef.current = true;
+          form.clearErrors();
+          try {
+            await onSubmit?.(values);
+          } catch (caught) {
+            const mapped = mapRecordFormErrors(caught, visibleFieldIds);
+            for (const [fieldId, message] of Object.entries(mapped.fieldErrors)) {
+              form.setError(fieldId, { type: "server", message });
+            }
+            if (mapped.formError) {
+              form.setError("root", { type: "server", message: mapped.formError });
+            }
+          } finally {
+            submittingRef.current = false;
           }
-        }
-      })}
+        })(event);
+      }}
     >
       {fields.map((field) => (
         <Controller

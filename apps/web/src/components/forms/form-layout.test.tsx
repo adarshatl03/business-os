@@ -60,6 +60,8 @@ describe("FormLayout", () => {
     expect(screen.getByRole("heading", { name: "Totals" })).toBeVisible();
     expect(screen.getByLabelText("Title")).toBeDisabled();
     expect(screen.getByLabelText("Amount")).toBeDisabled();
-    expect(document.querySelector("[data-layout-kind='columns']")).toHaveClass("md:grid-cols-2");
+    const columns = document.querySelector("[data-layout-kind='columns']");
+    expect(columns).toHaveClass("grid-cols-1");
+    expect(columns).toHaveClass("md:grid-cols-2");
   });
 });

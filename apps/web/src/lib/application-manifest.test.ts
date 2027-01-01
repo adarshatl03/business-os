@@ -14,6 +14,7 @@ const manifest = JSON.parse(
   applicationVersionId: string;
   entityVersions: unknown[];
   formVersions: unknown[];
+  formSelections: unknown[];
   viewVersions: unknown[];
   workflowVersions: unknown[];
   ruleVersions: unknown[];
@@ -26,6 +27,7 @@ describe("published application manifest fixture", () => {
       "applicationId",
       "applicationVersionId",
       "entityVersions",
+      "formSelections",
       "formVersions",
       "formatVersion",
       "navigation",

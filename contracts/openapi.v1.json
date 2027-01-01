@@ -1702,6 +1702,63 @@
         ],
         "type": "object"
       },
+      "FormSelection": {
+        "properties": {
+          "actions": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "formatVersion": {
+            "type": "integer"
+          },
+          "views": {
+            "items": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "actions",
+          "formatVersion",
+          "views"
+        ],
+        "type": "object"
+      },
+      "FormSelectionResponse": {
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "draftRevision": {
+            "type": "integer"
+          },
+          "entityDraftRevision": {
+            "type": "integer"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "selection": {
+            "$ref": "#/components/schemas/FormSelection"
+          }
+        },
+        "required": [
+          "applicationId",
+          "draftRevision",
+          "entityDraftRevision",
+          "entityId",
+          "requestId",
+          "selection"
+        ],
+        "type": "object"
+      },
       "Health": {
         "properties": {
           "requestId": {
@@ -2972,6 +3029,16 @@
         },
         "type": "object"
       },
+      "PatchedFormSelectionUpdate": {
+        "properties": {
+          "expectedDraftRevision": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "selection": {}
+        },
+        "type": "object"
+      },
       "PatchedMemberRole": {
         "properties": {
           "role": {
@@ -3041,6 +3108,31 @@
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "PublishedFormSelection": {
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "selection": {
+            "$ref": "#/components/schemas/FormSelection"
+          }
+        },
+        "required": [
+          "applicationId",
+          "entityId",
+          "requestId",
+          "selection"
+        ],
         "type": "object"
       },
       "Ready": {
@@ -6574,6 +6666,131 @@
         ]
       }
     },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/entities/{entity_id}/form-selection": {
+      "get": {
+        "operationId": "organizations_applications_entities_form_selection_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormSelectionResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      },
+      "patch": {
+        "operationId": "organizations_applications_entities_form_selection_partial_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedFormSelectionUpdate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedFormSelectionUpdate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedFormSelectionUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormSelectionResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
     "/api/v1/organizations/{organization_id}/applications/{application_id}/entities/{entity_id}/forms": {
       "get": {
         "operationId": "organizations_applications_entities_forms_retrieve",
@@ -6684,6 +6901,77 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FormResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/entities/{entity_id}/forms/runtime": {
+      "get": {
+        "operationId": "organizations_applications_entities_forms_runtime_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Form mode: create, edit or view.",
+            "in": "query",
+            "name": "mode",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional view ID that selects a configured view form.",
+            "in": "query",
+            "name": "viewId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormRuntime"
                 }
               }
             },
@@ -6845,7 +7133,7 @@
     },
     "/api/v1/organizations/{organization_id}/applications/{application_id}/entities/{entity_id}/forms/{form_id}/runtime": {
       "get": {
-        "operationId": "organizations_applications_entities_forms_runtime_retrieve",
+        "operationId": "organizations_applications_entities_forms_runtime_retrieve_2",
         "parameters": [
           {
             "in": "path",
@@ -8166,9 +8454,124 @@
         ]
       }
     },
-    "/api/v1/organizations/{organization_id}/entities/{entity_id}/forms/{form_id}/runtime": {
+    "/api/v1/organizations/{organization_id}/entities/{entity_id}/form-selection": {
+      "get": {
+        "operationId": "organizations_entities_form_selection_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedFormSelection"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/entities/{entity_id}/forms/runtime": {
       "get": {
         "operationId": "organizations_entities_forms_runtime_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Form mode: create, edit or view.",
+            "in": "query",
+            "name": "mode",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Record ID required for edit and view modes.",
+            "in": "query",
+            "name": "recordId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional view ID that selects a configured view form.",
+            "in": "query",
+            "name": "viewId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormRuntime"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/entities/{entity_id}/forms/{form_id}/runtime": {
+      "get": {
+        "operationId": "organizations_entities_forms_runtime_retrieve_2",
         "parameters": [
           {
             "in": "path",

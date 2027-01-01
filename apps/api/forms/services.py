@@ -65,6 +65,7 @@ def replace_form_draft(
             entity=form.entity,
             form_id=form.id,
         )
+        form.name = str(form.draft_definition["name"])
         form.draft_revision += 1
         form.save()
         return form

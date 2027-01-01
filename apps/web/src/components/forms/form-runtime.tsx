@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { FormLayout } from "@/components/forms/form-layout";
@@ -13,6 +13,7 @@ import {
   filterLayoutByVisibleFields,
   RULE_EVAL_ERROR,
 } from "@/lib/form-field-rules";
+import { IdentityApiError } from "@/lib/identity-api";
 import { mapRecordFormErrors } from "@/lib/record-form-errors";
 import {
   buildRecordFormSchema,
@@ -26,6 +27,13 @@ export type RuntimeFormField = RecordFormField & {
   configuration?: Record<string, unknown>;
 };
 
+function isRecordConflict(error: unknown): boolean {
+  return (
+    error instanceof IdentityApiError &&
+    (error.code === "RECORD_VERSION_CONFLICT" || error.code === "SCHEMA_VERSION_CONFLICT")
+  );
+}
+
 export function FormRuntime({
   mode,
   layout,
@@ -38,6 +46,7 @@ export function FormRuntime({
   lookupAccess = "isolated",
   lookups,
   onSubmit,
+  onReload,
 }: {
   mode: FormMode;
   layout: Parameters<typeof FormLayout>[0]["nodes"];
@@ -50,6 +59,7 @@ export function FormRuntime({
   lookupAccess?: LookupAccess;
   lookups?: Record<string, LookupDisplay>;
   onSubmit?: (values: Record<string, unknown>) => Promise<void> | void;
+  onReload?: () => void;
 }) {
   const view = mode === "view";
   const baseFields = useMemo(
@@ -71,6 +81,15 @@ export function FormRuntime({
   });
   const watchedValues = useWatch({ control: form.control });
   const currentValues = { ...form.getValues(), ...watchedValues };
+  const submittingRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [needsReload, setNeedsReload] = useState(false);
+  const valuesKey = `${mode}:${JSON.stringify(values ?? {})}`;
+  const [seenValuesKey, setSeenValuesKey] = useState(valuesKey);
+  if (seenValuesKey !== valuesKey) {
+    setSeenValuesKey(valuesKey);
+    setNeedsReload(false);
+  }
   let evaluated = baseFields.map((field) => ({
     ...field,
     visible: true,
@@ -119,6 +138,9 @@ export function FormRuntime({
       noValidate
       onSubmit={async (event) => {
         event.preventDefault();
+        if (submittingRef.current || needsReload) {
+          return;
+        }
         const submitted = form.getValues();
         form.clearErrors();
         if (ruleError) {
@@ -147,6 +169,8 @@ export function FormRuntime({
         if (nextVisible.some((field) => field.constraintError)) {
           return;
         }
+        submittingRef.current = true;
+        setSubmitting(true);
         try {
           await onSubmit?.(
             Object.fromEntries(nextVisible.map((field) => [field.id, submitted[field.id]])),
@@ -162,6 +186,12 @@ export function FormRuntime({
           if (mapped.formError) {
             form.setError("root", { type: "server", message: mapped.formError });
           }
+          if (isRecordConflict(caught)) {
+            setNeedsReload(true);
+          }
+        } finally {
+          submittingRef.current = false;
+          setSubmitting(false);
         }
       }}
     >
@@ -175,7 +205,7 @@ export function FormRuntime({
             .filter(([key, error]) => key !== "root" && error?.message)
             .map(([key, error]) => [key, String(error?.message)]),
         )}
-        disabled={disabled || form.formState.isSubmitting}
+        disabled={disabled || submitting}
         readOnly={view}
         lookupContext={{ organizationId, lookupAccess, lookups }}
         onChange={(fieldId, value) => {
@@ -184,9 +214,20 @@ export function FormRuntime({
       />
       <FormAlert message={form.formState.errors.root?.message ?? ruleError} />
       <FormStatus message={statusMessage ?? null} />
+      {needsReload && onReload ? (
+        <Button
+          type="button"
+          onClick={() => {
+            setNeedsReload(false);
+            onReload();
+          }}
+        >
+          Reload record
+        </Button>
+      ) : null}
       {view ? null : (
-        <Button type="submit" disabled={disabled || form.formState.isSubmitting}>
-          {submitLabel}
+        <Button type="submit" disabled={disabled || submitting || needsReload}>
+          {submitting ? "Submitting…" : submitLabel}
         </Button>
       )}
     </form>

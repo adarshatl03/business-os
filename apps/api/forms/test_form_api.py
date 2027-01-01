@@ -209,6 +209,23 @@ class FormApiTests(TestCase):
         self.assertEqual(saved.json()["draftRevision"], self.draft_revision + 1)
         self.draft_revision = saved.json()["draftRevision"]
 
+        renamed_definition = saved.json()["form"]["draftDefinition"]
+        renamed_definition["name"] = "Intake form"
+        renamed_definition["modes"] = ["create", "edit"]
+        renamed = self.builder_client.patch(
+            self._forms_url(f"/{form['id']}"),
+            {
+                "expectedDraftRevision": saved.json()["form"]["draftRevision"],
+                "definition": renamed_definition,
+            },
+            format="json",
+        )
+        self.assertEqual(renamed.status_code, 200, renamed.content)
+        self.assertEqual(renamed.json()["form"]["name"], "Intake form")
+        self.assertEqual(renamed.json()["form"]["alias"], "request-form")
+        self.assertEqual(renamed.json()["form"]["draftDefinition"]["modes"], ["create", "edit"])
+        self.draft_revision = renamed.json()["draftRevision"]
+
         duplicate = self.builder_client.post(
             self._forms_url(),
             {
@@ -235,7 +252,7 @@ class FormApiTests(TestCase):
         unknown_field = self.builder_client.patch(
             self._forms_url(f"/{form['id']}"),
             {
-                "expectedDraftRevision": 2,
+                "expectedDraftRevision": renamed.json()["form"]["draftRevision"],
                 "definition": self._layout(form["id"], field_id=str(uuid4())),
             },
             format="json",
@@ -246,12 +263,39 @@ class FormApiTests(TestCase):
         invalid = self.builder_client.patch(
             self._forms_url(f"/{form['id']}"),
             {
-                "expectedDraftRevision": 2,
+                "expectedDraftRevision": renamed.json()["form"]["draftRevision"],
                 "definition": {"formatVersion": 1, "layout": []},
             },
             format="json",
         )
         self.assertEqual(invalid.status_code, 400, invalid.content)
+        self.assertEqual(invalid.json()["error"]["code"], "VALIDATION_FAILED")
+
+        unknown_kind = self._layout(form["id"])
+        unknown_kind["layout"][0]["kind"] = "wizard"
+        rejected_kind = self.builder_client.patch(
+            self._forms_url(f"/{form['id']}"),
+            {
+                "expectedDraftRevision": renamed.json()["form"]["draftRevision"],
+                "definition": unknown_kind,
+            },
+            format="json",
+        )
+        self.assertEqual(rejected_kind.status_code, 400, rejected_kind.content)
+        self.assertEqual(rejected_kind.json()["error"]["code"], "VALIDATION_FAILED")
+
+        unsupported_version = self._layout(form["id"])
+        unsupported_version["formatVersion"] = 2
+        rejected_version = self.builder_client.patch(
+            self._forms_url(f"/{form['id']}"),
+            {
+                "expectedDraftRevision": renamed.json()["form"]["draftRevision"],
+                "definition": unsupported_version,
+            },
+            format="json",
+        )
+        self.assertEqual(rejected_version.status_code, 400, rejected_version.content)
+        self.assertEqual(rejected_version.json()["error"]["code"], "VALIDATION_FAILED")
 
         bind_tenant(self.organization)
         self.assertTrue(
@@ -287,6 +331,34 @@ class FormApiTests(TestCase):
             format="json",
         )
         self.assertEqual(employee_denied.status_code, 403)
+        employee_patch = self.employee_client.patch(
+            self._forms_url(f"/{form_id}"),
+            {
+                "expectedDraftRevision": 1,
+                "definition": self._layout(form_id),
+            },
+            format="json",
+        )
+        self.assertEqual(employee_patch.status_code, 403)
+        employee_draft_runtime = self.employee_client.get(
+            self._forms_url(f"/{form_id}/runtime?mode=create")
+        )
+        self.assertEqual(employee_draft_runtime.status_code, 403)
+        csrf_headers = dict(self.builder_client._credentials)
+        self.builder_client.credentials()
+        no_csrf = self.builder_client.patch(
+            self._forms_url(f"/{form_id}"),
+            {
+                "expectedDraftRevision": 1,
+                "definition": self._layout(form_id),
+            },
+            format="json",
+        )
+        self.builder_client.credentials(**csrf_headers)
+        self.assertEqual(no_csrf.status_code, 403, no_csrf.content)
+        invalid_mode = self.builder_client.get(self._forms_url(f"/{form_id}/runtime?mode=delete"))
+        self.assertEqual(invalid_mode.status_code, 400, invalid_mode.content)
+        self.assertEqual(invalid_mode.json()["error"]["code"], "VALIDATION_FAILED")
         foreign = self.builder_client.get(
             f"/api/v1/organizations/{self.other_org.id}/applications/"
             f"{self.application_id}/entities/{self.entity_id}/forms"
@@ -315,3 +387,211 @@ class FormApiTests(TestCase):
             format="json",
         )
         self.assertEqual(denied.status_code, 403, denied.content)
+
+    def test_multiple_forms_and_action_selection(self) -> None:
+        created = self.builder_client.post(
+            self._forms_url(),
+            {"expectedDraftRevision": self.draft_revision, "name": "Request form"},
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201, created.content)
+        first_id = created.json()["form"]["id"]
+        self.draft_revision = created.json()["draftRevision"]
+
+        selection = self.builder_client.get(self._entities_url(f"/{self.entity_id}/form-selection"))
+        self.assertEqual(selection.status_code, 200, selection.content)
+        self.assertEqual(selection.json()["selection"]["actions"]["create"], first_id)
+        self.assertEqual(selection.json()["selection"]["actions"]["edit"], first_id)
+        self.assertEqual(selection.json()["selection"]["actions"]["view"], first_id)
+
+        second = self.builder_client.post(
+            self._forms_url(),
+            {"expectedDraftRevision": self.draft_revision, "name": "Approval form"},
+            format="json",
+        )
+        self.assertEqual(second.status_code, 201, second.content)
+        second_id = second.json()["form"]["id"]
+        self.draft_revision = second.json()["draftRevision"]
+        listed = self.builder_client.get(self._forms_url())
+        self.assertEqual(listed.status_code, 200, listed.content)
+        self.assertEqual(
+            {form["id"] for form in listed.json()["forms"]},
+            {first_id, second_id},
+        )
+        stayed = self.builder_client.get(self._entities_url(f"/{self.entity_id}/form-selection"))
+        self.assertEqual(stayed.json()["selection"]["actions"]["create"], first_id)
+
+        saved = self.builder_client.patch(
+            self._entities_url(f"/{self.entity_id}/form-selection"),
+            {
+                "expectedDraftRevision": self.draft_revision,
+                "selection": {
+                    "formatVersion": 1,
+                    "actions": {
+                        "create": first_id,
+                        "edit": second_id,
+                        "view": second_id,
+                    },
+                    "views": [],
+                },
+            },
+            format="json",
+        )
+        self.assertEqual(saved.status_code, 200, saved.content)
+        self.assertEqual(saved.json()["selection"]["actions"]["edit"], second_id)
+        self.draft_revision = saved.json()["draftRevision"]
+
+        selected = self.builder_client.get(
+            self._entities_url(f"/{self.entity_id}/forms/runtime?mode=edit")
+        )
+        self.assertEqual(selected.status_code, 200, selected.content)
+        self.assertEqual(selected.json()["formId"], second_id)
+        self.assertEqual(selected.json()["source"], "draft")
+
+        stale = self.builder_client.patch(
+            self._entities_url(f"/{self.entity_id}/form-selection"),
+            {
+                "expectedDraftRevision": 1,
+                "selection": saved.json()["selection"],
+            },
+            format="json",
+        )
+        self.assertEqual(stale.status_code, 409, stale.content)
+        self.assertEqual(stale.json()["error"]["code"], "DRAFT_REVISION_CONFLICT")
+
+        unknown = self.builder_client.patch(
+            self._entities_url(f"/{self.entity_id}/form-selection"),
+            {
+                "expectedDraftRevision": self.draft_revision,
+                "selection": {
+                    "formatVersion": 1,
+                    "actions": {"create": str(uuid4()), "edit": None, "view": None},
+                    "views": [],
+                },
+            },
+            format="json",
+        )
+        self.assertEqual(unknown.status_code, 400, unknown.content)
+        self.assertEqual(unknown.json()["error"]["code"], "VALIDATION_FAILED")
+
+        viewed = self.builder_client.patch(
+            self._entities_url(f"/{self.entity_id}/form-selection"),
+            {
+                "expectedDraftRevision": self.draft_revision,
+                "selection": {
+                    "formatVersion": 1,
+                    "actions": {
+                        "create": first_id,
+                        "edit": second_id,
+                        "view": second_id,
+                    },
+                    "views": [{"viewId": str(uuid4()), "formId": first_id}],
+                },
+            },
+            format="json",
+        )
+        self.assertEqual(viewed.status_code, 200, viewed.content)
+        self.draft_revision = viewed.json()["draftRevision"]
+        validated = self.builder_client.post(
+            f"/api/v1/organizations/{self.organization.id}/applications/"
+            f"{self.application_id}/validate",
+            format="json",
+        )
+        self.assertEqual(validated.status_code, 200, validated.content)
+        self.assertFalse(validated.json()["valid"])
+        self.assertIn(
+            "FORM_VIEW_MISSING",
+            {issue["code"] for issue in validated.json()["issues"]},
+        )
+
+        owner_denied = self.owner_client.get(
+            self._entities_url(f"/{self.entity_id}/form-selection")
+        )
+        self.assertEqual(owner_denied.status_code, 403)
+        employee_denied = self.employee_client.patch(
+            self._entities_url(f"/{self.entity_id}/form-selection"),
+            {
+                "expectedDraftRevision": self.draft_revision,
+                "selection": viewed.json()["selection"],
+            },
+            format="json",
+        )
+        self.assertEqual(employee_denied.status_code, 403)
+        foreign = self.builder_client.get(
+            f"/api/v1/organizations/{self.other_org.id}/applications/"
+            f"{self.application_id}/entities/{self.entity_id}/form-selection"
+        )
+        self.assertEqual(foreign.status_code, 404)
+        foreign_runtime = self.builder_client.get(
+            f"/api/v1/organizations/{self.other_org.id}/applications/"
+            f"{self.application_id}/entities/{self.entity_id}/forms/runtime?mode=create"
+        )
+        self.assertEqual(foreign_runtime.status_code, 404)
+        anonymous = APIClient().get(self._entities_url(f"/{self.entity_id}/form-selection"))
+        self.assertEqual(anonymous.status_code, 401)
+        csrf_headers = dict(self.builder_client._credentials)
+        self.builder_client.credentials()
+        no_csrf = self.builder_client.patch(
+            self._entities_url(f"/{self.entity_id}/form-selection"),
+            {
+                "expectedDraftRevision": self.draft_revision,
+                "selection": viewed.json()["selection"],
+            },
+            format="json",
+        )
+        self.builder_client.credentials(**csrf_headers)
+        self.assertEqual(no_csrf.status_code, 403, no_csrf.content)
+        invalid_selection = self.builder_client.patch(
+            self._entities_url(f"/{self.entity_id}/form-selection"),
+            {
+                "expectedDraftRevision": self.draft_revision,
+                "selection": {"formatVersion": 2, "actions": {}, "views": []},
+            },
+            format="json",
+        )
+        self.assertEqual(invalid_selection.status_code, 400, invalid_selection.content)
+        self.assertEqual(invalid_selection.json()["error"]["code"], "VALIDATION_FAILED")
+
+        restored = self.builder_client.patch(
+            self._entities_url(f"/{self.entity_id}/form-selection"),
+            {
+                "expectedDraftRevision": self.draft_revision,
+                "selection": {
+                    "formatVersion": 1,
+                    "actions": {
+                        "create": first_id,
+                        "edit": second_id,
+                        "view": second_id,
+                    },
+                    "views": [],
+                },
+            },
+            format="json",
+        )
+        self.assertEqual(restored.status_code, 200, restored.content)
+        self.draft_revision = restored.json()["draftRevision"]
+        unbound = self.builder_client.patch(
+            self._entities_url(f"/{self.entity_id}/form-selection"),
+            {
+                "expectedDraftRevision": self.draft_revision,
+                "selection": {
+                    "formatVersion": 1,
+                    "actions": {"create": None, "edit": None, "view": None},
+                    "views": [],
+                },
+            },
+            format="json",
+        )
+        self.assertEqual(unbound.status_code, 200, unbound.content)
+        self.draft_revision = unbound.json()["draftRevision"]
+        missing = self.builder_client.post(
+            f"/api/v1/organizations/{self.organization.id}/applications/"
+            f"{self.application_id}/validate",
+            format="json",
+        )
+        self.assertEqual(missing.status_code, 200, missing.content)
+        self.assertFalse(missing.json()["valid"])
+        self.assertIn(
+            "FORM_SELECTION_REQUIRED",
+            {issue["code"] for issue in missing.json()["issues"]},
+        )

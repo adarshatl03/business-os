@@ -43,6 +43,33 @@ class FormDraftUpdateSerializer(serializers.Serializer):
     definition = serializers.JSONField()
 
 
+class FormSelectionSerializer(serializers.Serializer):
+    formatVersion = serializers.IntegerField()
+    actions = serializers.DictField()
+    views = serializers.ListField(child=serializers.DictField())
+
+
+class FormSelectionResponseSerializer(serializers.Serializer):
+    applicationId = serializers.UUIDField()
+    entityId = serializers.UUIDField()
+    draftRevision = serializers.IntegerField()
+    entityDraftRevision = serializers.IntegerField()
+    selection = FormSelectionSerializer()
+    requestId = serializers.CharField(allow_blank=True)
+
+
+class FormSelectionUpdateSerializer(serializers.Serializer):
+    expectedDraftRevision = serializers.IntegerField(min_value=1)
+    selection = serializers.JSONField()
+
+
+class PublishedFormSelectionSerializer(serializers.Serializer):
+    entityId = serializers.UUIDField()
+    applicationId = serializers.UUIDField()
+    selection = FormSelectionSerializer()
+    requestId = serializers.CharField(allow_blank=True)
+
+
 class FormRuntimeFieldSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     label = serializers.CharField()

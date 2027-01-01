@@ -16,6 +16,8 @@ from entities.field_rules import (
 )
 from entities.field_schema import validate_field_schema
 from entities.models import Entity, EntityField, EntityFieldOption
+from forms.models import Form
+from forms.selection import validate_form_selection
 from policy.models import FieldPermission, Role
 from tenancy.models import Organization
 
@@ -116,6 +118,35 @@ def _validate_entity(
             f"entities.{entity.id}.fields",
             "RECURSIVE_RULES",
             "Field rules cannot contain recursive references.",
+        )
+    path = f"entities.{entity.id}.formSelection"
+    try:
+        selection = validate_form_selection(
+            entity.draft_form_selection,
+            organization=organization,
+            entity_id=entity.id,
+        )
+    except ValidationError as exc:
+        _append_issue(issues, path, "INVALID_FORM_SELECTION", _first_error(exc))
+        return
+    if selection["views"]:
+        _append_issue(
+            issues,
+            path,
+            "FORM_VIEW_MISSING",
+            "Form view bindings cannot be published until views exist.",
+        )
+    active_forms = Form.objects.filter(
+        organization=organization,
+        entity=entity,
+        status=Form.Status.ACTIVE,
+    ).exists()
+    if active_forms and not any(selection["actions"].values()):
+        _append_issue(
+            issues,
+            path,
+            "FORM_SELECTION_REQUIRED",
+            "Active forms need a create, edit or view selection before publish.",
         )
 
 
