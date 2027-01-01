@@ -3848,6 +3848,16 @@
         },
         "type": "object"
       },
+      "PatchedViewDraftUpdate": {
+        "properties": {
+          "definition": {},
+          "expectedDraftRevision": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PublishedFormSelection": {
         "properties": {
           "applicationId": {
@@ -5077,6 +5087,9 @@
       },
       "SchemaRead": {
         "properties": {
+          "canExport": {
+            "type": "boolean"
+          },
           "current": {
             "type": "boolean"
           },
@@ -5106,6 +5119,7 @@
           }
         },
         "required": [
+          "canExport",
           "current",
           "entityId",
           "fields",
@@ -5432,6 +5446,289 @@
         },
         "required": [
           "token"
+        ],
+        "type": "object"
+      },
+      "View": {
+        "properties": {
+          "activeVersionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "alias": {
+            "pattern": "^[-a-zA-Z0-9_]+$",
+            "type": "string"
+          },
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "draftDefinition": {},
+          "draftRevision": {
+            "type": "integer"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "organizationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "activeVersionId",
+          "alias",
+          "applicationId",
+          "draftDefinition",
+          "draftRevision",
+          "entityId",
+          "id",
+          "name",
+          "organizationId",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ViewCreate": {
+        "properties": {
+          "alias": {
+            "pattern": "^[-a-zA-Z0-9_]+$",
+            "type": "string"
+          },
+          "expectedDraftRevision": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 120,
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectedDraftRevision",
+          "name"
+        ],
+        "type": "object"
+      },
+      "ViewFormRef": {
+        "properties": {
+          "alias": {
+            "pattern": "^[-a-zA-Z0-9_]+$",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "alias",
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "ViewList": {
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "draftRevision": {
+            "type": "integer"
+          },
+          "entityDraftRevision": {
+            "type": "integer"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "forms": {
+            "items": {
+              "$ref": "#/components/schemas/ViewFormRef"
+            },
+            "type": "array"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "views": {
+            "items": {
+              "$ref": "#/components/schemas/View"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "applicationId",
+          "draftRevision",
+          "entityDraftRevision",
+          "entityId",
+          "forms",
+          "requestId",
+          "views"
+        ],
+        "type": "object"
+      },
+      "ViewPreview": {
+        "properties": {
+          "applicationDraftRevision": {
+            "type": "integer"
+          },
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "definition": {},
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ViewPreviewField"
+            },
+            "type": "array"
+          },
+          "liveRecords": {
+            "type": "boolean"
+          },
+          "lookups": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ViewPreviewRow"
+            },
+            "type": "array"
+          },
+          "source": {
+            "type": "string"
+          },
+          "viewDraftRevision": {
+            "type": "integer"
+          },
+          "viewId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "applicationDraftRevision",
+          "applicationId",
+          "definition",
+          "entityId",
+          "fields",
+          "liveRecords",
+          "lookups",
+          "requestId",
+          "rows",
+          "source",
+          "viewDraftRevision",
+          "viewId"
+        ],
+        "type": "object"
+      },
+      "ViewPreviewField": {
+        "properties": {
+          "configuration": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "fieldType": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "configuration",
+          "fieldType",
+          "id",
+          "label",
+          "options"
+        ],
+        "type": "object"
+      },
+      "ViewPreviewRow": {
+        "properties": {
+          "data": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "id"
+        ],
+        "type": "object"
+      },
+      "ViewResponse": {
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "draftRevision": {
+            "type": "integer"
+          },
+          "entityDraftRevision": {
+            "type": "integer"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "view": {
+            "$ref": "#/components/schemas/View"
+          }
+        },
+        "required": [
+          "applicationId",
+          "draftRevision",
+          "entityDraftRevision",
+          "entityId",
+          "requestId",
+          "view"
         ],
         "type": "object"
       },
@@ -8536,6 +8833,132 @@
         ]
       }
     },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/entities/{entity_id}/views": {
+      "get": {
+        "operationId": "organizations_applications_entities_views_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      },
+      "post": {
+        "operationId": "organizations_applications_entities_views_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewCreate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewCreate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
     "/api/v1/organizations/{organization_id}/applications/{application_id}/migrations/history": {
       "get": {
         "operationId": "organizations_applications_migrations_history_retrieve",
@@ -9668,6 +10091,185 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApplicationVersionList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/views/{view_id}": {
+      "get": {
+        "operationId": "organizations_applications_views_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "view_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      },
+      "patch": {
+        "operationId": "organizations_applications_views_partial_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "view_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedViewDraftUpdate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedViewDraftUpdate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedViewDraftUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/views/{view_id}/preview": {
+      "get": {
+        "operationId": "organizations_applications_views_preview_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "view_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewPreview"
                 }
               }
             },

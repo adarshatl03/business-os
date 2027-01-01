@@ -389,6 +389,52 @@ class RecordQueryApiTests(TestCase):
         unauthenticated = anon.post(self._query_url(), {}, format="json")
         self.assertEqual(unauthenticated.status_code, 401, unauthenticated.content)
 
+    def test_query_http_pages_without_skip_or_repeat_and_omits_hidden_fields(self) -> None:
+        second = self._record(
+            self.employee,
+            {str(self.title.id): "Ink", str(self.salary.id): "hidden-own-2"},
+        )
+        third = self._record(
+            self.employee,
+            {str(self.title.id): "Staples", str(self.salary.id): "hidden-own-3"},
+        )
+        first = self.employee_client.post(
+            self._query_url(),
+            {"pageSize": 1, "sort": [{"fieldId": str(self.title.id), "direction": "asc"}]},
+            format="json",
+        )
+        self.assertEqual(first.status_code, 200, first.content)
+        self.assertTrue(first.json()["hasMore"])
+        self.assertIsNotNone(first.json()["nextCursor"])
+        self.assertEqual(first.json()["total"], 3)
+        self.assertNotIn(str(self.salary.id), first.content.decode())
+        self.assertNotIn("hidden-own", first.content.decode())
+        seen = [first.json()["items"][0]["id"]]
+        cursor = first.json()["nextCursor"]
+        while cursor:
+            page = self.employee_client.post(
+                self._query_url(),
+                {
+                    "pageSize": 1,
+                    "cursor": cursor,
+                    "sort": [{"fieldId": str(self.title.id), "direction": "asc"}],
+                },
+                format="json",
+            )
+            self.assertEqual(page.status_code, 200, page.content)
+            self.assertNotIn(str(self.salary.id), page.content.decode())
+            seen.extend(item["id"] for item in page.json()["items"])
+            cursor = page.json()["nextCursor"]
+        self.assertEqual(len(seen), len(set(seen)))
+        self.assertEqual(set(seen), {str(self.own.id), str(second.id), str(third.id)})
+        tampered = self.employee_client.post(
+            self._query_url(),
+            {"pageSize": 1, "cursor": "not-a-cursor"},
+            format="json",
+        )
+        self.assertEqual(tampered.status_code, 400, tampered.content)
+        self.assertNotIn(str(self.salary.id), tampered.content.decode())
+
     @override_settings(QUERY_RATE_LIMIT=1, QUERY_RATE_WINDOW_SECONDS=60)
     def test_query_rate_limit_returns_safe_429(self) -> None:
         first = self.employee_client.post(self._query_url(), {}, format="json")

@@ -48,8 +48,8 @@ def create_view(
         alias=alias,
     )
     stamped = dict(definition)
-    stamped.setdefault("viewId", str(view.id))
-    stamped.setdefault("entityId", str(entity.id))
+    stamped["viewId"] = str(view.id)
+    stamped["entityId"] = str(entity.id)
     view.draft_definition = stamped
     view.full_clean()
     view.save()

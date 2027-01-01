@@ -6,7 +6,7 @@ from rest_framework.test import APIClient
 
 from entities.models import Entity, EntityField
 from identity.models import User
-from policy.models import FieldPermission, Role
+from policy.models import FieldPermission, PermissionPolicy, Role
 from tenancy.models import Membership
 from tenancy.services import accept_invitation, issue_invitation, provision_organization
 from tenancy.testing import bind_tenant
@@ -309,3 +309,48 @@ class ViewRuntimeApiTests(TestCase):
         stale = self.employee_client.get(self._runtime_url(filtered_id))
         self.assertEqual(stale.status_code, 400, stale.content)
         self.assertNotIn(self.amount_id, stale.content.decode())
+
+    def test_runtime_view_and_schema_report_export_only_with_grant(self) -> None:
+        view_id = self._publish_view()
+        runtime = self.employee_client.get(self._runtime_url(view_id))
+        self.assertEqual(runtime.status_code, 200, runtime.content)
+        self.assertNotIn("export", runtime.json()["actions"])
+        schema = self.employee_client.get(
+            f"/api/v1/organizations/{self.organization.id}/entities/{self.entity_id}/schema"
+        )
+        self.assertEqual(schema.status_code, 200, schema.content)
+        self.assertFalse(schema.json()["canExport"])
+        bind_tenant(self.organization)
+        employee_role = Role.objects.get(organization=self.organization, key="employee")
+        PermissionPolicy.objects.create(
+            organization=self.organization,
+            role=employee_role,
+            scope_type=PermissionPolicy.ScopeType.ORGANIZATION,
+            action="record.export",
+            effect=PermissionPolicy.Effect.ALLOW,
+            predicate={"record_scope": "own"},
+        )
+        self.organization.policy_revision += 1
+        self.organization.save(update_fields=["policy_revision", "updated_at"])
+        granted = self.employee_client.get(self._runtime_url(view_id))
+        self.assertEqual(granted.status_code, 200, granted.content)
+        self.assertIn("export", granted.json()["actions"])
+        granted_schema = self.employee_client.get(
+            f"/api/v1/organizations/{self.organization.id}/entities/{self.entity_id}/schema"
+        )
+        self.assertEqual(granted_schema.status_code, 200, granted_schema.content)
+        self.assertTrue(granted_schema.json()["canExport"])
+        builder_schema = self.builder_client.get(
+            f"/api/v1/organizations/{self.organization.id}/entities/{self.entity_id}/schema"
+        )
+        self.assertEqual(builder_schema.status_code, 200, builder_schema.content)
+        self.assertFalse(builder_schema.json()["canExport"])
+        owner = self.owner_client.post(
+            (
+                f"/api/v1/organizations/{self.organization.id}/entities/"
+                f"{self.entity_id}/records/export"
+            ),
+            {"mode": "all"},
+            format="json",
+        )
+        self.assertEqual(owner.status_code, 403, owner.content)

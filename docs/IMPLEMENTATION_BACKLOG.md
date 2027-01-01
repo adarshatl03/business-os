@@ -381,9 +381,9 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 - [x] **E15-05** — Implement configurable columns and visibility, type-aware formatting and authorized lookup labels.
 - [x] **E15-06** — Implement permitted row actions and selections; define and cap bulk operations with per-record authorization and result reporting.
 - [x] **E15-07** — Implement saved filtered views and ownership/access policy; validate stale field references after schema change.
-- [ ] **E15-08** — Integrate permission-aware export actions from E18; keep server as final authority.
-- [ ] **E15-09** — Build assisted view configuration editor and preview against published/draft-safe context.
-- [ ] **E15-10** — Test runtime navigation, no-access states, hidden field leaks, stable pagination, bulk failures, mobile overflow and keyboard usability.
+- [x] **E15-08** — Integrate permission-aware export actions from E18; keep server as final authority.
+- [x] **E15-09** — Build assisted view configuration editor and preview against published/draft-safe context. Evidence: draft view HTTP and Studio ViewDesigner preview synthetic rows without live records or record access. Draft edits leave published runtime unchanged. Verified: `check.sh` exit 0, Pytest 590, Vitest 137 in 61 files, OpenAPI matched. Browser draft save, published list isolation and 390×844 stacking were confirmed. US-15-03 stays open.
+- [x] **E15-10** — Test runtime navigation, no-access states, hidden field leaks, stable pagination, bulk failures, mobile overflow and keyboard usability. Evidence: runtime, query, bulk-delete and UI tests cover navigation, no-access states, hidden-field omission, stable paging, partial bulk failures, mobile overflow wrapping and keyboard sort/select/save. Verified: `check.sh` exit 0, Pytest 591, Vitest 146 in 61 files, OpenAPI matched. Browser navigation, keyboard sort, search, column visibility, unpublished target and 390×844 overflow were confirmed.
 
 - [ ] **GATE-D** — Review all applicable acceptance criteria, attach evidence, document unresolved blockers and approve this stage before dependent production rollout.
 

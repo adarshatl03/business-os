@@ -816,6 +816,107 @@ export function updateEntityFormDraft(
   );
 }
 
+export type EntityView = {
+  id: string;
+  organizationId: string;
+  applicationId: string;
+  entityId: string;
+  name: string;
+  alias: string;
+  status: string;
+  draftRevision: number;
+  draftDefinition: Record<string, unknown>;
+  activeVersionId: string | null;
+};
+
+export type ViewFormRef = {
+  id: string;
+  name: string;
+  alias: string;
+};
+
+export function listEntityViews(organizationId: string, applicationId: string, entityId: string) {
+  return getJson<{
+    applicationId: string;
+    entityId: string;
+    draftRevision: number;
+    entityDraftRevision: number;
+    views: EntityView[];
+    forms: ViewFormRef[];
+  }>(applicationsPath(organizationId, `/${applicationId}/entities/${entityId}/views`));
+}
+
+export function createEntityView(
+  organizationId: string,
+  applicationId: string,
+  entityId: string,
+  payload: { expectedDraftRevision: number; name: string; alias?: string },
+) {
+  return sendJson<{
+    applicationId: string;
+    entityId: string;
+    draftRevision: number;
+    entityDraftRevision: number;
+    view: EntityView;
+  }>(
+    "POST",
+    applicationsPath(organizationId, `/${applicationId}/entities/${entityId}/views`),
+    payload,
+  );
+}
+
+export function getEntityView(organizationId: string, applicationId: string, viewId: string) {
+  return getJson<{
+    applicationId: string;
+    entityId: string;
+    draftRevision: number;
+    entityDraftRevision: number;
+    view: EntityView;
+  }>(applicationsPath(organizationId, `/${applicationId}/views/${viewId}`));
+}
+
+export function updateEntityViewDraft(
+  organizationId: string,
+  applicationId: string,
+  viewId: string,
+  payload: { expectedDraftRevision: number; definition: Record<string, unknown> },
+) {
+  return sendJson<{
+    applicationId: string;
+    entityId: string;
+    draftRevision: number;
+    entityDraftRevision: number;
+    view: EntityView;
+  }>("PATCH", applicationsPath(organizationId, `/${applicationId}/views/${viewId}`), payload);
+}
+
+export type ViewPreview = {
+  applicationId: string;
+  applicationDraftRevision: number;
+  viewId: string;
+  viewDraftRevision: number;
+  entityId: string;
+  source: "draft";
+  liveRecords: boolean;
+  definition: Record<string, unknown>;
+  fields: Array<{
+    id: string;
+    label: string;
+    fieldType: string;
+    configuration: Record<string, unknown>;
+    options: Array<{ id: string; label: string }>;
+  }>;
+  rows: Array<{ id: string; data: Record<string, unknown> }>;
+  lookups: Record<string, never>;
+  requestId: string;
+};
+
+export function getDraftViewPreview(organizationId: string, applicationId: string, viewId: string) {
+  return getJson<ViewPreview>(
+    applicationsPath(organizationId, `/${applicationId}/views/${viewId}/preview`),
+  );
+}
+
 export function archiveFieldOption(
   organizationId: string,
   applicationId: string,

@@ -98,6 +98,7 @@ export type EntitySchema = {
   current: boolean;
   formatVersion: number;
   fields: EntitySchemaField[];
+  canExport?: boolean;
 };
 
 export type RecordLookupDisplay = {
@@ -248,6 +249,48 @@ export function deleteSavedFilter(organizationId: string, filterId: string) {
     "DELETE",
     `/api/v1/organizations/${organizationId}/saved-filters/${filterId}`,
   );
+}
+
+export type RecordExportRequest = {
+  mode: "selected" | "filtered" | "all";
+  recordIds?: string[];
+  query?: RecordQueryRequest;
+};
+
+export type ExportArtifact = {
+  id: string;
+  entityId: string;
+  status: string;
+  rowCount: number;
+  expiresAt: string;
+  createdAt: string;
+  requestId: string;
+};
+
+export function createRecordExport(
+  organizationId: string,
+  entityId: string,
+  payload: RecordExportRequest,
+) {
+  return sendJson<ExportArtifact>(
+    "POST",
+    `/api/v1/organizations/${organizationId}/entities/${entityId}/records/export`,
+    payload,
+  );
+}
+
+export async function downloadRecordExport(organizationId: string, exportId: string) {
+  const response = await fetch(
+    `/api/v1/organizations/${organizationId}/exports/${exportId}/download`,
+    {
+      credentials: "include",
+      headers: { Accept: "*/*" },
+    },
+  );
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return response.blob();
 }
 
 export function updateRecord(

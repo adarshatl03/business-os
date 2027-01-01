@@ -20,6 +20,7 @@ from policy.resolution import AuthorizationTarget
 from records.access import require_record_action, require_schema_read
 from records.bulk import bulk_delete_entity_records
 from records.concurrency import record_etag, resolve_expected_record_version
+from records.export_records import actor_can_export_records
 from records.idempotency import hash_record_create, require_idempotency_key
 from records.links import assemble_lookup_displays
 from records.models import EntityRecord
@@ -250,6 +251,11 @@ class EntitySchemaView(APIView):
             payload["fields"] = [
                 item for item in payload["fields"] if str(item.get("id")) in readable
             ]
+        payload["canExport"] = actor_can_export_records(
+            membership=membership,
+            organization=organization,
+            entity_id=entity_id,
+        )
         return Response(SchemaReadSerializer({**payload, "requestId": _request_id(request)}).data)
 
 

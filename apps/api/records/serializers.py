@@ -170,6 +170,7 @@ class SchemaReadSerializer(serializers.Serializer):
     formatVersion = serializers.IntegerField()
     fields = serializers.ListField(child=serializers.DictField())
     readsDuringMigration = serializers.CharField()
+    canExport = serializers.BooleanField()
     requestId = serializers.CharField(allow_blank=True)
 
 

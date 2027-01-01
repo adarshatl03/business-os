@@ -14,6 +14,7 @@ import {
 } from "@/components/applications/studio-helpers";
 import { FieldRulesEditor } from "@/components/conditions/field-rules-editor";
 import { FormDesigner } from "@/components/forms/form-designer";
+import { ViewDesigner } from "@/components/views/view-designer";
 import { FormAlert, FormStatus } from "@/components/identity/identity-shell";
 import { Button, Checkbox, Select, TextField } from "@/components/ui/form-controls";
 import {
@@ -745,6 +746,17 @@ export function EntityEditor({
 
       {entity ? (
         <FormDesigner
+          organizationId={organizationId}
+          applicationId={applicationId}
+          entityId={entityId}
+          fields={[...fields, ...archivedFields]}
+          draftRevision={draftRevision}
+          onDraftRevision={setDraftRevision}
+        />
+      ) : null}
+
+      {entity ? (
+        <ViewDesigner
           organizationId={organizationId}
           applicationId={applicationId}
           entityId={entityId}

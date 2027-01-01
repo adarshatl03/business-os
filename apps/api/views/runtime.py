@@ -14,6 +14,7 @@ from entities.models import EntityField
 from policy.authorization import authorize
 from policy.field_masks import readable_field_ids
 from policy.resolution import AuthorizationTarget
+from records.export_records import actor_can_export_records
 from tenancy.models import Membership, Organization
 from views.definition import collect_view_field_ids, parse_view_definition
 from views.models import ViewVersion
@@ -147,4 +148,10 @@ def _permitted_actions(
         )
         if decision.allowed:
             permitted.append(action)
+    if actor_can_export_records(
+        membership=membership,
+        organization=organization,
+        entity_id=entity_id,
+    ):
+        permitted.append("export")
     return permitted

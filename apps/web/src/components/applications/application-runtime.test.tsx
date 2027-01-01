@@ -141,4 +141,25 @@ describe("ApplicationRuntime", () => {
     expect(screen.queryByText("No records are available.")).toBeNull();
     expect(screen.queryByText("Loading records…")).toBeNull();
   });
+
+  it("rejects a navigation target that is not in the published application", async () => {
+    stubRuntime({
+      applicationId: "app-1",
+      applicationVersionId: "ver-1",
+      slug: "requests",
+      name: "Requests",
+      description: "",
+      icon: "",
+      navigation: [{ label: "Open requests", order: 10, entityId: "ent-1", viewId: "view-1" }],
+    });
+
+    render(
+      <ApplicationRuntime organizationId="org-1" applicationId="app-1" viewId="view-missing" />,
+    );
+    expect(await screen.findByRole("link", { name: "Open requests" })).toBeVisible();
+    expect(
+      await screen.findByText("This navigation target is not in the published application."),
+    ).toBeVisible();
+    expect(screen.queryByText("No records are available.")).toBeNull();
+  });
 });

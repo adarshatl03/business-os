@@ -107,4 +107,38 @@ describe("RecordGrid", () => {
     await user.click(screen.getByRole("button", { name: "Delete" }));
     expect(onDelete).toHaveBeenCalledWith("rec-1");
   });
+
+  it("keeps the grid in a horizontally scrollable region", () => {
+    const { container } = render(
+      <RecordGrid
+        columns={[{ fieldId: "title", label: "Title" }]}
+        rows={[{ id: "rec-1", data: { title: "Paper" } }]}
+        recordHref={(recordId) => `/records/${recordId}`}
+      />,
+    );
+    expect(container.querySelector(".overflow-x-auto")).not.toBeNull();
+  });
+
+  it("sorts a column and selects a row from the keyboard", async () => {
+    const onSort = vi.fn();
+    const onToggleSelect = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <RecordGrid
+        columns={[{ fieldId: "title", label: "Title", sortable: true }]}
+        rows={[{ id: "rec-1", data: { title: "Paper" } }]}
+        recordHref={(recordId) => `/records/${recordId}`}
+        onSort={onSort}
+        selectedIds={[]}
+        onToggleSelect={onToggleSelect}
+      />,
+    );
+    screen.getByRole("button", { name: "Title" }).focus();
+    await user.keyboard("{Enter}");
+    expect(onSort).toHaveBeenCalledWith("title");
+    screen.getByLabelText("Select record rec-1").focus();
+    await user.keyboard(" ");
+    expect(onToggleSelect).toHaveBeenCalledWith("rec-1");
+    expect(screen.getByRole("link", { name: "Open" })).toHaveAttribute("href", "/records/rec-1");
+  });
 });

@@ -27,9 +27,11 @@ import { IdentityApiError } from "@/lib/identity-api";
 import { switchOrganization } from "@/lib/organization-api";
 import {
   bulkDeleteRecords,
+  createRecordExport,
   createSavedFilter,
   deleteRecord,
   deleteSavedFilter,
+  downloadRecordExport,
   getEntitySchema,
   getRecord,
   getSavedFilter,
@@ -37,7 +39,9 @@ import {
   queryEntityRecords,
   type EntitySchema,
   type EntitySchemaField,
+  type RecordExportRequest,
   type RecordQueryItem,
+  type RecordQueryRequest,
   type SavedFilter,
 } from "@/lib/record-api";
 import {
@@ -209,6 +213,10 @@ export function RecordListScreen({
   const [canCreate, setCanCreate] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
   const [canDelete, setCanDelete] = useState(false);
+  const [canExport, setCanExport] = useState(false);
+  const [exportQuery, setExportQuery] = useState<RecordQueryRequest | null>(null);
+  const [exportMessage, setExportMessage] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkMessage, setBulkMessage] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -243,6 +251,7 @@ export function RecordListScreen({
         setCanCreate(nextView.actions.includes("create"));
         setCanEdit(nextView.actions.includes("edit"));
         setCanDelete(nextView.actions.includes("delete"));
+        setCanExport(nextView.actions.includes("export"));
       }
       if (!nextEntityId) {
         throw new IdentityApiError(404, null);
@@ -254,6 +263,9 @@ export function RecordListScreen({
         throw new IdentityApiError(404, null);
       }
       const schema = await getEntitySchema(organizationId, nextEntityId);
+      if (!viewId) {
+        setCanExport(Boolean(schema.canExport));
+      }
       const listedFilters = await listSavedFilters(organizationId, nextEntityId);
       const nextFields = queryableFields(schema);
       const nextAvailable = nextView ? viewColumns(nextView, nextFields) : schemaColumns(schema);
@@ -326,7 +338,7 @@ export function RecordListScreen({
         setCanEdit(true);
         setCanDelete(false);
       }
-      const query = await queryEntityRecords(organizationId, nextEntityId, {
+      const queryPayload = {
         filter: queryFilter,
         search: querySearch,
         sort: querySort,
@@ -334,7 +346,8 @@ export function RecordListScreen({
         pageSize: queryPageSize,
         cursor: listQuery.cursor || null,
         relationshipDepth: 1,
-      });
+      };
+      const query = await queryEntityRecords(organizationId, nextEntityId, queryPayload);
       if (!cancelled) {
         setView(nextView);
         setResolvedEntityId(nextEntityId);
@@ -342,6 +355,12 @@ export function RecordListScreen({
         setAvailableColumns(nextAvailable);
         setColumns(nextColumns);
         setSavedFilters(listedFilters.items);
+        setExportQuery({
+          filter: queryFilter,
+          search: querySearch,
+          sort: querySort,
+          select: nextColumns.map((column) => column.fieldId),
+        });
         setRows(query.items);
         setTotal(query.total);
         setHasMore(query.hasMore);
@@ -367,6 +386,35 @@ export function RecordListScreen({
 
   function navigate(next: RecordListQueryState) {
     router.replace(recordListHref(pathname, next));
+  }
+
+  async function runExport(payload: RecordExportRequest) {
+    if (!resolvedEntityId) {
+      return;
+    }
+    setExporting(true);
+    setExportMessage(null);
+    try {
+      const artifact = await createRecordExport(organizationId, resolvedEntityId, payload);
+      const blob = await downloadRecordExport(organizationId, artifact.id);
+      const href = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = href;
+      link.download = "records.csv";
+      link.click();
+      URL.revokeObjectURL(href);
+      setExportMessage(
+        `Exported ${artifact.rowCount} ${artifact.rowCount === 1 ? "record" : "records"}.`,
+      );
+    } catch (caught) {
+      if (caught instanceof IdentityApiError && caught.status === 403) {
+        setExportMessage("You cannot export these records.");
+      } else {
+        setExportMessage(screenMessage(caught).message);
+      }
+    } finally {
+      setExporting(false);
+    }
   }
 
   return (
@@ -517,40 +565,80 @@ export function RecordListScreen({
             {total} authorized {total === 1 ? "record" : "records"}
           </p>
           {bulkMessage ? <p role="status">{bulkMessage}</p> : null}
-          {canDelete && selectedIds.length > 0 ? (
+          {exportMessage ? <p role="status">{exportMessage}</p> : null}
+          {canExport ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                className="rounded border border-zinc-300 px-4 py-2 text-sm"
+                disabled={exporting || selectedIds.length === 0}
+                onClick={() => {
+                  void runExport({ mode: "selected", recordIds: selectedIds });
+                }}
+              >
+                Export selected
+              </button>
+              <button
+                type="button"
+                className="rounded border border-zinc-300 px-4 py-2 text-sm"
+                disabled={exporting}
+                onClick={() => {
+                  void runExport({
+                    mode: "filtered",
+                    query: exportQuery ?? {},
+                  });
+                }}
+              >
+                Export matching records
+              </button>
+              <button
+                type="button"
+                className="rounded border border-zinc-300 px-4 py-2 text-sm"
+                disabled={exporting}
+                onClick={() => {
+                  void runExport({ mode: "all" });
+                }}
+              >
+                Export all permitted records
+              </button>
+            </div>
+          ) : null}
+          {(canDelete || canExport) && selectedIds.length > 0 ? (
             <div className="flex flex-wrap items-center gap-3">
               <p className="text-sm">
                 {selectedIds.length} selected {selectedIds.length === 1 ? "record" : "records"}
               </p>
-              <button
-                type="button"
-                className="rounded border border-zinc-300 px-4 py-2 text-sm"
-                onClick={() => {
-                  const selected = rows.filter((row) => selectedIds.includes(row.id));
-                  if (selected.length > MAX_BULK_SELECTION) {
-                    setBulkMessage("Bulk operations are limited to 50 records.");
-                    return;
-                  }
-                  void bulkDeleteRecords(
-                    organizationId,
-                    resolvedEntityId,
-                    selected.map((row) => ({ id: row.id, recordVersion: row.recordVersion })),
-                  )
-                    .then((result) => {
-                      setBulkMessage(
-                        `Deleted ${result.succeeded} ${
-                          result.succeeded === 1 ? "record" : "records"
-                        }. ${result.failed} could not be deleted.`,
-                      );
-                      setReloadKey((value) => value + 1);
-                    })
-                    .catch((caught) => {
-                      setError(screenMessage(caught).message);
-                    });
-                }}
-              >
-                Delete selected
-              </button>
+              {canDelete ? (
+                <button
+                  type="button"
+                  className="rounded border border-zinc-300 px-4 py-2 text-sm"
+                  onClick={() => {
+                    const selected = rows.filter((row) => selectedIds.includes(row.id));
+                    if (selected.length > MAX_BULK_SELECTION) {
+                      setBulkMessage("Bulk operations are limited to 50 records.");
+                      return;
+                    }
+                    void bulkDeleteRecords(
+                      organizationId,
+                      resolvedEntityId,
+                      selected.map((row) => ({ id: row.id, recordVersion: row.recordVersion })),
+                    )
+                      .then((result) => {
+                        setBulkMessage(
+                          `Deleted ${result.succeeded} ${
+                            result.succeeded === 1 ? "record" : "records"
+                          }. ${result.failed} could not be deleted.`,
+                        );
+                        setReloadKey((value) => value + 1);
+                      })
+                      .catch((caught) => {
+                        setError(screenMessage(caught).message);
+                      });
+                  }}
+                >
+                  Delete selected
+                </button>
+              ) : null}
             </div>
           ) : null}
           {rows.length === 0 ? (
@@ -604,9 +692,9 @@ export function RecordListScreen({
                       )
                   : undefined
               }
-              selectedIds={canDelete ? selectedIds : undefined}
+              selectedIds={canDelete || canExport ? selectedIds : undefined}
               onToggleSelect={
-                canDelete
+                canDelete || canExport
                   ? (recordId) => {
                       setSelectedIds((current) => {
                         if (current.includes(recordId)) {
@@ -622,7 +710,7 @@ export function RecordListScreen({
                   : undefined
               }
               onToggleSelectAll={
-                canDelete
+                canDelete || canExport
                   ? () => {
                       const pageIds = rows.map((row) => row.id).slice(0, MAX_BULK_SELECTION);
                       setSelectedIds((current) =>

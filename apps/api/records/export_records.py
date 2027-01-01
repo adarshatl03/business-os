@@ -253,6 +253,21 @@ def _artifact_payload(artifact: ExportArtifact) -> dict[str, Any]:
     }
 
 
+def actor_can_export_records(
+    *,
+    membership: Membership,
+    organization: Organization,
+    entity_id: UUID,
+) -> bool:
+    target = AuthorizationTarget(
+        organization_id=organization.id,
+        entity_id=entity_id,
+    )
+    read = authorize(membership=membership, action="record.read", target=target)
+    export = authorize(membership=membership, action="record.export", target=target)
+    return read.allowed and export.allowed
+
+
 def require_record_export_read(
     *,
     membership: Membership,
