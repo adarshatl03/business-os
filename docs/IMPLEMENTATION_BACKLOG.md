@@ -377,10 +377,10 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 - [x] **E15-01** — Define view metadata schema for entity, columns, labels, sort, filters, available actions and form references.
 - [x] **E15-02** — Implement runtime application launcher and navigation from published configuration only.
 - [x] **E15-03** — Implement generic record grid, details page and create/edit routes; include loading, empty, forbidden and error states.
-- [ ] **E15-04** — Implement server-side pagination, sorting, filtering, search and reset with URL/state behavior defined.
-- [ ] **E15-05** — Implement configurable columns and visibility, type-aware formatting and authorized lookup labels.
-- [ ] **E15-06** — Implement permitted row actions and selections; define and cap bulk operations with per-record authorization and result reporting.
-- [ ] **E15-07** — Implement saved filtered views and ownership/access policy; validate stale field references after schema change.
+- [x] **E15-04** — Implement server-side pagination, sorting, filtering, search and reset with URL/state behavior defined.
+- [x] **E15-05** — Implement configurable columns and visibility, type-aware formatting and authorized lookup labels.
+- [x] **E15-06** — Implement permitted row actions and selections; define and cap bulk operations with per-record authorization and result reporting.
+- [x] **E15-07** — Implement saved filtered views and ownership/access policy; validate stale field references after schema change.
 - [ ] **E15-08** — Integrate permission-aware export actions from E18; keep server as final authority.
 - [ ] **E15-09** — Build assisted view configuration editor and preview against published/draft-safe context.
 - [ ] **E15-10** — Test runtime navigation, no-access states, hidden field leaks, stable pagination, bulk failures, mobile overflow and keyboard usability.

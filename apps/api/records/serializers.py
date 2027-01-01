@@ -39,6 +39,56 @@ class RecordRestoreSerializer(serializers.Serializer):
     expectedRecordVersion = serializers.IntegerField(min_value=1, required=False)
 
 
+class RecordBulkItemSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    recordVersion = serializers.IntegerField(min_value=1)
+
+
+class RecordBulkDeleteSerializer(serializers.Serializer):
+    records = RecordBulkItemSerializer(many=True)
+
+
+class RecordBulkResultSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    status = serializers.CharField()
+    code = serializers.CharField(required=False)
+    message = serializers.CharField(required=False)
+
+
+class SavedFilterCreateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=120)
+    query = serializers.DictField()
+
+
+class SavedFilterSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    entityId = serializers.UUIDField()
+    name = serializers.CharField()
+    formatVersion = serializers.IntegerField()
+    schemaVersionId = serializers.UUIDField()
+    query = serializers.DictField()
+    createdAt = serializers.DateTimeField()
+    updatedAt = serializers.DateTimeField()
+
+
+class SavedFilterListSerializer(serializers.Serializer):
+    items = SavedFilterSerializer(many=True)
+    requestId = serializers.CharField(allow_blank=True)
+
+
+class SavedFilterResponseSerializer(serializers.Serializer):
+    savedFilter = SavedFilterSerializer()
+    requestId = serializers.CharField(allow_blank=True)
+
+
+class RecordBulkDeleteResponseSerializer(serializers.Serializer):
+    requested = serializers.IntegerField()
+    succeeded = serializers.IntegerField()
+    failed = serializers.IntegerField()
+    results = RecordBulkResultSerializer(many=True)
+    requestId = serializers.CharField(allow_blank=True)
+
+
 class RecordDeletedDataSerializer(RecordDataSerializer):
     deletedAt = serializers.DateTimeField()
 
@@ -110,6 +160,7 @@ class RecordQueryItemSerializer(serializers.Serializer):
     recordVersion = serializers.IntegerField()
     schemaVersionId = serializers.UUIDField()
     data = serializers.DictField()
+    lookups = serializers.DictField(required=False)
 
 
 class SchemaReadSerializer(serializers.Serializer):

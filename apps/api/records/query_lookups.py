@@ -230,6 +230,53 @@ def resolve_record_lookup(
     return _record_item(record, label_fields)
 
 
+def assemble_query_item_lookups(
+    *,
+    organization: Organization,
+    actor: User,
+    membership: Membership,
+    data: dict[str, Any],
+    fields: list[dict[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    displays: dict[str, dict[str, Any]] = {}
+    user_cache: dict[UUID, dict[str, Any]] = {}
+    record_cache: dict[UUID, dict[str, Any]] = {}
+    for field in fields:
+        field_id = str(field["id"])
+        field_type = str(field.get("type") or "")
+        if field_type not in {"lookup", "user", "created_by", "updated_by"}:
+            continue
+        raw_value = data.get(field_id)
+        if not isinstance(raw_value, str) or not raw_value:
+            continue
+        try:
+            target_id = UUID(raw_value)
+        except ValueError:
+            displays[field_id] = {"id": raw_value, "label": None, "missing": True}
+            continue
+        if field_type in {"user", "created_by", "updated_by"}:
+            cached = user_cache.get(target_id)
+            if cached is None:
+                cached = resolve_user_lookup(
+                    organization=organization,
+                    user_id=target_id,
+                )
+                user_cache[target_id] = cached
+            displays[field_id] = cached
+            continue
+        cached = record_cache.get(target_id)
+        if cached is None:
+            cached = resolve_record_lookup(
+                organization=organization,
+                actor=actor,
+                membership=membership,
+                record_id=target_id,
+            )
+            record_cache[target_id] = cached
+        displays[field_id] = cached
+    return displays
+
+
 def _page_size(value: int) -> int:
     if not isinstance(value, int) or isinstance(value, bool) or value < 1 or value > MAX_PAGE_SIZE:
         raise ValidationError({"pageSize": "pageSize must be between 1 and 100."})

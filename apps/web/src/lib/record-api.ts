@@ -47,22 +47,25 @@ async function getJson<T>(path: string): Promise<T> {
 }
 
 async function sendJson<T>(
-  method: "POST" | "PATCH",
+  method: "POST" | "PATCH" | "DELETE",
   path: string,
-  body: unknown,
+  body?: unknown,
   extraHeaders?: Record<string, string>,
 ): Promise<T> {
   const csrfToken = await getCsrfToken();
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    "X-CSRFToken": csrfToken,
+    ...extraHeaders,
+  };
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
   const response = await fetch(path, {
     method,
     credentials: "include",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      "X-CSRFToken": csrfToken,
-      ...extraHeaders,
-    },
-    body: JSON.stringify(body),
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!response.ok) {
     throw await parseError(response);
@@ -84,6 +87,9 @@ export type EntitySchemaField = {
   label: string;
   fieldType: string;
   status?: string;
+  searchable?: boolean;
+  configuration?: Record<string, unknown>;
+  options?: Array<{ id: string; label: string }>;
 };
 
 export type EntitySchema = {
@@ -94,11 +100,18 @@ export type EntitySchema = {
   fields: EntitySchemaField[];
 };
 
+export type RecordLookupDisplay = {
+  id: string;
+  label: string | null;
+  missing: boolean;
+};
+
 export type RecordQueryItem = {
   id: string;
   recordVersion: number;
   schemaVersionId: string;
   data: Record<string, unknown>;
+  lookups?: Record<string, RecordLookupDisplay>;
 };
 
 export type RecordQueryResult = {
@@ -117,6 +130,7 @@ export type RecordQueryRequest = {
   select?: string[];
   pageSize?: number;
   cursor?: string | null;
+  relationshipDepth?: number;
 };
 
 export function getRecord(organizationId: string, recordId: string) {
@@ -153,6 +167,86 @@ export function createEntityRecord(
     `/api/v1/organizations/${organizationId}/entities/${entityId}/records`,
     { schemaVersionId: payload.schemaVersionId, data: payload.data },
     { "Idempotency-Key": payload.idempotencyKey },
+  );
+}
+
+export type RecordBulkDeleteResult = {
+  requested: number;
+  succeeded: number;
+  failed: number;
+  results: Array<{
+    id: string;
+    status: string;
+    code?: string;
+    message?: string;
+  }>;
+  requestId: string;
+};
+
+export async function deleteRecord(
+  organizationId: string,
+  recordId: string,
+  expectedRecordVersion: number,
+) {
+  return sendJson<{ record: EntityRecord; requestId: string }>(
+    "DELETE",
+    `/api/v1/organizations/${organizationId}/records/${recordId}`,
+    { expectedRecordVersion },
+    { "If-Match": recordEtag(expectedRecordVersion) },
+  );
+}
+
+export function bulkDeleteRecords(
+  organizationId: string,
+  entityId: string,
+  records: Array<{ id: string; recordVersion: number }>,
+) {
+  return sendJson<RecordBulkDeleteResult>(
+    "POST",
+    `/api/v1/organizations/${organizationId}/entities/${entityId}/records/bulk-delete`,
+    { records },
+  );
+}
+
+export type SavedFilter = {
+  id: string;
+  entityId: string;
+  name: string;
+  formatVersion: number;
+  schemaVersionId: string;
+  query: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export function listSavedFilters(organizationId: string, entityId: string) {
+  return getJson<{ items: SavedFilter[]; requestId: string }>(
+    `/api/v1/organizations/${organizationId}/entities/${entityId}/saved-filters`,
+  );
+}
+
+export function createSavedFilter(
+  organizationId: string,
+  entityId: string,
+  payload: { name: string; query: Record<string, unknown> },
+) {
+  return sendJson<{ savedFilter: SavedFilter; requestId: string }>(
+    "POST",
+    `/api/v1/organizations/${organizationId}/entities/${entityId}/saved-filters`,
+    payload,
+  );
+}
+
+export function getSavedFilter(organizationId: string, filterId: string) {
+  return getJson<{ savedFilter: SavedFilter; requestId: string }>(
+    `/api/v1/organizations/${organizationId}/saved-filters/${filterId}`,
+  );
+}
+
+export function deleteSavedFilter(organizationId: string, filterId: string) {
+  return sendJson<{ savedFilter: SavedFilter; requestId: string }>(
+    "DELETE",
+    `/api/v1/organizations/${organizationId}/saved-filters/${filterId}`,
   );
 }
 

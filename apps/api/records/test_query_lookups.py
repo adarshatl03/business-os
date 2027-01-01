@@ -10,6 +10,7 @@ from identity.models import User
 from policy.field_masks import seed_default_field_permissions
 from records.models import EntityRecord
 from records.query_lookups import (
+    assemble_query_item_lookups,
     resolve_record_lookup,
     resolve_user_lookup,
     search_record_lookups,
@@ -226,3 +227,40 @@ class QueryLookupTests(TestCase):
                 page_size=1,
                 cursor="not-a-cursor",
             )
+
+    def test_query_item_lookups_hide_missing_and_out_of_scope_labels(self) -> None:
+        fields = [
+            {"id": "vendor", "type": "lookup"},
+            {"id": "owner", "type": "user"},
+        ]
+        visible = assemble_query_item_lookups(
+            organization=self.organization,
+            actor=self.employee,
+            membership=self.membership,
+            data={"vendor": str(self.visible.id), "owner": str(self.employee.id)},
+            fields=fields,
+        )
+        self.assertEqual(visible["vendor"]["label"], "Acme Paper")
+        self.assertFalse(visible["vendor"]["missing"])
+        self.assertEqual(visible["owner"]["label"], self.employee.email)
+        hidden = assemble_query_item_lookups(
+            organization=self.organization,
+            actor=self.employee,
+            membership=self.membership,
+            data={"vendor": str(self.hidden_scope.id), "owner": str(self.peer.id)},
+            fields=fields,
+        )
+        self.assertTrue(hidden["vendor"]["missing"])
+        self.assertIsNone(hidden["vendor"]["label"])
+        self.assertNotIn("Acme Hidden", str(hidden))
+        self.peer_membership.status = Membership.Status.REVOKED
+        self.peer_membership.save(update_fields=["status"])
+        revoked = assemble_query_item_lookups(
+            organization=self.organization,
+            actor=self.employee,
+            membership=self.membership,
+            data={"owner": str(self.peer.id)},
+            fields=fields,
+        )
+        self.assertTrue(revoked["owner"]["missing"])
+        self.assertIsNone(revoked["owner"]["label"])

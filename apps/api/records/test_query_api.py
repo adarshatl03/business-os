@@ -239,6 +239,7 @@ class RecordQueryApiTests(TestCase):
         self.assertEqual([item["id"] for item in payload["items"]], [str(self.own.id)])
         self.assertNotIn(str(self.salary.id), payload["items"][0]["data"])
         self.assertEqual(payload["items"][0]["data"][str(self.title.id)], "Paper")
+        self.assertNotIn("lookups", payload["items"][0])
         foreign = self.employee_client.post(
             self._query_url(entity_id=self.other_entity.id, organization_id=self.other_org.id),
             {"search": "Paper"},

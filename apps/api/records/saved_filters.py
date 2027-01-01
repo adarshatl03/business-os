@@ -104,6 +104,27 @@ def load_saved_filter(
     return saved
 
 
+def delete_saved_filter(
+    *,
+    organization: Organization,
+    actor: User,
+    filter_id: UUID,
+) -> None:
+    saved = SavedFilter.objects.filter(
+        organization=organization,
+        owner=actor,
+        pk=filter_id,
+    ).first()
+    if saved is None:
+        raise ValidationError({"filter": "Saved filter not found."})
+    _authorized_reader(
+        organization=organization,
+        actor=actor,
+        entity_id=saved.entity_id,
+    )
+    saved.delete()
+
+
 def execute_saved_filter(
     *,
     organization: Organization,

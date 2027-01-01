@@ -4035,6 +4035,89 @@
         ],
         "type": "object"
       },
+      "RecordBulkDelete": {
+        "properties": {
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/RecordBulkItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "records"
+        ],
+        "type": "object"
+      },
+      "RecordBulkDeleteResponse": {
+        "properties": {
+          "failed": {
+            "type": "integer"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "requested": {
+            "type": "integer"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/RecordBulkResult"
+            },
+            "type": "array"
+          },
+          "succeeded": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "failed",
+          "requestId",
+          "requested",
+          "results",
+          "succeeded"
+        ],
+        "type": "object"
+      },
+      "RecordBulkItem": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "recordVersion": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "recordVersion"
+        ],
+        "type": "object"
+      },
+      "RecordBulkResult": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "type": "object"
+      },
       "RecordCreate": {
         "properties": {
           "data": {
@@ -4346,6 +4429,10 @@
           "id": {
             "format": "uuid",
             "type": "string"
+          },
+          "lookups": {
+            "additionalProperties": {},
+            "type": "object"
           },
           "recordVersion": {
             "type": "integer"
@@ -4826,6 +4913,101 @@
         "required": [
           "direction",
           "fieldId"
+        ],
+        "type": "object"
+      },
+      "SavedFilter": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "formatVersion": {
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "query": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "schemaVersionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "entityId",
+          "formatVersion",
+          "id",
+          "name",
+          "query",
+          "schemaVersionId",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "SavedFilterCreate": {
+        "properties": {
+          "name": {
+            "maxLength": 120,
+            "type": "string"
+          },
+          "query": {
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "query"
+        ],
+        "type": "object"
+      },
+      "SavedFilterList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SavedFilter"
+            },
+            "type": "array"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "SavedFilterResponse": {
+        "properties": {
+          "requestId": {
+            "type": "string"
+          },
+          "savedFilter": {
+            "$ref": "#/components/schemas/SavedFilter"
+          }
+        },
+        "required": [
+          "requestId",
+          "savedFilter"
         ],
         "type": "object"
       },
@@ -10139,6 +10321,71 @@
         ]
       }
     },
+    "/api/v1/organizations/{organization_id}/entities/{entity_id}/records/bulk-delete": {
+      "post": {
+        "operationId": "organizations_entities_records_bulk_delete_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordBulkDelete"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordBulkDelete"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordBulkDelete"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordBulkDeleteResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
     "/api/v1/organizations/{organization_id}/entities/{entity_id}/records/deleted": {
       "get": {
         "operationId": "organizations_entities_records_deleted_retrieve",
@@ -10296,6 +10543,114 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RecordQueryResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/entities/{entity_id}/saved-filters": {
+      "get": {
+        "operationId": "organizations_entities_saved_filters_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedFilterList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      },
+      "post": {
+        "operationId": "organizations_entities_saved_filters_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedFilterCreate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedFilterCreate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedFilterCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedFilterResponse"
                 }
               }
             },
@@ -12059,6 +12414,94 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RuntimeApplicationList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/saved-filters/{filter_id}": {
+      "delete": {
+        "operationId": "organizations_saved_filters_destroy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "filter_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedFilterResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      },
+      "get": {
+        "operationId": "organizations_saved_filters_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "filter_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedFilterResponse"
                 }
               }
             },

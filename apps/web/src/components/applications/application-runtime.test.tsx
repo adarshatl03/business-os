@@ -3,6 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ApplicationRuntime } from "./application-runtime";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/organizations/org-1/apps/app-1/views/view-1",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 function stubRuntime(payload: unknown, status = 200) {
   vi.stubGlobal(
     "fetch",
@@ -33,6 +39,24 @@ function stubRuntime(payload: unknown, status = 200) {
             filter: null,
             actions: ["create", "view"],
             forms: { create: null, edit: null, view: null },
+          }),
+        };
+      }
+      if (url.endsWith("/entities/ent-1/saved-filters") && status === 200) {
+        return {
+          ok: true,
+          json: async () => ({ items: [], requestId: "web" }),
+        };
+      }
+      if (url.endsWith("/entities/ent-1/schema") && status === 200) {
+        return {
+          ok: true,
+          json: async () => ({
+            entityId: "ent-1",
+            schemaVersionId: "schema-1",
+            current: true,
+            formatVersion: 1,
+            fields: [{ id: "title", label: "Title", fieldType: "text" }],
           }),
         };
       }

@@ -13,8 +13,10 @@ from records.import_views import (
     ImportPreviewDetailView,
     ImportPreviewErrorReportView,
 )
+from records.saved_filter_views import EntitySavedFilterCollectionView, SavedFilterDetailView
 from records.views import (
     EntityDeletedRecordCollectionView,
+    EntityRecordBulkDeleteView,
     EntityRecordCollectionView,
     EntityRecordDetailView,
     EntityRecordHistoryView,
@@ -35,6 +37,11 @@ urlpatterns = [
         "organizations/<uuid:organization_id>/entities/<uuid:entity_id>/records/query",
         EntityRecordQueryView.as_view(),
         name="organization-entity-records-query",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/entities/<uuid:entity_id>/records/bulk-delete",
+        EntityRecordBulkDeleteView.as_view(),
+        name="organization-entity-records-bulk-delete",
     ),
     path(
         "organizations/<uuid:organization_id>/entities/<uuid:entity_id>/records/export",
@@ -65,6 +72,16 @@ urlpatterns = [
         "organizations/<uuid:organization_id>/entities/<uuid:entity_id>/schema",
         EntitySchemaView.as_view(),
         name="organization-entity-schema",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/entities/<uuid:entity_id>/saved-filters",
+        EntitySavedFilterCollectionView.as_view(),
+        name="organization-entity-saved-filters",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/saved-filters/<uuid:filter_id>",
+        SavedFilterDetailView.as_view(),
+        name="organization-saved-filter-detail",
     ),
     path(
         "organizations/<uuid:organization_id>/entities/<uuid:entity_id>/imports",

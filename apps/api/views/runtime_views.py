@@ -4,7 +4,7 @@ from uuid import UUID
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from drf_spectacular.utils import extend_schema
-from rest_framework.exceptions import NotAuthenticated, NotFound, PermissionDenied
+from rest_framework.exceptions import NotAuthenticated, NotFound, PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -55,6 +55,10 @@ class RuntimeViewDetailView(APIView):
                 view_id=view_id,
             )
         except DjangoValidationError as exc:
+            if getattr(exc, "message_dict", {}).get("incompatible"):
+                raise ValidationError(
+                    {"view": "View is incompatible with the current schema."}
+                ) from exc
             raise NotFound("View not found.") from exc
         except PermissionDenied:
             raise

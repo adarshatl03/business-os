@@ -10,7 +10,10 @@ from rest_framework.exceptions import PermissionDenied
 
 from applications.models import Application
 from applications.snapshot import validate_application_manifest
+from entities.models import EntityField
+from policy.authorization import authorize
 from policy.field_masks import readable_field_ids
+from policy.resolution import AuthorizationTarget
 from tenancy.models import Membership, Organization
 from views.definition import collect_view_field_ids, parse_view_definition
 from views.models import ViewVersion
@@ -65,17 +68,42 @@ def get_runtime_view(
     }
     if str(entity_id) not in published_entities:
         raise ValidationError({"view": "View not found."})
+    current_fields = {
+        str(field_id)
+        for field_id in EntityField.objects.filter(
+            organization=organization,
+            entity_id=entity_id,
+        )
+        .exclude(status=EntityField.Status.ARCHIVED)
+        .values_list("id", flat=True)
+    }
     field_ids = [UUID(field_id) for field_id in collect_view_field_ids(definition)]
     readable = readable_field_ids(membership=membership, field_ids=field_ids)
     for item in definition["sort"]:
+        if item["fieldId"] not in current_fields:
+            raise ValidationError({"incompatible": "View is incompatible with the current schema."})
         if item["fieldId"] not in readable:
             raise PermissionDenied("You cannot manage this organization.")
     if definition["filter"] is not None:
         filter_only = {**definition, "columns": [], "sort": []}
         for field_id in collect_view_field_ids(filter_only):
+            if field_id not in current_fields:
+                raise ValidationError(
+                    {"incompatible": "View is incompatible with the current schema."}
+                )
             if field_id not in readable:
                 raise PermissionDenied("You cannot manage this organization.")
-    columns = [column for column in definition["columns"] if column["fieldId"] in readable]
+    columns = [
+        column
+        for column in definition["columns"]
+        if column["fieldId"] in readable and column["fieldId"] in current_fields
+    ]
+    actions = _permitted_actions(
+        membership=membership,
+        organization=organization,
+        entity_id=entity_id,
+        actions=definition["actions"],
+    )
     return {
         "applicationId": application.id,
         "applicationVersionId": version.id,
@@ -87,6 +115,36 @@ def get_runtime_view(
         "columns": columns,
         "sort": definition["sort"],
         "filter": definition["filter"],
-        "actions": definition["actions"],
+        "actions": actions,
         "forms": definition["forms"],
     }
+
+
+_ACTION_GRANTS = {
+    "create": "record.create",
+    "edit": "record.update",
+    "view": "record.read",
+    "delete": "record.delete",
+}
+
+
+def _permitted_actions(
+    *,
+    membership: Membership,
+    organization: Organization,
+    entity_id: UUID,
+    actions: list[str],
+) -> list[str]:
+    permitted: list[str] = []
+    for action in actions:
+        grant = _ACTION_GRANTS.get(action)
+        if grant is None:
+            continue
+        decision = authorize(
+            membership=membership,
+            action=grant,
+            target=AuthorizationTarget(organization_id=organization.id, entity_id=entity_id),
+        )
+        if decision.allowed:
+            permitted.append(action)
+    return permitted

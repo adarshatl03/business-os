@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from entities.models import Entity
+from entities.models import Entity, EntityField
 from identity.models import User
 from policy.models import FieldPermission, Role
 from tenancy.models import Membership
@@ -228,6 +228,7 @@ class ViewRuntimeApiTests(TestCase):
         self.assertEqual(runtime.status_code, 200, runtime.content)
         payload = runtime.json()
         self.assertEqual(payload["name"], "Open requests")
+        self.assertEqual(payload["actions"], ["create", "edit", "view"])
         self.assertEqual([column["fieldId"] for column in payload["columns"]], [self.title_id])
         self.assertNotIn(self.amount_id, str(payload["columns"]))
         schema = self.employee_client.get(
@@ -284,3 +285,27 @@ class ViewRuntimeApiTests(TestCase):
         self.assertEqual(foreign.status_code, 404, foreign.content)
         anonymous = APIClient().get(self._runtime_url(view_id))
         self.assertEqual(anonymous.status_code, 401, anonymous.content)
+
+    def test_runtime_view_drops_archived_columns_and_rejects_stale_filters(self) -> None:
+        view_id = self._publish_view()
+        bind_tenant(self.organization)
+        amount = EntityField.objects.get(pk=self.amount_id)
+        amount.status = EntityField.Status.ARCHIVED
+        amount.save(update_fields=["status", "updated_at"])
+        runtime = self.employee_client.get(self._runtime_url(view_id))
+        self.assertEqual(runtime.status_code, 200, runtime.content)
+        self.assertEqual(
+            [column["fieldId"] for column in runtime.json()["columns"]],
+            [self.title_id],
+        )
+        self.assertNotIn(self.amount_id, runtime.content.decode())
+
+    def test_runtime_view_rejects_stale_archived_filters(self) -> None:
+        filtered_id = self._publish_view(filter_amount=True)
+        bind_tenant(self.organization)
+        amount = EntityField.objects.get(pk=self.amount_id)
+        amount.status = EntityField.Status.ARCHIVED
+        amount.save(update_fields=["status", "updated_at"])
+        stale = self.employee_client.get(self._runtime_url(filtered_id))
+        self.assertEqual(stale.status_code, 400, stale.content)
+        self.assertNotIn(self.amount_id, stale.content.decode())

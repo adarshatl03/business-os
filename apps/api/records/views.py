@@ -18,6 +18,7 @@ from policy.authorization import authorize
 from policy.field_masks import mask_record_data, readable_field_ids, scrub_invisible_field_errors
 from policy.resolution import AuthorizationTarget
 from records.access import require_record_action, require_schema_read
+from records.bulk import bulk_delete_entity_records
 from records.concurrency import record_etag, resolve_expected_record_version
 from records.idempotency import hash_record_create, require_idempotency_key
 from records.links import assemble_lookup_displays
@@ -28,6 +29,8 @@ from records.query_services import query_entity_records
 from records.schema_read import get_published_entity_schema
 from records.serializers import (
     LookupSearchResponseSerializer,
+    RecordBulkDeleteResponseSerializer,
+    RecordBulkDeleteSerializer,
     RecordCreateSerializer,
     RecordDeletedListSerializer,
     RecordDeleteSerializer,
@@ -650,3 +653,46 @@ class EntityRecordDetailView(APIView):
         except DjangoValidationError as exc:
             _raise_validation(exc, membership)
         return _record_response(record, membership, actor, request)
+
+
+class EntityRecordBulkDeleteView(APIView):
+    authentication_classes = [SessionAuthenticationWithChallenge]
+    permission_classes = [IsAuthenticated]
+    serializer_class = RecordBulkDeleteSerializer
+
+    @method_decorator(csrf_protect)
+    @extend_schema(
+        request=RecordBulkDeleteSerializer,
+        responses={200: RecordBulkDeleteResponseSerializer},
+    )
+    def post(
+        self,
+        request: Request,
+        organization_id: UUID,
+        entity_id: UUID,
+    ) -> Response:
+        actor = _require_actor(request)
+        organization, membership, _decision = require_record_action(
+            actor=actor,
+            organization_id=organization_id,
+            action="record.delete",
+            entity_id=entity_id,
+            write=True,
+        )
+        payload = request.data if isinstance(request.data, dict) else {}
+        _reject_unknown_keys(payload, {"records"})
+        serializer = RecordBulkDeleteSerializer(data=payload)
+        serializer.is_valid(raise_exception=True)
+        try:
+            result = bulk_delete_entity_records(
+                organization=organization,
+                actor=actor,
+                membership=membership,
+                entity_id=entity_id,
+                records=serializer.validated_data["records"],
+            )
+        except DjangoValidationError as exc:
+            _raise_validation(exc, membership)
+        return Response(
+            RecordBulkDeleteResponseSerializer({**result, "requestId": _request_id(request)}).data
+        )

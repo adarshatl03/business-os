@@ -24,6 +24,7 @@ from records.query_cursor import (
     query_fingerprint,
 )
 from records.query_limits import query_statement_timeout, throttle_query
+from records.query_lookups import assemble_query_item_lookups
 from tenancy.models import Membership, Organization
 
 
@@ -100,14 +101,21 @@ def query_entity_records(
             )
             if canonical["select"] is not None:
                 data = {key: value for key, value in data.items() if key in canonical["select"]}
-            items.append(
-                {
-                    "id": str(record.id),
-                    "recordVersion": record.record_version,
-                    "schemaVersionId": str(record.schema_version_id),
-                    "data": data,
-                }
-            )
+            item = {
+                "id": str(record.id),
+                "recordVersion": record.record_version,
+                "schemaVersionId": str(record.schema_version_id),
+                "data": data,
+            }
+            if canonical["relationshipDepth"] == 1:
+                item["lookups"] = assemble_query_item_lookups(
+                    organization=organization,
+                    actor=actor,
+                    membership=membership,
+                    data=data,
+                    fields=fields,
+                )
+            items.append(item)
         next_cursor = None
         if has_more and records:
             last = records[-1]
