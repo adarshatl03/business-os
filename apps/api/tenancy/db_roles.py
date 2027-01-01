@@ -36,6 +36,7 @@ TENANT_TABLES = (
     "records_savedfilter",
     "records_importpreview",
     "records_importjob",
+    "records_exportartifact",
     "files_storedfile",
     "files_recordattachment",
 )

@@ -1,0 +1,20 @@
+{
+  "formatVersion": 1,
+  "dangerousPrefixes": ["=", "+", "-", "@", "\t", "\r"],
+  "leadingSpaces": "ignored when detecting a dangerous prefix",
+  "neutralize": "prefix the original cell with a leading apostrophe",
+  "preserveNumeric": "cells matching ^-?\\d+(?:\\.\\d+)?$ keep their documented integer, decimal, currency or percentage text",
+  "preserveOtherwise": ["YYYY-MM-DD dates", "true/false booleans", "UUIDs", "plain text without a dangerous prefix"],
+  "cases": [
+    {"value": "=1+1", "preserveNumeric": false, "expected": "'=1+1"},
+    {"value": "+SUM(A1)", "preserveNumeric": false, "expected": "'+SUM(A1)"},
+    {"value": "-2+cmd", "preserveNumeric": false, "expected": "'-2+cmd"},
+    {"value": "@cmd", "preserveNumeric": false, "expected": "'@cmd"},
+    {"value": "  =1+1", "preserveNumeric": false, "expected": "'  =1+1"},
+    {"value": "-12.50", "preserveNumeric": true, "expected": "-12.50"},
+    {"value": "-12.50", "preserveNumeric": false, "expected": "'-12.50"},
+    {"value": "12.50", "preserveNumeric": true, "expected": "12.50"},
+    {"value": "Paper", "preserveNumeric": false, "expected": "Paper"},
+    {"value": "2026-12-31", "preserveNumeric": false, "expected": "2026-12-31"}
+  ]
+}

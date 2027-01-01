@@ -793,3 +793,65 @@ class ImportJob(models.Model):
     def save(self, *args, **kwargs) -> None:  # type: ignore[no-untyped-def]
         self.full_clean()
         super().save(*args, **kwargs)
+
+
+class ExportArtifact(models.Model):
+    """Actor-owned export ticket. Download regenerates CSV under current grants."""
+
+    class Status(models.TextChoices):
+        SUCCEEDED = "succeeded", "Succeeded"
+        EXPIRED = "expired", "Expired"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(
+        Organization,
+        on_delete=models.CASCADE,
+        related_name="export_artifacts",
+    )
+    entity = models.ForeignKey(
+        Entity,
+        on_delete=models.CASCADE,
+        related_name="export_artifacts",
+    )
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="export_artifacts",
+    )
+    request = models.JSONField(default=dict)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.SUCCEEDED)
+    row_count = models.PositiveIntegerField(default=0)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "id"],
+                name="records_expart_org_id_uniq",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status__in=["succeeded", "expired"]),
+                name="records_expart_status_valid",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["organization", "expires_at"],
+                name="records_expart_expiry_idx",
+            ),
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        if self.status not in self.Status.values:
+            raise ValidationError({"status": "Export artifact status is invalid."})
+        if not isinstance(self.request, dict):
+            raise ValidationError({"request": "Export request must be an object."})
+        if self.entity_id and self.entity.organization_id != self.organization_id:
+            raise ValidationError({"entity": "Entity must belong to this tenant."})
+
+    def save(self, *args, **kwargs) -> None:  # type: ignore[no-untyped-def]
+        self.full_clean()
+        super().save(*args, **kwargs)

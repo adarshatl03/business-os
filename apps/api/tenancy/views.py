@@ -14,6 +14,7 @@ from identity.authentication import SessionAuthenticationWithChallenge
 from identity.email import normalize_email
 from identity.reauth import SAFE_REAUTH_FAILURE, ReauthenticationFailed, reauthenticate
 from identity.throttle import RateLimitExceeded
+from records.organization_export import build_organization_data_export
 from tenancy.access import (
     get_operator_organization,
     get_visible_organization,
@@ -659,7 +660,7 @@ class OrganizationExportView(APIView):
     )
     def post(self, request: Request, organization_id) -> Response:  # type: ignore[no-untyped-def]
         actor = _require_actor(request)
-        organization, _membership = require_owner_action(
+        organization, membership = require_owner_action(
             actor=actor, organization_id=organization_id, action="export"
         )
         serializer = OrganizationLifecycleSerializer(data=request.data)
@@ -681,6 +682,11 @@ class OrganizationExportView(APIView):
             raise ValidationError({"password": [str(exc) or SAFE_REAUTH_FAILURE]}) from exc
         organization = record_metadata_export(organization=organization, actor=actor)
         payload = build_organization_export(organization=organization)
+        data_export = build_organization_data_export(
+            organization=organization,
+            actor=actor,
+            membership=membership,
+        )
         return Response(
             OrganizationExportSerializer(
                 {
@@ -692,6 +698,7 @@ class OrganizationExportView(APIView):
                     "invitations": [
                         _invitation_payload(invitation) for invitation in payload["invitations"]
                     ],
+                    **data_export,
                     "requestId": _request_id(request),
                 }
             ).data

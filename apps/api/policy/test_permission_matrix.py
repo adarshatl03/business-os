@@ -258,6 +258,11 @@ class PermissionMatrixTests(TestCase):
                 None,
             ),
         )
+        record_export_path = (
+            "post",
+            f"/api/v1/organizations/{org}/entities/{uuid4()}/records/export",
+            {"mode": "all"},
+        )
         application_paths = (
             ("get", f"/api/v1/organizations/{org}/applications", None),
             ("post", f"/api/v1/organizations/{org}/applications", {"name": "Matrix App"}),
@@ -545,6 +550,18 @@ class PermissionMatrixTests(TestCase):
                     else:
                         self.assertEqual(response.status_code, 403, response.content)
 
+            with self.subTest(role=role_key, path=record_export_path[1]):
+                response = self._request(client, *record_export_path)
+                self.assertEqual(response.status_code, 403, response.content)
+
+            for method, path, data in (
+                ("get", f"/api/v1/organizations/{org}/exports/{uuid4()}", None),
+                ("get", f"/api/v1/organizations/{org}/exports/{uuid4()}/download", None),
+            ):
+                with self.subTest(role=role_key, path=path, method=method):
+                    response = self._request(client, method, path, data)
+                    self.assertEqual(response.status_code, 403, response.content)
+
             for path in (
                 f"/api/v1/operator/organizations/{org}/suspend",
                 f"/api/v1/operator/organizations/{org}/support-view",
@@ -561,6 +578,9 @@ class PermissionMatrixTests(TestCase):
             *application_paths,
             *record_read_paths,
             *schema_read_paths,
+            record_export_path,
+            ("get", f"/api/v1/organizations/{org}/exports/{uuid4()}", None),
+            ("get", f"/api/v1/organizations/{org}/exports/{uuid4()}/download", None),
         ):
             with self.subTest(actor="anon", path=path):
                 response = self._request(self.anon, method, path, data)

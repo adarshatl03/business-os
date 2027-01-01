@@ -225,6 +225,10 @@ class OrganizationLifecycleApiTests(TestCase):
             ["lifecycle-member@example.com", "lifecycle-owner@example.com"],
         )
         self.assertTrue(payload["workspaces"])
+        self.assertEqual(payload["records"], [])
+        self.assertEqual(payload["files"], [])
+        self.assertEqual(payload["attachments"], [])
+        self.assertIn("records", payload["scope"])
         self.assertNotIn("token_digest", exported.content.decode())
         stranger_client = _csrf_client()
         _login(stranger_client, self.stranger.email, self.password)

@@ -155,7 +155,7 @@
             "type": "integer"
           },
           "mode": {
-            "$ref": "#/components/schemas/ModeEnum"
+            "$ref": "#/components/schemas/ApplicationPreviewModeEnum"
           },
           "mutatesLiveRecords": {
             "type": "boolean"
@@ -232,6 +232,14 @@
           "label"
         ],
         "type": "object"
+      },
+      "ApplicationPreviewModeEnum": {
+        "description": "* `synthetic` - synthetic\n* `live` - live",
+        "enum": [
+          "synthetic",
+          "live"
+        ],
+        "type": "string"
       },
       "ApplicationPreviewRecord": {
         "properties": {
@@ -1077,6 +1085,45 @@
           "draftRevision",
           "entity",
           "requestId"
+        ],
+        "type": "object"
+      },
+      "ExportArtifact": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "rowCount": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "entityId",
+          "expiresAt",
+          "id",
+          "requestId",
+          "rowCount",
+          "status"
         ],
         "type": "object"
       },
@@ -3254,14 +3301,6 @@
         ],
         "type": "object"
       },
-      "ModeEnum": {
-        "description": "* `synthetic` - synthetic\n* `live` - live",
-        "enum": [
-          "synthetic",
-          "live"
-        ],
-        "type": "string"
-      },
       "NavigationDeleteResponse": {
         "properties": {
           "applicationId": {
@@ -3489,6 +3528,20 @@
       },
       "OrganizationExport": {
         "properties": {
+          "attachments": {
+            "items": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "files": {
+            "items": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
           "invitations": {
             "items": {
               "$ref": "#/components/schemas/Invitation"
@@ -3504,8 +3557,29 @@
           "organization": {
             "$ref": "#/components/schemas/Organization"
           },
+          "records": {
+            "items": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
           "requestId": {
             "type": "string"
+          },
+          "schemaVersions": {
+            "items": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "scope": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "truncated": {
+            "type": "boolean"
           },
           "workspaces": {
             "items": {
@@ -3515,10 +3589,16 @@
           }
         },
         "required": [
+          "attachments",
+          "files",
           "invitations",
           "members",
           "organization",
+          "records",
           "requestId",
+          "schemaVersions",
+          "scope",
+          "truncated",
           "workspaces"
         ],
         "type": "object"
@@ -4117,6 +4197,34 @@
           "requestId"
         ],
         "type": "object"
+      },
+      "RecordExportRequest": {
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/RecordExportRequestModeEnum"
+          },
+          "query": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "recordIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "RecordExportRequestModeEnum": {
+        "description": "* `selected` - selected\n* `filtered` - filtered\n* `all` - all",
+        "enum": [
+          "selected",
+          "filtered",
+          "all"
+        ],
+        "type": "string"
       },
       "RecordHistory": {
         "properties": {
@@ -9715,6 +9823,70 @@
         ]
       }
     },
+    "/api/v1/organizations/{organization_id}/entities/{entity_id}/records/export": {
+      "post": {
+        "operationId": "organizations_entities_records_export_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordExportRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordExportRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordExportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportArtifact"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
     "/api/v1/organizations/{organization_id}/entities/{entity_id}/records/query": {
       "post": {
         "operationId": "organizations_entities_records_query_create",
@@ -9872,6 +10044,97 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrganizationExport"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/exports/{export_id}": {
+      "get": {
+        "operationId": "organizations_exports_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportArtifact"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/exports/{export_id}/download": {
+      "get": {
+        "operationId": "organizations_exports_download_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
                 }
               }
             },

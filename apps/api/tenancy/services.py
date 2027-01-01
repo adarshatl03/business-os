@@ -103,7 +103,7 @@ def list_organization_members(*, organization: Organization) -> list[Membership]
 
 
 def build_organization_export(*, organization: Organization) -> dict:
-    """Return the current tenant metadata package. Record/file export remains E18."""
+    """Return the current tenant metadata package before E18 record sections are merged."""
     workspaces = list(
         Workspace.objects.filter(organization=organization).order_by("-is_default", "name")
     )

@@ -127,6 +127,12 @@ class OrganizationExportSerializer(serializers.Serializer):
     workspaces = WorkspaceSerializer(many=True)
     members = MemberSerializer(many=True)
     invitations = InvitationSerializer(many=True)
+    scope = serializers.DictField()
+    records = serializers.ListField(child=serializers.DictField())
+    schemaVersions = serializers.ListField(child=serializers.DictField())
+    files = serializers.ListField(child=serializers.DictField())
+    attachments = serializers.ListField(child=serializers.DictField())
+    truncated = serializers.BooleanField()
     requestId = serializers.CharField(allow_blank=True)
 
 

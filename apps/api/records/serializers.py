@@ -89,6 +89,22 @@ class RecordQueryRequestSerializer(serializers.Serializer):
     relationshipDepth = serializers.IntegerField(required=False)
 
 
+class RecordExportRequestSerializer(serializers.Serializer):
+    mode = serializers.ChoiceField(choices=("selected", "filtered", "all"), required=False)
+    recordIds = serializers.ListField(child=serializers.UUIDField(), required=False)
+    query = serializers.DictField(required=False)
+
+
+class ExportArtifactSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    entityId = serializers.UUIDField()
+    status = serializers.CharField()
+    rowCount = serializers.IntegerField()
+    expiresAt = serializers.DateTimeField()
+    createdAt = serializers.DateTimeField()
+    requestId = serializers.CharField(allow_blank=True)
+
+
 class RecordQueryItemSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     recordVersion = serializers.IntegerField()

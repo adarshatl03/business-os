@@ -1,5 +1,10 @@
 from django.urls import path
 
+from records.export_views import (
+    EntityRecordExportView,
+    ExportArtifactDetailView,
+    ExportArtifactDownloadView,
+)
 from records.import_views import (
     EntityImportCollectionView,
     ImportJobCancelView,
@@ -30,6 +35,21 @@ urlpatterns = [
         "organizations/<uuid:organization_id>/entities/<uuid:entity_id>/records/query",
         EntityRecordQueryView.as_view(),
         name="organization-entity-records-query",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/entities/<uuid:entity_id>/records/export",
+        EntityRecordExportView.as_view(),
+        name="organization-entity-records-export",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/exports/<uuid:export_id>",
+        ExportArtifactDetailView.as_view(),
+        name="organization-export-artifact",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/exports/<uuid:export_id>/download",
+        ExportArtifactDownloadView.as_view(),
+        name="organization-export-artifact-download",
     ),
     path(
         "organizations/<uuid:organization_id>/entities/<uuid:entity_id>/records/deleted",
