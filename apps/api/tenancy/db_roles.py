@@ -28,6 +28,7 @@ TENANT_TABLES = (
     "entities_entityfield",
     "entities_entityfieldoption",
     "forms_form",
+    "views_view",
     "records_entityrecord",
     "records_recordlink",
     "records_recorduniquevalue",
@@ -45,6 +46,7 @@ RUNTIME_APPEND_TABLES = (
     "applications_applicationversion",
     "entities_entityversion",
     "forms_formversion",
+    "views_viewversion",
     "records_recordrevision",
 )
 RUNTIME_TABLES = TENANT_TABLES + (

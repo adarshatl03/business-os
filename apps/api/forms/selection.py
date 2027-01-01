@@ -130,11 +130,23 @@ def validate_form_selection(
         if mode not in definition["modes"]:
             raise ValidationError({"actions": "Selected forms must support the bound action."})
     for entry in selection["views"]:
-        parse_form_definition(
+        definition = parse_form_definition(
             forms[entry["formId"]].draft_definition,
             form_id=forms[entry["formId"]].id,
             entity_id=entity_id,
         )
+        if "view" not in definition["modes"]:
+            raise ValidationError({"views": "Selected view forms must support view mode."})
+        from views.models import View
+
+        exists = View.objects.filter(
+            organization=organization,
+            entity_id=entity_id,
+            pk=entry["viewId"],
+            status=View.Status.ACTIVE,
+        ).exists()
+        if not exists:
+            raise ValidationError({"views": "Form view bindings must reference an active view."})
     return selection
 
 
@@ -152,7 +164,6 @@ def resolve_selected_form_id(
         for entry in parsed["views"]:
             if entry["viewId"] == view_key:
                 return UUID(entry["formId"])
-        raise ValidationError({"form": "Form not found."})
     form_id = parsed["actions"][mode]
     if form_id is None:
         raise ValidationError({"form": "Form not found."})

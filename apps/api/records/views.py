@@ -14,7 +14,9 @@ from rest_framework.views import APIView
 
 from identity.authentication import SessionAuthenticationWithChallenge
 from identity.models import User
-from policy.field_masks import mask_record_data, scrub_invisible_field_errors
+from policy.authorization import authorize
+from policy.field_masks import mask_record_data, readable_field_ids, scrub_invisible_field_errors
+from policy.resolution import AuthorizationTarget
 from records.access import require_record_action, require_schema_read
 from records.concurrency import record_etag, resolve_expected_record_version
 from records.idempotency import hash_record_create, require_idempotency_key
@@ -207,7 +209,7 @@ class EntitySchemaView(APIView):
     )
     def get(self, request: Request, organization_id: UUID, entity_id: UUID) -> Response:
         actor = _require_actor(request)
-        organization, _membership = require_schema_read(
+        organization, membership = require_schema_read(
             actor=actor,
             organization_id=organization_id,
             entity_id=entity_id,
@@ -229,6 +231,22 @@ class EntitySchemaView(APIView):
             )
         except DjangoValidationError as exc:
             _raise_validation(exc)
+        configure = authorize(
+            membership=membership,
+            action="application.configure",
+            target=AuthorizationTarget(organization_id=organization.id),
+        )
+        if not configure.allowed:
+            field_ids = []
+            for item in payload["fields"]:
+                try:
+                    field_ids.append(UUID(str(item.get("id"))))
+                except TypeError, ValueError:
+                    continue
+            readable = readable_field_ids(membership=membership, field_ids=field_ids)
+            payload["fields"] = [
+                item for item in payload["fields"] if str(item.get("id")) in readable
+            ]
         return Response(SchemaReadSerializer({**payload, "requestId": _request_id(request)}).data)
 
 

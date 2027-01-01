@@ -19,7 +19,7 @@ REQUIRED_KEYS = (
     "ruleVersions",
     "navigation",
 )
-OPTIONAL_KEYS = ("formSelections",)
+OPTIONAL_KEYS = ("formSelections", "name", "description", "icon")
 FORM_SELECTION_ACTIONS = ("create", "edit", "view")
 VERSION_LISTS = {
     "entityVersions": ("entityId", "versionId"),
@@ -118,6 +118,16 @@ def validate_application_manifest(
         seen_orders.add(order)
     if "formSelections" in manifest:
         _validate_form_selections(manifest["formSelections"])
+    if "name" in manifest:
+        name = manifest["name"]
+        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 120:
+            raise ValidationError({"manifest": "Manifest name is invalid."})
+    if "description" in manifest and not isinstance(manifest["description"], str):
+        raise ValidationError({"manifest": "Manifest description is invalid."})
+    if "icon" in manifest:
+        icon = manifest["icon"]
+        if not isinstance(icon, str) or len(icon) > 64:
+            raise ValidationError({"manifest": "Manifest icon is invalid."})
     return manifest
 
 

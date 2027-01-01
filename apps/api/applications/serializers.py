@@ -43,6 +43,38 @@ class ApplicationListSerializer(serializers.Serializer):
     requestId = serializers.CharField(allow_blank=True)
 
 
+class RuntimeApplicationSummarySerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    slug = serializers.SlugField()
+    name = serializers.CharField()
+    description = serializers.CharField(allow_blank=True)
+    icon = serializers.CharField(allow_blank=True)
+    applicationVersionId = serializers.UUIDField()
+
+
+class RuntimeApplicationListSerializer(serializers.Serializer):
+    applications = RuntimeApplicationSummarySerializer(many=True)
+    requestId = serializers.CharField(allow_blank=True)
+
+
+class RuntimeNavigationItemSerializer(serializers.Serializer):
+    label = serializers.CharField()
+    order = serializers.IntegerField()
+    entityId = serializers.UUIDField(allow_null=True)
+    viewId = serializers.UUIDField(allow_null=True)
+
+
+class RuntimeApplicationSerializer(serializers.Serializer):
+    applicationId = serializers.UUIDField()
+    applicationVersionId = serializers.UUIDField()
+    slug = serializers.SlugField()
+    name = serializers.CharField()
+    description = serializers.CharField(allow_blank=True)
+    icon = serializers.CharField(allow_blank=True)
+    navigation = RuntimeNavigationItemSerializer(many=True)
+    requestId = serializers.CharField(allow_blank=True)
+
+
 class NavigationItemSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     applicationId = serializers.UUIDField()

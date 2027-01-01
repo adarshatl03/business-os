@@ -1,5 +1,9 @@
 from django.urls import path
 
+from applications.runtime_views import (
+    RuntimeApplicationCollectionView,
+    RuntimeApplicationDetailView,
+)
 from applications.views import (
     ApplicationArchiveView,
     ApplicationCollectionView,
@@ -24,6 +28,16 @@ from applications.views import (
 )
 
 urlpatterns = [
+    path(
+        "organizations/<uuid:organization_id>/runtime/applications",
+        RuntimeApplicationCollectionView.as_view(),
+        name="organization-runtime-applications",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/applications/<uuid:application_id>/runtime",
+        RuntimeApplicationDetailView.as_view(),
+        name="organization-application-runtime",
+    ),
     path(
         "organizations/<uuid:organization_id>/applications",
         ApplicationCollectionView.as_view(),

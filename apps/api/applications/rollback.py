@@ -17,6 +17,7 @@ from identity.models import User
 from records.models import EntityRecord
 from tenancy.lifecycle import require_organization_action
 from tenancy.models import Organization
+from views.models import View, ViewVersion
 
 INCOMPATIBLE_MESSAGE = "Rollback is incompatible with current records."
 ALLOWED_STATUSES = {Application.Status.PUBLISHED, Application.Status.UNPUBLISHED}
@@ -67,6 +68,11 @@ def rollback_application_version(
             .filter(organization=organization, application=application)
             .order_by("id")
         )
+        locked_views = list(
+            View.objects.select_for_update()
+            .filter(organization=organization, application=application)
+            .order_by("id")
+        )
         target_versions = _target_entity_versions(
             organization=organization,
             version=version,
@@ -91,6 +97,11 @@ def rollback_application_version(
             organization=organization,
             version=version,
             locked_forms=locked_forms,
+        )
+        _restore_view_versions(
+            organization=organization,
+            version=version,
+            locked_views=locked_views,
         )
         application.status = Application.Status.PUBLISHED
         application.active_version = version
@@ -153,6 +164,47 @@ def _restore_form_versions(
         form.active_version = None
         form.full_clean()
         form.save()
+
+
+def _restore_view_versions(
+    *,
+    organization: Organization,
+    version: ApplicationVersion,
+    locked_views: list[View],
+) -> None:
+    manifest = version.manifest if isinstance(version.manifest, dict) else {}
+    entries = manifest.get("viewVersions")
+    if not isinstance(entries, list):
+        raise ValidationError({"application": INCOMPATIBLE_MESSAGE})
+    targets: dict[UUID, UUID] = {}
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise ValidationError({"application": INCOMPATIBLE_MESSAGE})
+        try:
+            view_id = UUID(str(entry["viewId"]))
+            version_id = UUID(str(entry["versionId"]))
+        except (KeyError, ValueError, TypeError) as exc:
+            raise ValidationError({"application": INCOMPATIBLE_MESSAGE}) from exc
+        targets[view_id] = version_id
+    views_by_id = {view.id: view for view in locked_views}
+    for view_id, version_id in targets.items():
+        view = views_by_id.get(view_id)
+        view_version = ViewVersion.objects.filter(
+            organization=organization,
+            view_id=view_id,
+            pk=version_id,
+        ).first()
+        if view is None or view_version is None:
+            raise ValidationError({"application": INCOMPATIBLE_MESSAGE})
+        view.active_version = view_version
+        view.full_clean()
+        view.save()
+    for view in locked_views:
+        if view.id in targets:
+            continue
+        view.active_version = None
+        view.full_clean()
+        view.save()
 
 
 def _target_entity_versions(

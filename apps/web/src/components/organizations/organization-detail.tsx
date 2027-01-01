@@ -184,6 +184,10 @@ export function OrganizationDetail({
       ) : null}
       {organization ? (
         <p className="text-sm">
+          <Link className="underline" href={`/organizations/${organizationId}/apps`}>
+            Open published applications
+          </Link>
+          {" · "}
           <Link className="underline" href={`/organizations/${organizationId}/applications`}>
             Applications
           </Link>

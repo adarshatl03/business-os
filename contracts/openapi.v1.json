@@ -546,6 +546,14 @@
         ],
         "type": "object"
       },
+      "DirectionEnum": {
+        "description": "* `asc` - asc\n* `desc` - desc",
+        "enum": [
+          "asc",
+          "desc"
+        ],
+        "type": "string"
+      },
       "DraftValidation": {
         "properties": {
           "applicationId": {
@@ -4564,6 +4572,260 @@
         "required": [
           "requestId",
           "roles"
+        ],
+        "type": "object"
+      },
+      "RuntimeApplication": {
+        "properties": {
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "applicationVersionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "navigation": {
+            "items": {
+              "$ref": "#/components/schemas/RuntimeNavigationItem"
+            },
+            "type": "array"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "slug": {
+            "pattern": "^[-a-zA-Z0-9_]+$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "applicationId",
+          "applicationVersionId",
+          "description",
+          "icon",
+          "name",
+          "navigation",
+          "requestId",
+          "slug"
+        ],
+        "type": "object"
+      },
+      "RuntimeApplicationList": {
+        "properties": {
+          "applications": {
+            "items": {
+              "$ref": "#/components/schemas/RuntimeApplicationSummary"
+            },
+            "type": "array"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "applications",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "RuntimeApplicationSummary": {
+        "properties": {
+          "applicationVersionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "pattern": "^[-a-zA-Z0-9_]+$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "applicationVersionId",
+          "description",
+          "icon",
+          "id",
+          "name",
+          "slug"
+        ],
+        "type": "object"
+      },
+      "RuntimeNavigationItem": {
+        "properties": {
+          "entityId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer"
+          },
+          "viewId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "entityId",
+          "label",
+          "order",
+          "viewId"
+        ],
+        "type": "object"
+      },
+      "RuntimeView": {
+        "properties": {
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "applicationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "applicationVersionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/RuntimeViewColumn"
+            },
+            "type": "array"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "filter": {
+            "nullable": true
+          },
+          "forms": {
+            "$ref": "#/components/schemas/RuntimeViewForms"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "sort": {
+            "items": {
+              "$ref": "#/components/schemas/RuntimeViewSort"
+            },
+            "type": "array"
+          },
+          "viewId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "viewVersionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actions",
+          "applicationId",
+          "applicationVersionId",
+          "columns",
+          "entityId",
+          "filter",
+          "forms",
+          "kind",
+          "name",
+          "requestId",
+          "sort",
+          "viewId",
+          "viewVersionId"
+        ],
+        "type": "object"
+      },
+      "RuntimeViewColumn": {
+        "properties": {
+          "fieldId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fieldId",
+          "label"
+        ],
+        "type": "object"
+      },
+      "RuntimeViewForms": {
+        "properties": {
+          "create": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "edit": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "view": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "create",
+          "edit",
+          "view"
+        ],
+        "type": "object"
+      },
+      "RuntimeViewSort": {
+        "properties": {
+          "direction": {
+            "$ref": "#/components/schemas/DirectionEnum"
+          },
+          "fieldId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "direction",
+          "fieldId"
         ],
         "type": "object"
       },
@@ -8995,6 +9257,51 @@
         ]
       }
     },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/runtime": {
+      "get": {
+        "operationId": "organizations_applications_runtime_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuntimeApplication"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
     "/api/v1/organizations/{organization_id}/applications/{application_id}/schema-changes": {
       "get": {
         "operationId": "organizations_applications_schema_changes_retrieve",
@@ -9179,6 +9486,60 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApplicationVersionList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/applications/{application_id}/views/{view_id}/runtime": {
+      "get": {
+        "operationId": "organizations_applications_views_runtime_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "view_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuntimeView"
                 }
               }
             },
@@ -11662,6 +12023,42 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RoleList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/runtime/applications": {
+      "get": {
+        "operationId": "organizations_runtime_applications_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuntimeApplicationList"
                 }
               }
             },

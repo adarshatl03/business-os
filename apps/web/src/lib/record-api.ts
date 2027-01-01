@@ -78,9 +78,68 @@ export function recordEtag(recordVersion: number): string {
   return `"record-${recordVersion}"`;
 }
 
+export type EntitySchemaField = {
+  id: string;
+  alias?: string;
+  label: string;
+  fieldType: string;
+  status?: string;
+};
+
+export type EntitySchema = {
+  entityId: string;
+  schemaVersionId: string;
+  current: boolean;
+  formatVersion: number;
+  fields: EntitySchemaField[];
+};
+
+export type RecordQueryItem = {
+  id: string;
+  recordVersion: number;
+  schemaVersionId: string;
+  data: Record<string, unknown>;
+};
+
+export type RecordQueryResult = {
+  items: RecordQueryItem[];
+  total: number;
+  pageSize: number;
+  hasMore: boolean;
+  nextCursor: string | null;
+  requestId: string;
+};
+
+export type RecordQueryRequest = {
+  filter?: unknown;
+  search?: string | null;
+  sort?: Array<{ fieldId: string; direction: "asc" | "desc" }>;
+  select?: string[];
+  pageSize?: number;
+  cursor?: string | null;
+};
+
 export function getRecord(organizationId: string, recordId: string) {
   return getJson<{ record: EntityRecord; requestId: string }>(
     `/api/v1/organizations/${organizationId}/records/${recordId}`,
+  );
+}
+
+export function getEntitySchema(organizationId: string, entityId: string) {
+  return getJson<EntitySchema>(
+    `/api/v1/organizations/${organizationId}/entities/${entityId}/schema`,
+  );
+}
+
+export function queryEntityRecords(
+  organizationId: string,
+  entityId: string,
+  payload: RecordQueryRequest,
+) {
+  return sendJson<RecordQueryResult>(
+    "POST",
+    `/api/v1/organizations/${organizationId}/entities/${entityId}/records/query`,
+    payload,
   );
 }
 

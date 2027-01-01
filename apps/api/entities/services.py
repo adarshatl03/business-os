@@ -15,6 +15,7 @@ from tenancy.exceptions import UniqueConflict
 from tenancy.lifecycle import require_organization_action
 from tenancy.models import Organization
 from tenancy.slugs import SLUG_MAX_LENGTH, normalize_slug
+from views.models import View
 
 
 def _alias_from_name(name: str) -> str:
@@ -257,7 +258,13 @@ def entity_dependencies(
                 entity=entity,
             ).order_by("alias", "id")
         ],
-        "views": [],
+        "views": [
+            {"id": view.id, "alias": view.alias, "status": view.status}
+            for view in View.objects.filter(
+                organization=organization,
+                entity=entity,
+            ).order_by("alias", "id")
+        ],
         "workflows": [],
         "canDetach": not navigation_items,
     }

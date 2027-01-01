@@ -44,8 +44,10 @@ class FormSelectionFixtureTests(SimpleTestCase):
         )
         with self.assertRaises(ValidationError):
             resolve_selected_form_id(selection, mode="edit")
-        with self.assertRaises(ValidationError):
-            resolve_selected_form_id(selection, mode="create", view_id=uuid4())
+        self.assertEqual(
+            resolve_selected_form_id(selection, mode="create", view_id=uuid4()),
+            form_id,
+        )
 
 
 class FormSelectionPersistenceTests(TestCase):

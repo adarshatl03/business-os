@@ -20,6 +20,8 @@ from forms.models import Form
 from forms.selection import validate_form_selection
 from policy.models import FieldPermission, Role
 from tenancy.models import Organization
+from views.models import View
+from views.schema import validate_view_definition
 
 MAX_ISSUES = 100
 SEEDED_FIELD_ROLES = ("employee", "manager", "auditor")
@@ -129,13 +131,36 @@ def _validate_entity(
     except ValidationError as exc:
         _append_issue(issues, path, "INVALID_FORM_SELECTION", _first_error(exc))
         return
-    if selection["views"]:
-        _append_issue(
-            issues,
-            path,
-            "FORM_VIEW_MISSING",
-            "Form view bindings cannot be published until views exist.",
-        )
+    for entry in selection["views"]:
+        view_exists = View.objects.filter(
+            organization=organization,
+            entity=entity,
+            pk=entry["viewId"],
+            status=View.Status.ACTIVE,
+        ).exists()
+        if not view_exists:
+            _append_issue(
+                issues,
+                f"{path}.views.{entry['viewId']}",
+                "FORM_VIEW_MISSING",
+                "Form view bindings must reference an active view on this entity.",
+            )
+    views = View.objects.filter(
+        organization=organization,
+        entity=entity,
+        status=View.Status.ACTIVE,
+    ).order_by("alias", "id")
+    for view in views:
+        view_path = f"entities.{entity.id}.views.{view.id}"
+        try:
+            validate_view_definition(
+                view.draft_definition,
+                organization=organization,
+                entity=entity,
+                view_id=view.id,
+            )
+        except ValidationError as exc:
+            _append_issue(issues, view_path, "INVALID_VIEW", _first_error(exc))
     active_forms = Form.objects.filter(
         organization=organization,
         entity=entity,
@@ -203,12 +228,19 @@ def _validate_navigation(
                 "Navigation items must reference an active entity on this application.",
             )
         if item.target_view_id:
-            _append_issue(
-                issues,
-                path,
-                "NAVIGATION_VIEW_MISSING",
-                "Navigation view references cannot be published until views exist.",
-            )
+            view = View.objects.filter(
+                organization=organization,
+                application=application,
+                pk=item.target_view_id,
+                status=View.Status.ACTIVE,
+            ).first()
+            if view is None or view.entity_id not in entity_ids:
+                _append_issue(
+                    issues,
+                    path,
+                    "NAVIGATION_VIEW_MISSING",
+                    "Navigation items must reference an active view on this application.",
+                )
 
 
 def _append_issue(

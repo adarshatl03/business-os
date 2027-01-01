@@ -5,14 +5,18 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
+from django.core.exceptions import ValidationError
+
 from entities.models import Entity, EntityField
 from forms.models import Form, FormVersion
 from policy.models import FieldPermission
 from records.models import RecordLink, SavedFilter
 from tenancy.models import Organization
+from views.definition import collect_view_field_ids, parse_view_definition
+from views.models import View, ViewVersion
 
-EMPTY_SURFACES = ("views", "workflows", "templates")
-BLOCKING_SURFACES = ("rules", "lookupLinks", "savedFilters", "forms", *EMPTY_SURFACES)
+EMPTY_SURFACES = ("workflows", "templates")
+BLOCKING_SURFACES = ("rules", "lookupLinks", "savedFilters", "forms", "views", *EMPTY_SURFACES)
 
 
 def scan_field_dependencies(
@@ -60,6 +64,11 @@ def scan_field_dependencies(
         entity=entity,
         field_id=field_id,
     )
+    views = _view_dependents(
+        organization=organization,
+        entity=entity,
+        field_id=field_id,
+    )
     payload = {
         "fieldId": field.id,
         "entityId": entity.id,
@@ -68,7 +77,7 @@ def scan_field_dependencies(
         "lookupLinks": lookup_links,
         "savedFilters": saved_filters,
         "forms": forms,
-        "views": [],
+        "views": views,
         "workflows": [],
         "templates": [],
     }
@@ -80,6 +89,7 @@ def scan_field_dependencies(
             "lookupLinks",
             "savedFilters",
             "forms",
+            "views",
             *EMPTY_SURFACES,
         )
     )
@@ -114,6 +124,42 @@ def _form_dependents(
         seen.add(str(form.id))
         dependents.append({"id": str(form.id), "alias": form.alias})
     return dependents
+
+
+def _view_dependents(
+    *,
+    organization: Organization,
+    entity: Entity,
+    field_id: str,
+) -> list[dict[str, str]]:
+    dependents: list[dict[str, str]] = []
+    seen: set[str] = set()
+    views = View.objects.filter(
+        organization=organization,
+        entity=entity,
+    ).order_by("alias", "id")
+    for view in views:
+        referenced = field_id in _view_field_ids(view.draft_definition)
+        if not referenced:
+            referenced = any(
+                field_id in _view_field_ids(version.schema)
+                for version in ViewVersion.objects.filter(
+                    organization=organization,
+                    view=view,
+                )
+            )
+        if not referenced or str(view.id) in seen:
+            continue
+        seen.add(str(view.id))
+        dependents.append({"id": str(view.id), "alias": view.alias})
+    return dependents
+
+
+def _view_field_ids(document: Any) -> set[str]:
+    try:
+        return set(collect_view_field_ids(parse_view_definition(document)))
+    except ValidationError:
+        return _collect_field_ids(document)
 
 
 def _rule_dependents(

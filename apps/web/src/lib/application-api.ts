@@ -139,6 +139,63 @@ export function listApplications(organizationId: string) {
   return getJson<{ applications: Application[] }>(applicationsPath(organizationId));
 }
 
+export type RuntimeApplicationSummary = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  icon: string;
+  applicationVersionId: string;
+};
+
+export type RuntimeNavigationItem = {
+  label: string;
+  order: number;
+  entityId: string | null;
+  viewId: string | null;
+};
+
+export type RuntimeApplication = {
+  applicationId: string;
+  applicationVersionId: string;
+  slug: string;
+  name: string;
+  description: string;
+  icon: string;
+  navigation: RuntimeNavigationItem[];
+};
+
+export function listRuntimeApplications(organizationId: string) {
+  return getJson<{ applications: RuntimeApplicationSummary[] }>(
+    `/api/v1/organizations/${organizationId}/runtime/applications`,
+  );
+}
+
+export function getRuntimeApplication(organizationId: string, applicationId: string) {
+  return getJson<RuntimeApplication>(applicationsPath(organizationId, `/${applicationId}/runtime`));
+}
+
+export type RuntimeView = {
+  applicationId: string;
+  applicationVersionId: string;
+  viewId: string;
+  viewVersionId: string;
+  entityId: string;
+  name: string;
+  kind: string;
+  columns: Array<{ fieldId: string; label: string }>;
+  sort: Array<{ fieldId: string; direction: "asc" | "desc" }>;
+  filter: unknown;
+  actions: string[];
+  forms: { create: string | null; edit: string | null; view: string | null };
+};
+
+export function getRuntimeView(organizationId: string, applicationId: string, viewId: string) {
+  return getJson<RuntimeView>(
+    applicationsPath(organizationId, `/${applicationId}/views/${viewId}/runtime`),
+  );
+}
+
 export function createApplication(
   organizationId: string,
   payload: { name: string; slug?: string },
@@ -661,6 +718,24 @@ export function getPublishedFormRuntime(
   }
   return getJson<FormRuntime>(
     `/api/v1/organizations/${organizationId}/entities/${entityId}/forms/${formId}/runtime?${params}`,
+  );
+}
+
+export function getPublishedSelectedFormRuntime(
+  organizationId: string,
+  entityId: string,
+  mode: "create" | "edit" | "view",
+  options?: { recordId?: string; viewId?: string },
+) {
+  const params = new URLSearchParams({ mode });
+  if (options?.recordId) {
+    params.set("recordId", options.recordId);
+  }
+  if (options?.viewId) {
+    params.set("viewId", options.viewId);
+  }
+  return getJson<FormRuntime>(
+    `/api/v1/organizations/${organizationId}/entities/${entityId}/forms/runtime?${params}`,
   );
 }
 

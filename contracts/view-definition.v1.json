@@ -1,0 +1,109 @@
+{
+  "formatVersion": 1,
+  "valid": {
+    "formatVersion": 1,
+    "viewId": "66666666-6666-4666-8666-666666666666",
+    "entityId": "33333333-3333-4333-8333-333333333333",
+    "name": "Open requests",
+    "kind": "grid",
+    "columns": [
+      {
+        "fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+        "label": "Title"
+      },
+      {
+        "fieldId": "33333333-3333-4333-8333-333333333333",
+        "label": ""
+      }
+    ],
+    "sort": [
+      {
+        "fieldId": "33333333-3333-4333-8333-333333333333",
+        "direction": "desc"
+      }
+    ],
+    "filter": {
+      "op": "gte",
+      "left": {"fieldId": "33333333-3333-4333-8333-333333333333"},
+      "right": {"type": "currency", "value": "50000.00"}
+    },
+    "actions": ["create", "edit", "view"],
+    "forms": {
+      "create": "55555555-5555-4555-8555-555555555555",
+      "edit": "55555555-5555-4555-8555-555555555555",
+      "view": null
+    }
+  },
+  "invalid": [
+    {
+      "id": "unknown-key",
+      "document": {
+        "formatVersion": 1,
+        "viewId": "66666666-6666-4666-8666-666666666666",
+        "entityId": "33333333-3333-4333-8333-333333333333",
+        "name": "Open requests",
+        "kind": "grid",
+        "columns": [
+          {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", "label": "Title"}
+        ],
+        "sort": [],
+        "filter": null,
+        "actions": ["view"],
+        "forms": {"create": null, "edit": null, "view": null},
+        "fieldType": "text"
+      }
+    },
+    {
+      "id": "unsupported-kind",
+      "document": {
+        "formatVersion": 1,
+        "viewId": "66666666-6666-4666-8666-666666666666",
+        "entityId": "33333333-3333-4333-8333-333333333333",
+        "name": "Open requests",
+        "kind": "kanban",
+        "columns": [
+          {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", "label": "Title"}
+        ],
+        "sort": [],
+        "filter": null,
+        "actions": ["view"],
+        "forms": {"create": null, "edit": null, "view": null}
+      }
+    },
+    {
+      "id": "duplicate-column",
+      "document": {
+        "formatVersion": 1,
+        "viewId": "66666666-6666-4666-8666-666666666666",
+        "entityId": "33333333-3333-4333-8333-333333333333",
+        "name": "Open requests",
+        "kind": "grid",
+        "columns": [
+          {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", "label": "Title"},
+          {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", "label": "Again"}
+        ],
+        "sort": [],
+        "filter": null,
+        "actions": ["view"],
+        "forms": {"create": null, "edit": null, "view": null}
+      }
+    },
+    {
+      "id": "unsupported-action",
+      "document": {
+        "formatVersion": 1,
+        "viewId": "66666666-6666-4666-8666-666666666666",
+        "entityId": "33333333-3333-4333-8333-333333333333",
+        "name": "Open requests",
+        "kind": "grid",
+        "columns": [
+          {"fieldId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", "label": "Title"}
+        ],
+        "sort": [],
+        "filter": null,
+        "actions": ["export"],
+        "forms": {"create": null, "edit": null, "view": null}
+      }
+    }
+  ]
+}

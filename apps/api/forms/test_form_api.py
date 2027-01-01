@@ -490,19 +490,15 @@ class FormApiTests(TestCase):
             },
             format="json",
         )
-        self.assertEqual(viewed.status_code, 200, viewed.content)
-        self.draft_revision = viewed.json()["draftRevision"]
+        self.assertEqual(viewed.status_code, 400, viewed.content)
+        self.assertEqual(viewed.json()["error"]["code"], "VALIDATION_FAILED")
         validated = self.builder_client.post(
             f"/api/v1/organizations/{self.organization.id}/applications/"
             f"{self.application_id}/validate",
             format="json",
         )
         self.assertEqual(validated.status_code, 200, validated.content)
-        self.assertFalse(validated.json()["valid"])
-        self.assertIn(
-            "FORM_VIEW_MISSING",
-            {issue["code"] for issue in validated.json()["issues"]},
-        )
+        self.assertTrue(validated.json()["valid"])
 
         owner_denied = self.owner_client.get(
             self._entities_url(f"/{self.entity_id}/form-selection")
@@ -512,7 +508,7 @@ class FormApiTests(TestCase):
             self._entities_url(f"/{self.entity_id}/form-selection"),
             {
                 "expectedDraftRevision": self.draft_revision,
-                "selection": viewed.json()["selection"],
+                "selection": saved.json()["selection"],
             },
             format="json",
         )
@@ -535,7 +531,7 @@ class FormApiTests(TestCase):
             self._entities_url(f"/{self.entity_id}/form-selection"),
             {
                 "expectedDraftRevision": self.draft_revision,
-                "selection": viewed.json()["selection"],
+                "selection": saved.json()["selection"],
             },
             format="json",
         )

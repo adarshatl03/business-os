@@ -25,6 +25,8 @@ from forms.services import freeze_form_version
 from identity.models import User
 from tenancy.lifecycle import require_organization_action
 from tenancy.models import Organization
+from views.models import View
+from views.services import freeze_view_version
 
 
 def publish_application(
@@ -84,6 +86,11 @@ def publish_application(
             organization=organization,
             application=application,
         )
+        view_versions = _freeze_view_versions(
+            actor=actor,
+            organization=organization,
+            application=application,
+        )
         version_id = uuid4()
         manifest = validate_application_manifest(
             {
@@ -102,9 +109,15 @@ def publish_application(
                     organization=organization,
                     application=application,
                 ),
-                "viewVersions": [],
+                "viewVersions": [
+                    {"viewId": str(view_id), "versionId": str(version.id)}
+                    for view_id, version in view_versions
+                ],
                 "workflowVersions": [],
                 "ruleVersions": [],
+                "name": application.name,
+                "description": application.description,
+                "icon": application.icon,
                 "navigation": _freeze_navigation(
                     organization=organization,
                     application=application,
@@ -253,6 +266,40 @@ def _freeze_form_versions(
             form=form,
         )
         frozen.append((form.id, version))
+    return frozen
+
+
+def _freeze_view_versions(
+    *,
+    actor: User,
+    organization: Organization,
+    application: Application,
+) -> list[tuple[UUID, Any]]:
+    frozen: list[tuple[UUID, Any]] = []
+    active_entity_ids = list(
+        Entity.objects.filter(
+            organization=organization,
+            application=application,
+            status=Entity.Status.ACTIVE,
+        ).values_list("id", flat=True)
+    )
+    views = list(
+        View.objects.select_for_update()
+        .filter(
+            organization=organization,
+            application=application,
+            entity_id__in=active_entity_ids,
+            status=View.Status.ACTIVE,
+        )
+        .order_by("id")
+    )
+    for view in views:
+        version = freeze_view_version(
+            actor=actor,
+            organization=organization,
+            view=view,
+        )
+        frozen.append((view.id, version))
     return frozen
 
 

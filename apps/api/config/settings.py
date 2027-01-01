@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     "applications",
     "entities",
     "forms",
+    "views",
     "records",
     "files",
 ]
