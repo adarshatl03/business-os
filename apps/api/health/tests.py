@@ -167,6 +167,8 @@ class HealthViewTests(SimpleTestCase):
                 "/api/v1/organizations/{organization_id}/entities/{entity_id}/records/query",
                 "/api/v1/organizations/{organization_id}/entities/{entity_id}/schema",
                 "/api/v1/organizations/{organization_id}/export",
+                "/api/v1/organizations/{organization_id}/files/uploads",
+                "/api/v1/organizations/{organization_id}/files/{file_id}/finalize",
                 "/api/v1/organizations/{organization_id}/invitations",
                 "/api/v1/organizations/{organization_id}/invitations/{invitation_id}/revoke",
                 "/api/v1/organizations/{organization_id}/lookups/users",
@@ -223,6 +225,10 @@ def _setup_deployed_settings(
     env = os.environ.copy()
     env["DJANGO_SETTINGS_MODULE"] = module
     env["IDENTITY_MFA_FERNET_KEY"] = settings.IDENTITY_MFA_FERNET_KEY
+    env["OBJECT_STORAGE_ENDPOINT"] = "https://objects.example.test"
+    env["OBJECT_STORAGE_BUCKET"] = "businessos-staging"
+    env["OBJECT_STORAGE_ACCESS_KEY"] = "staging-access"
+    env["OBJECT_STORAGE_SECRET_KEY"] = "staging-secret-not-a-placeholder"
     if csrf_origins is None:
         env.pop("CSRF_TRUSTED_ORIGINS", None)
     else:

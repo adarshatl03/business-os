@@ -23,6 +23,13 @@ def env_bool(name: str, default: bool = False) -> bool:
     return raw.strip().lower() in {"1", "true", "yes", "on"}
 
 
+APP_ENV = os.environ.get("APP_ENV", "local").strip() or "local"
+OBJECT_STORAGE_ENDPOINT = os.environ.get("OBJECT_STORAGE_ENDPOINT", "").strip()
+OBJECT_STORAGE_BUCKET = os.environ.get("OBJECT_STORAGE_BUCKET", "").strip()
+OBJECT_STORAGE_ACCESS_KEY = os.environ.get("OBJECT_STORAGE_ACCESS_KEY", "").strip()
+OBJECT_STORAGE_SECRET_KEY = os.environ.get("OBJECT_STORAGE_SECRET_KEY", "").strip()
+OBJECT_STORAGE_REGION = os.environ.get("OBJECT_STORAGE_REGION", "us-east-1").strip() or "us-east-1"
+
 SECRET_KEY = env("DJANGO_SECRET_KEY")
 IDENTITY_MFA_FERNET_KEY = os.environ.get("IDENTITY_MFA_FERNET_KEY", "").strip()
 DEBUG = env_bool("DJANGO_DEBUG", default=False)
@@ -49,6 +56,7 @@ INSTALLED_APPS = [
     "entities",
     "forms",
     "records",
+    "files",
 ]
 
 AUTH_USER_MODEL = "identity.User"
@@ -204,6 +212,11 @@ TENANCY_OWNER_TRANSFER_USER_LIMIT = 10
 QUERY_RATE_LIMIT = 60
 QUERY_RATE_WINDOW_SECONDS = 60
 QUERY_STATEMENT_TIMEOUT_MS = 5000
+MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_BYTES", "10485760"))
+MAX_FILES_PER_ORGANIZATION = int(os.environ.get("MAX_FILES_PER_ORGANIZATION", "1000"))
+MAX_PENDING_UPLOADS_PER_ACTOR = int(os.environ.get("MAX_PENDING_UPLOADS_PER_ACTOR", "20"))
+UPLOAD_URL_TTL_SECONDS = int(os.environ.get("UPLOAD_URL_TTL_SECONDS", "300"))
+MALWARE_SCANNER = os.environ.get("MALWARE_SCANNER", "").strip()
 
 SESSION_COOKIE_AGE = 60 * 60 * 8
 SESSION_SAVE_EVERY_REQUEST = False

@@ -8,7 +8,8 @@ cd "$ROOT"
 cat <<'EOF'
 WARNING: This command is destructive.
 It stops the local BusinessOS Compose project and deletes the
-businessos_postgres_data volume. All local PostgreSQL data is removed.
+businessos_postgres_data and businessos_object_storage_data volumes.
+All local PostgreSQL data and emulator objects are removed.
 It does not touch remote, staging or production databases.
 EOF
 

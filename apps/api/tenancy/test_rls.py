@@ -191,6 +191,10 @@ class TenantRlsTests(TransactionTestCase):
                 self.assertEqual(cursor.fetchone()[0], 0)
                 cursor.execute("SELECT count(*) FROM records_savedfilter")
                 self.assertEqual(cursor.fetchone()[0], 0)
+                cursor.execute("SELECT count(*) FROM files_storedfile")
+                self.assertEqual(cursor.fetchone()[0], 0)
+                cursor.execute("SELECT count(*) FROM files_recordattachment")
+                self.assertEqual(cursor.fetchone()[0], 0)
 
     def test_runtime_role_isolates_tenants_and_rejects_foreign_writes(self) -> None:
         with runtime_connect() as conn:

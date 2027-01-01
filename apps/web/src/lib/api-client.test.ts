@@ -85,6 +85,8 @@ describe("typed API client contract", () => {
       "/api/v1/organizations/{organization_id}/entities/{entity_id}/records/query",
       "/api/v1/organizations/{organization_id}/entities/{entity_id}/schema",
       "/api/v1/organizations/{organization_id}/export",
+      "/api/v1/organizations/{organization_id}/files/uploads",
+      "/api/v1/organizations/{organization_id}/files/{file_id}/finalize",
       "/api/v1/organizations/{organization_id}/invitations",
       "/api/v1/organizations/{organization_id}/invitations/{invitation_id}/revoke",
       "/api/v1/organizations/{organization_id}/lookups/users",

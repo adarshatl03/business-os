@@ -13,6 +13,7 @@ if [[ -f .env ]]; then
 fi
 
 "$ROOT/infrastructure/scripts/prepare-e2e-db.sh"
+"$ROOT/infrastructure/scripts/ensure-object-storage.sh"
 
 E2E_DATABASE_URL="$(
   apps/api/.venv/bin/python - <<'PY'

@@ -14,7 +14,7 @@ set -a
 source .env
 set +a
 
-"$ROOT/infrastructure/scripts/compose.sh" up -d db
+"$ROOT/infrastructure/scripts/compose.sh" up -d db object_storage
 
 echo "Waiting for PostgreSQL health..."
 for _ in $(seq 1 30); do
@@ -89,7 +89,8 @@ grant_runtime_on_current_database()
 PY
 )
 apps/api/.venv/bin/python apps/api/manage.py seed_synthetic
+"$ROOT/infrastructure/scripts/ensure-object-storage.sh"
 
-echo "PostgreSQL is ready. Start the API and web processes separately:"
+echo "PostgreSQL and private object storage are ready. Start the API and web processes separately:"
 echo "  apps/api/.venv/bin/python apps/api/manage.py runserver 8000"
 echo "  cd apps/web && npm run dev"

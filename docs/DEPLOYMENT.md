@@ -15,7 +15,7 @@ Proposed initial production topology: TLS reverse proxy → Next.js web and Djan
 
 ## 2. Configuration and secret inventory
 
-Names are proposed; E04 must implement and document actual `.env.example` and validation. Example values are placeholders only.
+Names are proposed except where `.env.example` and settings already implement them. Example values are placeholders only. Local and CI object storage uses the SeaweedFS emulator. Staging and production must supply dedicated `OBJECT_STORAGE_*` values; the production provider remains an open founder decision.
 
 | Variable / group | Purpose | Secret? |
 |---|---|---|
@@ -31,6 +31,7 @@ Names are proposed; E04 must implement and document actual `.env.example` and va
 | `BILLING_ENABLED`, `BILLING_WEBHOOK_SECRET` | Optional gateway; off by default | Secret yes |
 | `ERROR_TRACKING_DSN`, `LOG_LEVEL` | Observability | Treat provider token as secret |
 | `MAX_UPLOAD_BYTES`, `MAX_PAGE_SIZE`, `JOB_RETRY_LIMIT` | Resource limits | No |
+| `MALWARE_SCANNER` | Local/CI signature scanner; staging/production dedicated scanner | No |
 | `BACKUP_DESTINATION`, backup encryption key/identity | Off-server recovery | Credentials/key yes |
 
 Secrets never in source, logs, client bundle or build artifacts. Inject at runtime or secret store. Use least privilege, documented rotation, environment-specific identities, separate backup/migration role, CI deploy restrictions and audit. Validate required settings on startup; production debug off. Never publish actual `.env`.

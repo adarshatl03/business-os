@@ -91,7 +91,7 @@ flowchart TB
 | Admin | Operator metadata, jobs, support-grant lifecycle | Implicit production record access; tenant-user session reuse as operator |
 | Django REST API | Authenticate, resolve tenant context, authorize, validate, persist | Trust client tenant ID or role; embed purchase-specific engine rules |
 | PostgreSQL | Relational invariants, JSONB values, outbox, audit | Be reachable from the browser |
-| Private object storage | Tenant-bound private objects | Public listing or unsigned durable URLs |
+| Private object storage | Tenant-bound private objects | Public listing or unsigned durable URLs. Local/CI use a SeaweedFS emulator with environment-specific private buckets. Production provider remains open. |
 | Workers | Lease committed outbox rows, deliver side effects, reconstruct tenant context | Hold DB locks during provider I/O; run without tenant context |
 | Redis/Celery | Optional later broker/cache | Replace the durable outbox |
 
@@ -124,7 +124,7 @@ HTTP controllers deserialize input, resolve authenticated tenant context, call a
 | Queries | Typed AST compiler, sort/search/page | `execute authorized query` | Records, Policy, Metadata |
 | Rules | AST validation/evaluation and form rules | `validate AST`, `evaluate` (pure) | Metadata schema contract |
 | Workflows | Definitions, pinned instances, tasks, transition history | `transition` (canonical), `complete/reassign task` | Records, Rules, Policy, Audit, Jobs/outbox |
-| Files | Object lifecycle, scan state, attachment references | `allocate/finalize/download`, `attach/unlink` | Policy, Records |
+| Files | Object lifecycle, scan state, attachment references | `allocate/finalize/download`, `attach/unlink` | Policy, Records. Metadata tables `files_storedfile` and `files_recordattachment` exist with tenant, uploader, classification, size, checksum, status, scan status and retention. Upload initiation allocates a pending row and a private PUT URL. Finalize verifies object existence, size and bytes, then quarantines and scans. Download and attachment HTTP remain later E17 work. |
 | Jobs/outbox | Durable events, leases, attempts | `append event`, `lease`, `record attempt` | explicit tenant context |
 | Notifications | In-app/email templates and delivery | `enqueue notification`, `deliver` | Jobs/outbox, Policy |
 | Import/export | Job staging, validation, results | `preview/commit import`, `export` | Records, Queries, Files, Policy |
@@ -532,7 +532,7 @@ These remain open. Implementation must not treat them as accepted.
 | Unique-value normalization beyond trim | Trim, case-sensitive default | Fixture proves configured normalization is stable across versions |
 | Restore uniqueness after recycle | Restore fails on conflict | X07 |
 | Past dates on purchase required-date | Buyer decision | PRD scenario with agreed rule |
-| Permitted file types and scanner | Optional attachments; scanner chosen in E17 | X16 with synthetic fixtures |
+| Permitted file types and scanner | Pilot types are PDF/PNG/JPEG. Local/CI use a signature scanner. Production scanner vendor remains a founder decision; staging and production fail closed without a dedicated scanner. | X16 with synthetic fixtures |
 | Email/provider and worker host | Outbox first; Redis optional | T17/T18 with fake provider |
 | Supported browsers and deploy target | Proposed lists in TEST_PLAN/DEPLOYMENT | E04/E25 pin actual versions |
 | FormixUI reuse | Copied native-control source; package not used | [FORMIXUI_AUDIT.md](FORMIXUI_AUDIT.md) |

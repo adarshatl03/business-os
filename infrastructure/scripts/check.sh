@@ -22,6 +22,9 @@ if [[ ! -x apps/api/.venv/bin/python ]]; then
   exit 1
 fi
 
+echo "== Private object storage =="
+"$ROOT/infrastructure/scripts/ensure-object-storage.sh"
+
 echo "== API ruff =="
 apps/api/.venv/bin/ruff check apps/api
 apps/api/.venv/bin/ruff format --check apps/api

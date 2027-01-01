@@ -34,6 +34,8 @@ TENANT_TABLES = (
     "records_recordsequence",
     "records_idempotencyreceipt",
     "records_savedfilter",
+    "files_storedfile",
+    "files_recordattachment",
 )
 RUNTIME_APPEND_TABLES = (
     "audit_auditevent",

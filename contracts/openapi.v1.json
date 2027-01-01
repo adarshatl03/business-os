@@ -443,6 +443,14 @@
         ],
         "type": "object"
       },
+      "ClassificationEnum": {
+        "description": "* `standard` - Standard\n* `sensitive` - Sensitive",
+        "enum": [
+          "standard",
+          "sensitive"
+        ],
+        "type": "string"
+      },
       "Csrf": {
         "properties": {
           "csrfToken": {
@@ -1407,6 +1415,105 @@
           "workflow_status"
         ],
         "type": "string"
+      },
+      "FileUploadFinalizeResponse": {
+        "properties": {
+          "checksum": {
+            "type": "string"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "scanStatus": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "checksum",
+          "fileId",
+          "requestId",
+          "scanStatus",
+          "sizeBytes",
+          "status"
+        ],
+        "type": "object"
+      },
+      "FileUploadInitiate": {
+        "properties": {
+          "classification": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClassificationEnum"
+              }
+            ],
+            "default": "standard"
+          },
+          "contentType": {
+            "maxLength": 127,
+            "type": "string"
+          },
+          "filename": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "sizeBytes": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "contentType",
+          "filename",
+          "sizeBytes"
+        ],
+        "type": "object"
+      },
+      "FileUploadInitiateResponse": {
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "uploadHeaders": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "uploadUrl": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expiresAt",
+          "fileId",
+          "requestId",
+          "status",
+          "uploadHeaders",
+          "uploadUrl"
+        ],
+        "type": "object"
       },
       "ForgotPassword": {
         "properties": {
@@ -9025,6 +9132,107 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrganizationExport"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/files/uploads": {
+      "post": {
+        "operationId": "organizations_files_uploads_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileUploadInitiate"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/FileUploadInitiate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/FileUploadInitiate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileUploadInitiateResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/files/{file_id}/finalize": {
+      "post": {
+        "operationId": "organizations_files_finalize_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileUploadFinalizeResponse"
                 }
               }
             },

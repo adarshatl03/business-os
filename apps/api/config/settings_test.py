@@ -13,6 +13,21 @@ from config.settings import *  # noqa: E402, F403
 from config.settings import DATABASES, IDENTITY_MFA_FERNET_KEY, SECRET_KEY  # noqa: E402
 
 DEBUG = False
+APP_ENV = "ci"
+OBJECT_STORAGE_ENDPOINT = (
+    os.environ.get("OBJECT_STORAGE_ENDPOINT", "http://127.0.0.1:8333").strip()
+    or "http://127.0.0.1:8333"
+)
+OBJECT_STORAGE_BUCKET = "businessos-ci"
+OBJECT_STORAGE_ACCESS_KEY = (
+    os.environ.get("OBJECT_STORAGE_ACCESS_KEY", "businessos").strip() or "businessos"
+)
+OBJECT_STORAGE_SECRET_KEY = (
+    os.environ.get("OBJECT_STORAGE_SECRET_KEY", "businessos-local-storage").strip()
+    or "businessos-local-storage"
+)
+OBJECT_STORAGE_REGION = os.environ.get("OBJECT_STORAGE_REGION", "us-east-1").strip() or "us-east-1"
+MALWARE_SCANNER = os.environ.get("MALWARE_SCANNER", "signature").strip() or "signature"
 if not IDENTITY_MFA_FERNET_KEY:
     import base64
     import hashlib

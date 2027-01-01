@@ -57,6 +57,7 @@ These do not block current synthetic engineering, but they block Gate A and late
 - [ ] **GATE-A** founder approval of discovery evidence and PRD.
 - [ ] **Working product name.** BusinessOS is still a working name, not a finalized brand.
 - [ ] **Hosting, region, domain, TLS and backup provider.** Open in [DEPLOYMENT.md](DEPLOYMENT.md). No deploy without your authorization.
+- [ ] **Production object-storage provider and malware scanner.** Local/CI use SeaweedFS and a signature scanner. Staging and production fail closed without dedicated storage and scanner settings.
 - [ ] **Transactional email provider and from-address.** Local/dev currently uses console/locmem mail.
 - [ ] **Billing model.** Manual billing versus later gateway; no live payments without separate approval.
 - [ ] **Staging/production secrets and operator access.** Separate from local placeholders; founder-controlled.

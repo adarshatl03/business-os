@@ -71,6 +71,11 @@ jobs:
           python -m venv apps/api/.venv
           apps/api/.venv/bin/pip install -r apps/api/requirements-dev.txt
 
+      - name: Start private object storage
+        run: infrastructure/scripts/ensure-object-storage.sh
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings_test
+
       - name: Install web dependencies
         run: |
           npm ci --prefix apps/web

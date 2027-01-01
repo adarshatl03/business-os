@@ -424,11 +424,11 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
 **Acceptance / definition of done:** Private tenant-scoped files are accessible only to authorized users; unsafe or oversize uploads are rejected.
 
-- [ ] **E17-01** — Create file and record_attachment metadata with tenant, uploader, classification, size, checksum, status and retention fields.
-- [ ] **E17-02** — Configure private S3-compatible storage and separate environments; prohibit public bucket access.
-- [ ] **E17-03** — Implement authorized upload initiation, file size/count quotas, extension/MIME/content validation and safe generated object keys.
-- [ ] **E17-04** — Implement upload finalization with object existence/size verification; prevent attachment of another tenant's objects.
-- [ ] **E17-05** — Implement quarantine and malware scanning before release to other users; define scanning failure policy.
+- [x] **E17-01** — Create file and record_attachment metadata with tenant, uploader, classification, size, checksum, status and retention fields.
+- [x] **E17-02** — Configure private S3-compatible storage and separate environments; prohibit public bucket access.
+- [x] **E17-03** — Implement authorized upload initiation, file size/count quotas, extension/MIME/content validation and safe generated object keys.
+- [x] **E17-04** — Implement upload finalization with object existence/size verification; prevent attachment of another tenant's objects.
+- [x] **E17-05** — Implement quarantine and malware scanning before release to other users; define scanning failure policy.
 - [ ] **E17-06** — Implement attachment linking/unlinking with entity/record/field permissions and audit; handle records deleted during upload.
 - [ ] **E17-07** — Implement authorized download endpoint with short-lived signed URLs or controlled streaming; define revocation/exposure window.
 - [ ] **E17-08** — Ensure images and downloadable content cannot execute as application origin; set safe content type/disposition.
@@ -774,7 +774,7 @@ Source §27 test cases are preserved by ID. For every test, record environment, 
 
 - [ ] **T01 — Tenant A requests Tenant B record.** Setup/action: Two tenant fixtures; authenticated A fetches B by ID. Expected: Access denied. Implementation: E06/E07.
 - [ ] **T02 — Tenant A searches Tenant B data.** Setup/action: Seed same searchable value across A/B; query A and inspect results/counts. Expected: No records returned. Implementation: E06/E12.
-- [ ] **T03 — Unauthorized file request.** Setup/action: Private object attached to B; attempt metadata and download as A. Expected: Access denied. Implementation: E17.
+- [ ] **T03 — Unauthorized file request.** Setup/action: Private object attached to B; attempt metadata and download as A. Expected: Access denied. Implementation: E17. Partial evidence: file metadata hides foreign-tenant rows, anonymous object reads return 403, upload initiation against Tenant B returns 404, and finalize of a Tenant B file ID from Tenant A returns 404. Metadata and download HTTP remain later E17 work.
 - [ ] **T04 — Submit hidden restricted field.** Setup/action: Raw PATCH/create sends restricted field; assert no write. Expected: Rejected. Implementation: E07/E10/E14.
 - [ ] **T05 — Concurrent duplicate unique value.** Setup/action: Two concurrent transactions create same normalized unique value. Expected: Only one succeeds. Implementation: E10.
 - [ ] **T06 — Simultaneous approvals.** Setup/action: Two concurrent authorized approval requests; count state/events/tasks. Expected: One valid transition. Implementation: E16.
@@ -797,7 +797,7 @@ Source §27 test cases are preserved by ID. For every test, record environment, 
 - [ ] **T23 — Unpublished configuration accessed.** Setup/action: Attempt runtime access to new unpublished version and preview writes. Expected: Production access blocked. Implementation: E08/E14.
 - [ ] **T24 — Invalid expression.** Setup/action: Send invalid expression/type/operator/depth; assert safe rejection. Expected: Safely rejected. Implementation: E13.
 - [ ] **T25 — Recursive automation.** Setup/action: Create automation triggering itself; verify capped execution and failure log. Expected: Execution limit enforced. Implementation: E28.
-- [ ] **T26 — Oversized file upload.** Setup/action: Attempt upload over configured size limit; verify no usable object. Expected: Rejected. Implementation: E17.
+- [ ] **T26 — Oversized file upload.** Setup/action: Attempt upload over configured size limit; verify no usable object. Expected: Rejected. Implementation: E17. Partial evidence: upload initiation rejects a declared size above `MAX_UPLOAD_BYTES` with 400 and creates no file row. Finalize rejects a stored object whose size differs from the declaration.
 - [ ] **T27 — Approved record modified.** Setup/action: PATCH approved record with configured reapproval/lock policy. Expected: Workflow policy enforced. Implementation: E16.
 - [ ] **T28 — Approver deactivated.** Setup/action: Deactivate assigned approver; try completion; check exception and reassignment. Expected: Exception policy applied. Implementation: E16.
 - [ ] **T29 — Duplicate payment webhook.** Setup/action: Replay signed payment webhook/event ID; verify one subscription effect. Expected: Subscription updated once. Implementation: E22.
