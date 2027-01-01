@@ -1968,6 +1968,15 @@
         ],
         "type": "string"
       },
+      "ImportCommit": {
+        "properties": {
+          "schemaVersionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ImportDuplicateCandidate": {
         "properties": {
           "fieldId": {
@@ -1993,6 +2002,110 @@
           "header",
           "kind",
           "row"
+        ],
+        "type": "object"
+      },
+      "ImportJob": {
+        "properties": {
+          "batchSize": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdCount": {
+            "type": "integer"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "errorCount": {
+            "type": "integer"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastError": {
+            "nullable": true,
+            "type": "string"
+          },
+          "organizationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "previewId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "processedCount": {
+            "type": "integer"
+          },
+          "recordsCommitted": {
+            "type": "boolean"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "rowCount": {
+            "type": "integer"
+          },
+          "schemaVersionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "statusUrl": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "batchSize",
+          "createdAt",
+          "createdCount",
+          "entityId",
+          "errorCount",
+          "expiresAt",
+          "finishedAt",
+          "id",
+          "lastError",
+          "organizationId",
+          "previewId",
+          "processedCount",
+          "recordsCommitted",
+          "requestId",
+          "retryable",
+          "rowCount",
+          "schemaVersionId",
+          "startedAt",
+          "status",
+          "statusUrl",
+          "updatedAt"
         ],
         "type": "object"
       },
@@ -9966,6 +10079,96 @@
         ]
       }
     },
+    "/api/v1/organizations/{organization_id}/import-jobs/{job_id}": {
+      "get": {
+        "operationId": "organizations_import_jobs_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportJob"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/import-jobs/{job_id}/cancel": {
+      "post": {
+        "operationId": "organizations_import_jobs_cancel_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportJob"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
     "/api/v1/organizations/{organization_id}/imports/{import_id}": {
       "get": {
         "operationId": "organizations_imports_retrieve",
@@ -10057,6 +10260,116 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ImportPreview"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/imports/{import_id}/commit": {
+      "post": {
+        "operationId": "organizations_imports_commit_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportCommit"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportCommit"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportCommit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportJob"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/imports/{import_id}/errors": {
+      "get": {
+        "operationId": "organizations_imports_errors_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
                 }
               }
             },

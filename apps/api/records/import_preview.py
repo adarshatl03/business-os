@@ -28,7 +28,7 @@ from records.import_format import (
 )
 from records.import_policy import import_policy_document
 from records.import_validate import validate_import_preview_rows
-from records.models import ImportPreview
+from records.models import ImportJob, ImportPreview
 from records.schema_read import get_published_entity_schema
 from tenancy.models import Membership, Organization
 
@@ -385,6 +385,8 @@ def update_import_preview_mapping(
         )
         if preview is None:
             raise ValidationError({"import": "Import preview not found."})
+        if ImportJob.objects.filter(organization=organization, preview=preview).exists():
+            raise _invalid("Import mapping cannot change after commit.")
         _require_writable_application(preview.entity)
         schema = get_published_entity_schema(
             organization=organization,

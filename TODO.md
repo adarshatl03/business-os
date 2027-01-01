@@ -1321,7 +1321,7 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
     - [x] **E18-03** — Validate each row through the same server record/permission service; report row/column errors and duplicate candidates. Evidence: complete import mappings parse cells with `parse_import_cell`, then run `reject_unwritable_keys`, `apply_create_defaults` and `validate_record_write`. Preview returns spreadsheet row numbers, headers, field IDs and messages for invalid cells, plus existing and in-file unique duplicate candidates without record IDs. Hidden field errors stay scrubbed. Preview still creates no records. Verified: `check.sh` exit 0, Pytest 540 passed including `records/test_import_preview.py`; Vitest 106 passed; OpenAPI matched. US-18-01 stays open.
     - [x] **E18-04** — Define create versus upsert policy, matching key, all-or-nothing versus partial mode and retry/idempotency behavior. Evidence: `contracts/import-policy.v1.json` and `records.import_policy` pin create-only writes, no upsert, no matching key, unique collisions rejected, all-or-nothing atomicity, partial mode off, non-idempotent preview upload, last-write-wins mapping PATCH, and required commit `Idempotency-Key` with same-payload replay. Preview responses return that policy. Shared fixture is checked in Python and TypeScript. Commit remains E18-05. Verified: `check.sh` exit 0, Pytest 541 passed including `records/test_import_policy.py`; Vitest 107 passed including `import-policy.test.ts`; OpenAPI matched.
 
-- [ ] **US-18-02 — Execute and monitor bounded imports**
+- [x] **US-18-02 — Execute and monitor bounded imports**
 
     **Type:** User story · **Priority:** P0 · **Parent:** `E18` · **Dependencies:** inherit epic prerequisites; refine cross-story dependencies before sprint commitment.
 
@@ -1334,8 +1334,8 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 
     **Implementation tasks:**
 
-    - [ ] **E18-05** — Implement import job persistence, progress, cancellation and bounded batches; apply tenant context on every batch.
-    - [ ] **E18-06** — Generate downloadable import error report; sanitize spreadsheet cells in errors as well as exported records.
+    - [x] **E18-05** — Implement import job persistence, progress, cancellation and bounded batches; apply tenant context on every batch. Evidence: `POST /organizations/{organizationId}/imports/{importId}/commit` requires `record.create`, CSRF, a valid mapped preview and `Idempotency-Key`, then stores an actor-owned `records_importjob` with FORCE RLS. Same key and payload replay the job; a different payload returns 409 `IDEMPOTENCY_KEY_REUSED`. Processing uses `IMPORT_BATCH_SIZE` (default 100), reconstructs tenant context on every batch, and persists `processedCount`. `GET /organizations/{organizationId}/import-jobs/{jobId}` returns durable status. `POST .../import-jobs/{jobId}/cancel` cancels queued jobs immediately and running jobs at the next batch. Failed or cancelled jobs compensate created records. `manage.py process_import_jobs` recovers queued work. Verified: `check.sh` exit 0, Pytest 546 passed including `records/test_import_jobs.py`; Vitest 103 passed; OpenAPI matched. US-18-02 stays open for E18-06.
+    - [x] **E18-06** — Generate downloadable import error report; sanitize spreadsheet cells in errors as well as exported records. Evidence: `GET /organizations/{organizationId}/imports/{importId}/errors` requires `record.create` and returns an actor-owned CSV report of row errors and duplicate candidates. Report cells that start with `=`, `+`, `-`, `@`, tab or CR are prefixed with `'`. Foreign or another actor's preview IDs return 404. Preview still creates no records. Verified: `check.sh` exit 0, Pytest 546 passed including `records/test_import_errors.py`; Vitest 103 passed; OpenAPI matched.
 
 - [ ] **US-18-03 — Export records and organization data securely**
 

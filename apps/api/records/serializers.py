@@ -214,3 +214,31 @@ class ImportPreviewSerializer(serializers.Serializer):
 
 class ImportPreviewMappingUpdateSerializer(serializers.Serializer):
     mapping = ImportMappingSerializer()
+
+
+class ImportCommitSerializer(serializers.Serializer):
+    schemaVersionId = serializers.UUIDField(required=False)
+
+
+class ImportJobSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    organizationId = serializers.UUIDField()
+    previewId = serializers.UUIDField()
+    entityId = serializers.UUIDField()
+    schemaVersionId = serializers.UUIDField()
+    status = serializers.CharField()
+    statusUrl = serializers.CharField()
+    batchSize = serializers.IntegerField()
+    rowCount = serializers.IntegerField()
+    processedCount = serializers.IntegerField()
+    createdCount = serializers.IntegerField()
+    errorCount = serializers.IntegerField()
+    retryable = serializers.BooleanField()
+    lastError = serializers.CharField(allow_null=True)
+    recordsCommitted = serializers.BooleanField()
+    createdAt = serializers.DateTimeField()
+    updatedAt = serializers.DateTimeField()
+    startedAt = serializers.DateTimeField(allow_null=True)
+    finishedAt = serializers.DateTimeField(allow_null=True)
+    expiresAt = serializers.DateTimeField()
+    requestId = serializers.CharField(allow_blank=True)

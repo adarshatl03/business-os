@@ -1,6 +1,13 @@
 from django.urls import path
 
-from records.import_views import EntityImportCollectionView, ImportPreviewDetailView
+from records.import_views import (
+    EntityImportCollectionView,
+    ImportJobCancelView,
+    ImportJobDetailView,
+    ImportPreviewCommitView,
+    ImportPreviewDetailView,
+    ImportPreviewErrorReportView,
+)
 from records.views import (
     EntityDeletedRecordCollectionView,
     EntityRecordCollectionView,
@@ -48,6 +55,26 @@ urlpatterns = [
         "organizations/<uuid:organization_id>/imports/<uuid:import_id>",
         ImportPreviewDetailView.as_view(),
         name="organization-import-preview",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/imports/<uuid:import_id>/errors",
+        ImportPreviewErrorReportView.as_view(),
+        name="organization-import-errors",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/imports/<uuid:import_id>/commit",
+        ImportPreviewCommitView.as_view(),
+        name="organization-import-commit",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/import-jobs/<uuid:job_id>",
+        ImportJobDetailView.as_view(),
+        name="organization-import-job",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/import-jobs/<uuid:job_id>/cancel",
+        ImportJobCancelView.as_view(),
+        name="organization-import-job-cancel",
     ),
     path(
         "organizations/<uuid:organization_id>/lookups/users",

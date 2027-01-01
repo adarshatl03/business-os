@@ -671,3 +671,125 @@ class ImportPreview(models.Model):
     def save(self, *args, **kwargs) -> None:  # type: ignore[no-untyped-def]
         self.full_clean()
         super().save(*args, **kwargs)
+
+
+class ImportJob(models.Model):
+    """Durable tenant-scoped import commit. Progress is stored after every bounded batch."""
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Queued"
+        RUNNING = "running", "Running"
+        SUCCEEDED = "succeeded", "Succeeded"
+        FAILED = "failed", "Failed"
+        CANCEL_REQUESTED = "cancel_requested", "Cancel requested"
+        CANCELLED = "cancelled", "Cancelled"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(
+        Organization,
+        on_delete=models.CASCADE,
+        related_name="import_jobs",
+    )
+    preview = models.ForeignKey(
+        ImportPreview,
+        on_delete=models.PROTECT,
+        related_name="jobs",
+    )
+    entity = models.ForeignKey(
+        Entity,
+        on_delete=models.CASCADE,
+        related_name="import_jobs",
+    )
+    schema_version = models.ForeignKey(
+        EntityVersion,
+        on_delete=models.PROTECT,
+        related_name="import_jobs",
+    )
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="import_jobs",
+    )
+    mapping = models.JSONField(default=dict)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.QUEUED)
+    batch_size = models.PositiveIntegerField()
+    row_count = models.PositiveIntegerField()
+    next_row_index = models.PositiveIntegerField(default=0)
+    processed_count = models.PositiveIntegerField(default=0)
+    created_count = models.PositiveIntegerField(default=0)
+    error_count = models.PositiveIntegerField(default=0)
+    created_record_ids = models.JSONField(default=list, blank=True)
+    last_error = models.CharField(max_length=255, blank=True, default="")
+    idempotency_key = models.CharField(max_length=128)
+    request_hash = models.CharField(max_length=64)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "id"],
+                name="records_impjob_org_id_uniq",
+            ),
+            models.UniqueConstraint(
+                fields=["organization", "preview"],
+                name="records_impjob_preview_uniq",
+            ),
+            models.UniqueConstraint(
+                fields=["organization", "actor", "idempotency_key"],
+                name="records_impjob_idem_uniq",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    status__in=[
+                        "queued",
+                        "running",
+                        "succeeded",
+                        "failed",
+                        "cancel_requested",
+                        "cancelled",
+                    ]
+                ),
+                name="records_impjob_status_valid",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(batch_size__gte=1),
+                name="records_impjob_batch_positive",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(idempotency_key=""),
+                name="records_impjob_idem_present",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["organization", "status", "created_at"],
+                name="records_impjob_status_idx",
+            ),
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        if self.status not in self.Status.values:
+            raise ValidationError({"status": "Import job status is invalid."})
+        if self.batch_size < 1:
+            raise ValidationError({"batch_size": "Import batch size must be positive."})
+        if not self.idempotency_key:
+            raise ValidationError({"idempotency_key": "Import commit idempotency key is required."})
+        if not isinstance(self.mapping, dict):
+            raise ValidationError({"mapping": "Import mapping must be an object."})
+        if not isinstance(self.created_record_ids, list):
+            raise ValidationError({"created_record_ids": "Created record IDs must be a list."})
+        if self.preview_id and self.preview.organization_id != self.organization_id:
+            raise ValidationError({"preview": "Import preview must belong to this tenant."})
+        if self.entity_id and self.entity.organization_id != self.organization_id:
+            raise ValidationError({"entity": "Entity must belong to this tenant."})
+        if self.schema_version_id and self.schema_version.entity_id != self.entity_id:
+            raise ValidationError({"schema_version": "Schema version must belong to this entity."})
+
+    def save(self, *args, **kwargs) -> None:  # type: ignore[no-untyped-def]
+        self.full_clean()
+        super().save(*args, **kwargs)

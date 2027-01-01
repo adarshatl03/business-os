@@ -446,8 +446,8 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 - [x] **E18-02** — Implement import upload and preview without committing records; map headers to stable field IDs.
 - [x] **E18-03** — Validate each row through the same server record/permission service; report row/column errors and duplicate candidates.
 - [x] **E18-04** — Define create versus upsert policy, matching key, all-or-nothing versus partial mode and retry/idempotency behavior.
-- [ ] **E18-05** — Implement import job persistence, progress, cancellation and bounded batches; apply tenant context on every batch.
-- [ ] **E18-06** — Generate downloadable import error report; sanitize spreadsheet cells in errors as well as exported records.
+- [x] **E18-05** — Implement import job persistence, progress, cancellation and bounded batches; apply tenant context on every batch. Evidence: import commit stores a durable tenant-scoped job, processes bounded batches with tenant context, and supports progress plus cancellation. Failed or cancelled jobs compensate created records. Verified: `check.sh` exit 0, Pytest 546 passed, Vitest 103 passed, OpenAPI matched. US-18-02 stays open.
+- [x] **E18-06** — Generate downloadable import error report; sanitize spreadsheet cells in errors as well as exported records. Evidence: actor-owned CSV error reports list row errors and duplicates and neutralize formula prefixes. Verified: `check.sh` exit 0, Pytest 546 passed, Vitest 103 passed, OpenAPI matched.
 - [ ] **E18-07** — Implement export selected/filtered/all permitted records using query service and field masks; cap or queue large exports.
 - [ ] **E18-08** — Neutralize spreadsheet formula injection for dangerous cell prefixes; preserve documented data format where possible.
 - [ ] **E18-09** — Protect export artifacts with authorization, expiry, audit and automatic cleanup.

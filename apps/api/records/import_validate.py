@@ -45,6 +45,8 @@ def validate_import_preview_rows(
     preview: ImportPreview,
     mapping: dict[str, Any],
     fields: list[dict[str, Any]],
+    error_limit: int = ERROR_REPORT_LIMIT,
+    duplicate_limit: int = DUPLICATE_REPORT_LIMIT,
 ) -> dict[str, Any]:
     field_by_id = {
         canonical_field_id(field.get("id")): field
@@ -77,7 +79,7 @@ def validate_import_preview_rows(
                 parsed = parse_import_cell(field, raw, timezone_name=timezone_name)
             except ValidationError as exc:
                 row_failed = True
-                if len(errors) < ERROR_REPORT_LIMIT:
+                if len(errors) < error_limit:
                     errors.append(
                         {
                             "row": spreadsheet_row,
@@ -118,7 +120,7 @@ def validate_import_preview_rows(
                     errors=message_dict,
                 )
                 for key, value in scrubbed.items():
-                    if len(errors) >= ERROR_REPORT_LIMIT:
+                    if len(errors) >= error_limit:
                         break
                     message = value[0] if isinstance(value, list) and value else str(value)
                     field_id = None
@@ -153,7 +155,7 @@ def validate_import_preview_rows(
             header = _header_for_field(mapping, field_id)
             previous_row = seen_unique.get(key)
             if previous_row is not None:
-                if len(duplicates) < DUPLICATE_REPORT_LIMIT:
+                if len(duplicates) < duplicate_limit:
                     duplicates.append(
                         {
                             "row": spreadsheet_row,
@@ -171,7 +173,7 @@ def validate_import_preview_rows(
                 field_id=field_id,
                 canonical_value=reserved,
             ).exists()
-            if exists and len(duplicates) < DUPLICATE_REPORT_LIMIT:
+            if exists and len(duplicates) < duplicate_limit:
                 duplicates.append(
                     {
                         "row": spreadsheet_row,
@@ -185,7 +187,7 @@ def validate_import_preview_rows(
         "invalidRowCount": invalid_rows,
         "errorCount": len(errors),
         "errors": errors,
-        "errorsTruncated": invalid_rows > 0 and len(errors) >= ERROR_REPORT_LIMIT,
+        "errorsTruncated": invalid_rows > 0 and len(errors) >= error_limit,
         "duplicateCandidateCount": len(duplicates),
         "duplicateCandidates": duplicates,
         "recordsCommitted": False,
