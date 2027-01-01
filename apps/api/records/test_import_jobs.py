@@ -8,6 +8,7 @@ from applications.models import Application
 from entities.models import Entity, EntityField, EntityVersion
 from identity.models import User
 from policy.field_masks import seed_default_field_permissions
+from policy.models import FieldPermission, Role
 from records.import_jobs import enqueue_import_commit, process_import_job
 from records.models import EntityRecord, ImportJob
 from records.test_import_preview import _csrf_client, _csv_file, _login
@@ -332,3 +333,55 @@ class ImportJobApiTests(TestCase):
             )
         ]
         self.assertEqual(live_titles, ["Pens"])
+
+    def _hide_amount(self) -> None:
+        bind_tenant(self.organization)
+        employee_role = Role.objects.get(organization=self.organization, key="employee")
+        FieldPermission.objects.filter(
+            organization=self.organization,
+            role=employee_role,
+            field_id=self.amount.id,
+        ).update(access=FieldPermission.Access.HIDDEN)
+        self.organization.policy_revision += 1
+        self.organization.save(update_fields=["policy_revision", "updated_at"])
+        cache.clear()
+
+    def test_commit_rejects_fields_hidden_after_mapping(self) -> None:
+        preview = self._upload("Title,Amount\nPaper,12.50\n")
+        self._hide_amount()
+        blocked = self._commit(preview["id"], key="import-hidden-1")
+        self.assertEqual(blocked.status_code, 400, blocked.content)
+        self.assertNotIn(str(self.amount.id), blocked.content.decode())
+        bind_tenant(self.organization)
+        self.assertEqual(
+            EntityRecord.objects.filter(entity=self.entity, deleted_at__isnull=True).count(),
+            0,
+        )
+
+    def test_queued_job_compensates_when_a_mapped_field_is_hidden(self) -> None:
+        preview = self._upload("Title,Amount\nPaper,12.50\n")
+        bind_tenant(self.organization)
+        queued = enqueue_import_commit(
+            organization=self.organization,
+            actor=self.employee,
+            membership=self.employee_membership,
+            preview_id=preview["id"],
+            idempotency_key="import-hidden-queued-1",
+            schema_version_id=self.schema_version.id,
+        )
+        self.assertEqual(queued["status"], "queued")
+        self._hide_amount()
+        failed = process_import_job(
+            organization_id=self.organization.id,
+            job_id=queued["id"],
+        )
+        self.assertIsNotNone(failed)
+        assert failed is not None
+        self.assertEqual(failed["status"], "failed")
+        self.assertFalse(failed["recordsCommitted"])
+        bind_tenant(self.organization)
+        self.assertEqual(
+            EntityRecord.objects.filter(entity=self.entity, deleted_at__isnull=True).count(),
+            0,
+        )
+        self.assertNotIn(str(self.amount.id), str(failed))
