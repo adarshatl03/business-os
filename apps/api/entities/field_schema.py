@@ -4,6 +4,7 @@ from typing import Any
 
 from django.core.exceptions import ValidationError
 
+from entities.attachment_fields import is_attachment_type, validate_attachment_field_definition
 from entities.choice_fields import (
     is_boolean_type,
     is_choice_family,
@@ -74,12 +75,11 @@ def validate_field_schema(field) -> dict[str, Any]:  # type: ignore[no-untyped-d
             read_only=field.read_only,
             unique=field.unique,
         )
-    if field_type == "attachment":
-        if configuration not in (None, "", {}):
-            raise ValidationError(
-                {"configuration": "Attachment configuration waits on the file service."}
-            )
-        if default_value is not None:
-            raise ValidationError({"default_value": "Attachment fields cannot have defaults."})
-        return {}
+    if is_attachment_type(field_type):
+        return validate_attachment_field_definition(
+            configuration=configuration,
+            default_value=default_value,
+            unique=field.unique,
+            searchable=field.searchable,
+        )
     raise ValidationError({"field_type": "Enter a supported field type."})

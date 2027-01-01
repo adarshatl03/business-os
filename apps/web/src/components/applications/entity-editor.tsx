@@ -47,6 +47,8 @@ const fieldSchema = z.object({
   targetEntityId: z.string(),
   prefix: z.string(),
   pad: z.string(),
+  attachmentKind: z.string(),
+  maxFiles: z.string(),
 });
 
 const editSchema = z.object({
@@ -95,6 +97,8 @@ export function EntityEditor({
       targetEntityId: "",
       prefix: "",
       pad: "4",
+      attachmentKind: "file",
+      maxFiles: "5",
     },
   });
   const editForm = useForm<z.infer<typeof editSchema>>({
@@ -408,17 +412,21 @@ export function EntityEditor({
             {...editForm.register("description")}
           />
           <Checkbox id="edit-field-required" label="Required" {...editForm.register("required")} />
-          <Checkbox id="edit-field-unique" label="Unique" {...editForm.register("unique")} />
+          {selected.fieldType === "attachment" ? null : (
+            <Checkbox id="edit-field-unique" label="Unique" {...editForm.register("unique")} />
+          )}
           <Checkbox
             id="edit-field-read-only"
             label="Read only"
             {...editForm.register("readOnly")}
           />
-          <Checkbox
-            id="edit-field-searchable"
-            label="Searchable"
-            {...editForm.register("searchable")}
-          />
+          {selected.fieldType === "attachment" ? null : (
+            <Checkbox
+              id="edit-field-searchable"
+              label="Searchable"
+              {...editForm.register("searchable")}
+            />
+          )}
           <Checkbox id="edit-field-indexed" label="Indexed" {...editForm.register("indexed")} />
           <Button type="submit">Save field</Button>
           {SYSTEM_TYPES.has(selected.fieldType) ? null : (
@@ -762,6 +770,10 @@ export function EntityEditor({
                 configuration.prefix = values.prefix;
                 configuration.pad = Number.parseInt(values.pad, 10);
               }
+              if (values.fieldType === "attachment") {
+                configuration.kind = values.attachmentKind || "file";
+                configuration.maxFiles = Number.parseInt(values.maxFiles, 10);
+              }
               const created = await createEntityField(organizationId, applicationId, entityId, {
                 expectedDraftRevision: draftRevision,
                 label: values.label,
@@ -777,6 +789,8 @@ export function EntityEditor({
                 targetEntityId: "",
                 prefix: "",
                 pad: "4",
+                attachmentKind: "file",
+                maxFiles: "5",
               });
               setSelectedType("text");
               await refresh();
@@ -826,6 +840,24 @@ export function EntityEditor({
                 {...fieldForm.register("prefix")}
               />
               <TextField id="new-field-pad" label="Number pad" {...fieldForm.register("pad")} />
+            </>
+          ) : null}
+          {selectedType === "attachment" ? (
+            <>
+              <Select
+                id="new-field-attachment-kind"
+                label="Attachment kind"
+                options={[
+                  { value: "file", label: "File" },
+                  { value: "image", label: "Image" },
+                ]}
+                {...fieldForm.register("attachmentKind")}
+              />
+              <TextField
+                id="new-field-max-files"
+                label="Max files"
+                {...fieldForm.register("maxFiles")}
+              />
             </>
           ) : null}
           <Button type="submit">Add field</Button>

@@ -64,10 +64,16 @@ test("builder can configure entity storage fields without form layout", async ({
   await page.getByLabel("Field type").selectOption("currency");
   await page.getByRole("button", { name: "Add field" }).click();
   await expect(page.getByRole("button", { name: "Amount", exact: true })).toBeVisible();
+  await page.getByLabel("New field label").fill("Photos");
+  await page.getByLabel("Field type").selectOption("attachment");
+  await page.getByLabel("Attachment kind").selectOption("image");
+  await page.getByLabel("Max files").fill("3");
+  await page.getByRole("button", { name: "Add field" }).click();
+  await expect(page.getByRole("button", { name: "Photos", exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Title", exact: true }).click();
   await page.getByLabel("Field label", { exact: true }).fill("Request title");
-  await page.getByRole("button", { name: "Save field" }).click();
+  await page.getByRole("button", { name: "Save field", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Field updated.");
   await expect(page.getByRole("button", { name: "Request title", exact: true })).toBeVisible();
 

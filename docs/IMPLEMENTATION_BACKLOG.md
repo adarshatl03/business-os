@@ -258,7 +258,7 @@ E01 → E02 → E03/E04 → E05/E06/E07 → minimal E08/E09/E10/E11/E12 → E13/
 - [ ] **E09-06** — Implement dropdown, radio, checkbox group, multi-select and boolean/toggle fields with stable option IDs.
 - [ ] **E09-07** — Implement user/record lookup definitions and allowed target entity constraints.
 - [ ] **E09-08** — Implement server-controlled system fields: IDs, created/updated dates, actors, auto-number and workflow status.
-- [ ] **E09-09** — Define attachment/image metadata and allowed types/limits; integrate file service E17.
+- [x] **E09-09** — Define attachment/image metadata and allowed types/limits; integrate file service E17.
 - [ ] **E09-10** — Implement field defaults and type-specific option schemas; reject incompatible configurations.
 - [ ] **E09-11** — Build simple entity list/editor and field add/edit/reorder UI; distinguish entity storage metadata from form layout.
 - [ ] **E09-12** — Implement deprecation/archive flags, alias policy and historical option display without data destruction.

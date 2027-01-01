@@ -223,7 +223,7 @@ Keys are immutable field UUIDs. Unknown keys are rejected on write by `records.v
 | Choice / radio | Option UUID string | Label is display-only. IDs stay stable after rename or archive. Stored record values keep historical option UUIDs; new writes require active option IDs |
 | Multi-select | Array of unique option UUID strings | Empty array is distinct from missing/null |
 | User lookup / record lookup | Not stored as authority in JSONB | Canonical association in `record_links`; API assembles authorized IDs. Draft metadata stores user lookups with empty configuration and record lookups with `targetEntityId` for an active same-application entity. |
-| Attachment | Not stored as authority in JSONB | `record_attachments` |
+| Attachment | Not stored as authority in JSONB | `record_attachments`. Field metadata stores `kind` `file`/`image`, `allowedTypes` from the file-service PDF/PNG/JPEG set, `maxFiles` 1–20 and `maxFileBytes` up to `MAX_UPLOAD_BYTES`. Defaults, unique and searchable are rejected. |
 | Auto-number | Canonical string in JSONB plus sequence/unique rows | Server assigned; client input rejected. Metadata requires read-only unique fields with optional `prefix` and `pad`. |
 | Workflow status and audit metadata | Relational / derived | Direct PATCH rejected. Metadata types `record_id`, `created_at`, `updated_at`, `created_by`, `updated_by` and `workflow_status` are read-only and reject client defaults. |
 

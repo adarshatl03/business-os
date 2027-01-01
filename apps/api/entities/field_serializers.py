@@ -35,9 +35,7 @@ class EntityFieldSerializer(serializers.Serializer):
 class EntityFieldCreateSerializer(serializers.Serializer):
     expectedDraftRevision = serializers.IntegerField(min_value=1)
     label = serializers.CharField(max_length=120)
-    fieldType = serializers.ChoiceField(
-        choices=[item for item in FIELD_TYPES if item != "attachment"]
-    )
+    fieldType = serializers.ChoiceField(choices=FIELD_TYPES)
     alias = serializers.SlugField(max_length=63, required=False, allow_blank=False)
     description = serializers.CharField(required=False, allow_blank=True, default="")
     required = serializers.BooleanField(required=False, default=False)

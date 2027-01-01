@@ -312,7 +312,26 @@ class EntityFieldApiTests(TestCase):
             },
             format="json",
         )
-        self.assertEqual(attachment.status_code, 400, attachment.content)
+        self.assertEqual(attachment.status_code, 201, attachment.content)
+        configuration = attachment.json()["field"]["configuration"]
+        self.assertEqual(configuration["kind"], "file")
+        self.assertEqual(
+            configuration["allowedTypes"],
+            ["application/pdf", "image/png", "image/jpeg"],
+        )
+        self.assertEqual(configuration["maxFiles"], 5)
+        self.draft_revision = attachment.json()["draftRevision"]
+        invalid_attachment = self.builder_client.post(
+            self._fields_url(),
+            {
+                "expectedDraftRevision": self.draft_revision,
+                "label": "Bad file",
+                "fieldType": "attachment",
+                "configuration": {"kind": "image", "allowedTypes": ["application/pdf"]},
+            },
+            format="json",
+        )
+        self.assertEqual(invalid_attachment.status_code, 400, invalid_attachment.content)
 
     def test_duplicate_alias_stale_revision_and_authz_are_rejected(self) -> None:
         created = self.builder_client.post(

@@ -1385,7 +1385,7 @@
         "type": "object"
       },
       "FieldTypeEnum": {
-        "description": "* `text` - text\n* `multiline` - multiline\n* `email` - email\n* `url` - url\n* `phone` - phone\n* `integer` - integer\n* `decimal` - decimal\n* `currency` - currency\n* `percentage` - percentage\n* `date` - date\n* `time` - time\n* `datetime` - datetime\n* `dropdown` - dropdown\n* `radio` - radio\n* `checkbox_group` - checkbox_group\n* `multi_select` - multi_select\n* `boolean` - boolean\n* `user` - user\n* `lookup` - lookup\n* `record_id` - record_id\n* `created_at` - created_at\n* `updated_at` - updated_at\n* `created_by` - created_by\n* `updated_by` - updated_by\n* `auto_number` - auto_number\n* `workflow_status` - workflow_status",
+        "description": "* `text` - text\n* `multiline` - multiline\n* `email` - email\n* `url` - url\n* `phone` - phone\n* `integer` - integer\n* `decimal` - decimal\n* `currency` - currency\n* `percentage` - percentage\n* `date` - date\n* `time` - time\n* `datetime` - datetime\n* `dropdown` - dropdown\n* `radio` - radio\n* `checkbox_group` - checkbox_group\n* `multi_select` - multi_select\n* `boolean` - boolean\n* `user` - user\n* `lookup` - lookup\n* `attachment` - attachment\n* `record_id` - record_id\n* `created_at` - created_at\n* `updated_at` - updated_at\n* `created_by` - created_by\n* `updated_by` - updated_by\n* `auto_number` - auto_number\n* `workflow_status` - workflow_status",
         "enum": [
           "text",
           "multiline",
@@ -1406,6 +1406,7 @@
           "boolean",
           "user",
           "lookup",
+          "attachment",
           "record_id",
           "created_at",
           "updated_at",

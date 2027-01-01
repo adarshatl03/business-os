@@ -62,7 +62,7 @@ class FieldSchemaTests(TestCase):
                     default_value=default_value,
                 )
 
-    def test_attachment_fields_reject_defaults_until_file_service_exists(self) -> None:
+    def test_attachment_fields_normalize_limits_and_reject_defaults(self) -> None:
         field = EntityField.objects.create(
             organization=self.organization,
             entity=self.entity,
@@ -71,13 +71,29 @@ class FieldSchemaTests(TestCase):
             field_type=EntityField.FieldType.ATTACHMENT,
         )
         field.refresh_from_db()
-        self.assertEqual(field.configuration, {})
+        self.assertEqual(field.configuration["kind"], "file")
+        self.assertEqual(
+            field.configuration["allowedTypes"],
+            ["application/pdf", "image/png", "image/jpeg"],
+        )
+        self.assertEqual(field.configuration["maxFiles"], 5)
+        image = EntityField.objects.create(
+            organization=self.organization,
+            entity=self.entity,
+            alias="photos",
+            label="Photos",
+            field_type=EntityField.FieldType.ATTACHMENT,
+            configuration={"kind": "image", "maxFiles": 3},
+        )
+        image.refresh_from_db()
+        self.assertEqual(image.configuration["allowedTypes"], ["image/png", "image/jpeg"])
+        self.assertEqual(image.configuration["maxFiles"], 3)
         with self.assertRaises(ValidationError):
             EntityField.objects.create(
                 organization=self.organization,
                 entity=self.entity,
-                alias="photos",
-                label="Photos",
+                alias="receipts",
+                label="Receipts",
                 field_type=EntityField.FieldType.ATTACHMENT,
                 default_value=["file-1"],
             )
@@ -88,5 +104,5 @@ class FieldSchemaTests(TestCase):
                 alias="scans",
                 label="Scans",
                 field_type=EntityField.FieldType.ATTACHMENT,
-                configuration={"maxFiles": 3},
+                configuration={"allowedTypes": ["application/x-msdownload"]},
             )

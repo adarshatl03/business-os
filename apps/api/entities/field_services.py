@@ -198,8 +198,6 @@ def create_entity_field(
     configuration=None,
 ) -> tuple[Application, Entity, EntityField]:
     require_organization_action(organization, "applications")
-    if field_type == "attachment":
-        raise ValidationError({"field_type": "Attachment fields wait on the file service."})
     if field_type not in FIELD_TYPES:
         raise ValidationError({"field_type": "Enter a supported field type."})
     resolved_alias = normalize_slug(alias) if alias else _alias_from_label(label)

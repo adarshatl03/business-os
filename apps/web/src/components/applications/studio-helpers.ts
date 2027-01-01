@@ -36,6 +36,7 @@ export const FIELD_TYPES = [
   { value: "boolean", label: "Boolean" },
   { value: "user", label: "User" },
   { value: "lookup", label: "Lookup" },
+  { value: "attachment", label: "Attachment" },
   { value: "record_id", label: "Record ID" },
   { value: "created_at", label: "Created at" },
   { value: "updated_at", label: "Updated at" },

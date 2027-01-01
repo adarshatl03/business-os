@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import type { EntityField } from "@/lib/application-api";
+
 import { EntityEditor } from "./entity-editor";
 
 const field = {
@@ -342,5 +344,181 @@ describe("EntityEditor", () => {
     expect(screen.getByRole("button", { name: "Archive Title" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Add field rule" }));
     expect(screen.getByLabelText("Clause 1 field")).toBeVisible();
+  });
+
+  it("lets builders add attachment fields with kind and max files", async () => {
+    const listed: EntityField[] = [field];
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/switch") && init?.method === "POST") {
+        return {
+          ok: true,
+          json: async () => ({ organization: {}, membership: {}, requestId: "web" }),
+        };
+      }
+      if (url.endsWith("/api/v1/auth/csrf")) {
+        return { ok: true, json: async () => ({ csrfToken: "csrf", requestId: "web" }) };
+      }
+      if (url.endsWith("/entities/entity-1") && (!init || init.method === undefined)) {
+        return {
+          ok: true,
+          json: async () => ({
+            applicationId: "app-1",
+            draftRevision: 3,
+            entity: {
+              id: "entity-1",
+              organizationId: "org-1",
+              applicationId: "app-1",
+              name: "Purchase request",
+              alias: "purchase-request",
+              status: "active",
+              draftRevision: 1,
+              activeVersionId: null,
+            },
+            requestId: "web",
+          }),
+        };
+      }
+      if (url.endsWith("/entities") && (!init || init.method === undefined)) {
+        return {
+          ok: true,
+          json: async () => ({
+            applicationId: "app-1",
+            draftRevision: 3,
+            entities: [
+              {
+                id: "entity-1",
+                organizationId: "org-1",
+                applicationId: "app-1",
+                name: "Purchase request",
+                alias: "purchase-request",
+                status: "active",
+                draftRevision: 1,
+                activeVersionId: null,
+              },
+            ],
+            requestId: "web",
+          }),
+        };
+      }
+      if (url.endsWith("/fields") && init?.method === "POST") {
+        const body = JSON.parse(String(init.body)) as {
+          fieldType: string;
+          configuration: { kind: string; maxFiles: number };
+        };
+        listed.push({
+          ...field,
+          id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+          alias: "photos",
+          label: "Photos",
+          fieldType: "attachment",
+          configuration: {
+            kind: body.configuration.kind,
+            allowedTypes: ["image/png", "image/jpeg"],
+            maxFiles: body.configuration.maxFiles,
+            maxFileBytes: 10485760,
+          },
+          sortOrder: 1,
+        });
+        return {
+          ok: true,
+          json: async () => ({
+            applicationId: "app-1",
+            entityId: "entity-1",
+            draftRevision: 4,
+            entityDraftRevision: 3,
+            field: listed[1],
+            requestId: "web",
+          }),
+        };
+      }
+      if (url.endsWith("/fields") && (!init || init.method === undefined)) {
+        return {
+          ok: true,
+          json: async () => ({
+            applicationId: "app-1",
+            entityId: "entity-1",
+            draftRevision: listed.length > 1 ? 4 : 3,
+            entityDraftRevision: 2,
+            fields: listed,
+            archivedFields: [],
+            requestId: "web",
+          }),
+        };
+      }
+      if (url.endsWith("/forms") && (!init || init.method === undefined)) {
+        return {
+          ok: true,
+          json: async () => ({
+            applicationId: "app-1",
+            entityId: "entity-1",
+            draftRevision: 3,
+            entityDraftRevision: 2,
+            forms: [],
+            requestId: "web",
+          }),
+        };
+      }
+      if (url.endsWith("/form-selection") && (!init || init.method === undefined)) {
+        return {
+          ok: true,
+          json: async () => ({
+            applicationId: "app-1",
+            entityId: "entity-1",
+            draftRevision: 3,
+            entityDraftRevision: 2,
+            selection: {
+              formatVersion: 1,
+              actions: { create: null, edit: null, view: null },
+              views: [],
+            },
+            requestId: "web",
+          }),
+        };
+      }
+      if (url.includes("/dependencies") && (!init || init.method === undefined)) {
+        return {
+          ok: true,
+          json: async () => ({
+            applicationId: "app-1",
+            entityId: "entity-1",
+            fieldId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+            referenced: false,
+            canArchive: true,
+            rules: [],
+            permissions: [{ id: "perm-1", roleKey: "employee", access: "write" }],
+            lookupLinks: [],
+            savedFilters: [],
+            forms: [],
+            views: [],
+            workflows: [],
+            templates: [],
+            requestId: "web",
+          }),
+        };
+      }
+      return { ok: false, status: 500, json: async () => null };
+    });
+    vi.stubGlobal("fetch", fetchImpl);
+
+    render(<EntityEditor organizationId="org-1" applicationId="app-1" entityId="entity-1" />);
+    await screen.findByRole("heading", { name: "Add stored field" });
+    await userEvent.type(screen.getByLabelText("New field label"), "Photos");
+    await userEvent.selectOptions(screen.getByLabelText("Field type"), "attachment");
+    expect(screen.getByLabelText("Attachment kind")).toBeVisible();
+    await userEvent.selectOptions(screen.getByLabelText("Attachment kind"), "image");
+    await userEvent.clear(screen.getByLabelText("Max files"));
+    await userEvent.type(screen.getByLabelText("Max files"), "3");
+    await userEvent.click(screen.getByRole("button", { name: "Add field" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Field added.");
+    const createCall = fetchImpl.mock.calls.find(
+      ([input, init]) => String(input).endsWith("/fields") && init?.method === "POST",
+    );
+    expect(createCall).toBeDefined();
+    expect(JSON.parse(String(createCall?.[1]?.body))).toMatchObject({
+      fieldType: "attachment",
+      label: "Photos",
+      configuration: { kind: "image", maxFiles: 3 },
+    });
   });
 });
