@@ -1,9 +1,10 @@
 from uuid import UUID
 
 from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 
 from files.cleanup import cleanup_organization_files
-from tenancy.models import Organization
+from tenancy.worker import load_worker_organization, worker_organization_ids
 
 
 class Command(BaseCommand):
@@ -19,15 +20,19 @@ class Command(BaseCommand):
                 organization_id = UUID(str(raw_id))
             except ValueError as exc:
                 raise CommandError("organization-id must be a UUID.") from exc
-            organizations = Organization.objects.filter(pk=organization_id)
-            if not organizations.exists():
-                raise CommandError("Organization not found.")
+            organization_ids = [organization_id]
         else:
-            organizations = Organization.objects.all()
+            organization_ids = worker_organization_ids()
         deleted_files = 0
         deleted_objects = 0
-        for organization in organizations:
-            result = cleanup_organization_files(organization=organization)
+        for organization_id in organization_ids:
+            organization = load_worker_organization(organization_id)
+            if organization is None:
+                if raw_id:
+                    raise CommandError("Organization not found.")
+                continue
+            with transaction.atomic():
+                result = cleanup_organization_files(organization=organization)
             deleted_files += result.deleted_files
             deleted_objects += result.deleted_objects
         self.stdout.write(

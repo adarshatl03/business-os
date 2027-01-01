@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import connection, transaction
 from django.utils import timezone
 from rest_framework.exceptions import APIException, PermissionDenied
 
@@ -572,19 +572,29 @@ def process_import_job(
                 return None if job is None else _job_payload(job)
 
 
+def _queued_import_organization_ids() -> list[UUID]:
+    if connection.vendor != "postgresql":
+        return []
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT organization_id FROM records_queued_import_job_organizations()")
+        organization_ids: list[UUID] = []
+        for row in cursor.fetchall():
+            value = row[0]
+            organization_ids.append(value if isinstance(value, UUID) else UUID(str(value)))
+        return organization_ids
+
+
 def process_queued_import_jobs(*, organization: Organization | None = None) -> int:
-    organizations = (
-        Organization.objects.filter(pk=organization.id)
-        if organization is not None
-        else Organization.objects.all()
+    organization_ids = (
+        [organization.id] if organization is not None else _queued_import_organization_ids()
     )
     processed = 0
-    for org in organizations:
+    for organization_id in organization_ids:
         with transaction.atomic():
-            bind_tenant(org)
+            bind_tenant(organization_id)
             job_ids = list(
                 ImportJob.objects.filter(
-                    organization=org,
+                    organization_id=organization_id,
                     status__in=[
                         ImportJob.Status.QUEUED,
                         ImportJob.Status.RUNNING,
@@ -594,6 +604,6 @@ def process_queued_import_jobs(*, organization: Organization | None = None) -> i
                 ).values_list("id", flat=True)
             )
         for job_id in job_ids:
-            process_import_job(organization_id=org.id, job_id=job_id)
+            process_import_job(organization_id=organization_id, job_id=job_id)
             processed += 1
     return processed

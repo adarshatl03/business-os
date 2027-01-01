@@ -224,6 +224,22 @@ def _grant_with_cursor(cursor, dbname: str) -> None:  # type: ignore[no-untyped-
         cursor.execute(
             "GRANT EXECUTE ON FUNCTION records_sync_field_query_indexes(uuid) TO businessos_app"
         )
+    cursor.execute(
+        "SELECT to_regprocedure(%s)",
+        ["records_queued_import_job_organizations()"],
+    )
+    if cursor.fetchone()[0] is not None:
+        cursor.execute(
+            "GRANT EXECUTE ON FUNCTION records_queued_import_job_organizations() TO businessos_app"
+        )
+    cursor.execute(
+        "SELECT to_regprocedure(%s)",
+        ["tenancy_worker_organization_ids()"],
+    )
+    if cursor.fetchone()[0] is not None:
+        cursor.execute(
+            "GRANT EXECUTE ON FUNCTION tenancy_worker_organization_ids() TO businessos_app"
+        )
 
 
 def grant_runtime_on_current_database() -> None:

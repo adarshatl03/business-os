@@ -66,7 +66,7 @@ These do not block current synthetic engineering, but they block Gate A and late
 
 These remain engineering or later-epic work:
 
-- Remaining E06-12 record-join and record/file export isolation tests, because those features are not implemented yet. Current tenant metadata export isolation tests exist.
+- Remaining E06 staged tenant purge after export and deletion request. Two-tenant record, file and export isolation tests exist.
 - Remaining bulk and workflow field-mask paths after E07 API, query and import masks
 - Metadata runtime, workflows, files and notifications
 - Local quality-gate failures after `check.sh` / `e2e.sh` regressions
