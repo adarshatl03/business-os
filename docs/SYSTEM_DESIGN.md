@@ -124,7 +124,7 @@ HTTP controllers deserialize input, resolve authenticated tenant context, call a
 | Queries | Typed AST compiler, sort/search/page | `execute authorized query` | Records, Policy, Metadata |
 | Rules | AST validation/evaluation and form rules | `validate AST`, `evaluate` (pure) | Metadata schema contract |
 | Workflows | Definitions, pinned instances, tasks, transition history | `transition` (canonical), `complete/reassign task` | Records, Rules, Policy, Audit, Jobs/outbox |
-| Files | Object lifecycle, scan state, attachment references | `allocate/finalize/download`, `attach/unlink` | Policy, Records. Metadata tables `files_storedfile` and `files_recordattachment` exist with tenant, uploader, classification, size, checksum, status, scan status and retention. Upload initiation allocates a pending row and a private PUT URL. Finalize verifies object existence, size and bytes, then quarantines and scans. Attachment fields declare kind, allowed types and size/count limits against the same file-service types and `MAX_UPLOAD_BYTES`. Download and attachment HTTP remain later E17 work. |
+| Files | Object lifecycle, scan state, attachment references | `allocate/finalize/download`, `attach/unlink` | Policy, Records. Metadata tables `files_storedfile` and `files_recordattachment` exist with tenant, uploader, classification, size, checksum, status, scan status and retention. Upload initiation allocates a pending row and a private PUT URL. Finalize verifies object existence, size and bytes, then quarantines and scans. Attachment fields declare kind, allowed types and size/count limits against the same file-service types and `MAX_UPLOAD_BYTES`. Authorized record attachment list/link/unlink HTTP exists. Authorized metadata and short-lived signed download URLs exist on the object-storage origin with allowlisted content types and `attachment` disposition. Issued URLs remain valid until the 60-second default expiry. `cleanup_files` deletes expired unattached files and orphan objects, then quota counts only non-deleted rows. |
 | Jobs/outbox | Durable events, leases, attempts | `append event`, `lease`, `record attempt` | explicit tenant context |
 | Notifications | In-app/email templates and delivery | `enqueue notification`, `deliver` | Jobs/outbox, Policy |
 | Import/export | Job staging, validation, results | `preview/commit import`, `export` | Records, Queries, Files, Policy |
@@ -480,7 +480,7 @@ Trace: E03-14. This review maps design coverage only. All 50 gaps remain **Open*
 | G10 | Field masks on read/write/query/export | Filter/export leakage tests fail closed |
 | G11 | App-local same-tenant `record_links` | T13 foreign lookup rejected by API and DB |
 | G12 | Transactional `record_unique_values` | T05 concurrent duplicate: one success |
-| G13 | Private objects, scan-ready only, short-lived authorized download | T03 foreign or unscanned download denied |
+| G13 | Private objects, scan-ready only, short-lived authorized download | T03 foreign or unscanned download denied; T26 oversize rejected; X16 forged ID, scan failure, expired URL and cleanup |
 | G14 | Request IDs; redact secrets and restricted fields | X25 logs contain no synthetic secrets |
 | G15 | Append-only revisions and audit | History shows authorized changes only |
 | G16 | Restore runbook in DEPLOYMENT | T22 restore reconciles integrity and RPO/RTO |

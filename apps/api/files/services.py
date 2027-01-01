@@ -71,6 +71,8 @@ def initiate_upload(
             size_bytes=size_bytes,
             status=StoredFile.Status.PENDING,
             scan_status=StoredFile.ScanStatus.PENDING,
+            retain_until=timezone.now()
+            + timedelta(seconds=int(settings.PENDING_UPLOAD_TTL_SECONDS)),
         )
         append_audit_event(
             organization=organization,
@@ -108,7 +110,10 @@ def upload_expires_at():
 def _reject_file(stored: StoredFile, *, checksum: str, reason: str) -> None:
     stored.status = StoredFile.Status.REJECTED
     stored.checksum = checksum
-    stored.save(update_fields=["status", "checksum", "updated_at"])
+    stored.retain_until = timezone.now() + timedelta(
+        seconds=int(settings.REJECTED_FILE_RETENTION_SECONDS)
+    )
+    stored.save(update_fields=["status", "checksum", "retain_until", "updated_at"])
     append_audit_event(
         organization=stored.organization,
         actor=stored.uploaded_by,
@@ -258,7 +263,15 @@ def quarantine_and_scan(stored: StoredFile, *, actor: User) -> StoredFile:
             locked.scan_status = StoredFile.ScanStatus.FAILED
             locked.status = StoredFile.Status.QUARANTINED
             event = "file.scan.failed"
-        locked.save(update_fields=["status", "scan_status", "updated_at"])
+        if locked.status == StoredFile.Status.READY:
+            locked.retain_until = timezone.now() + timedelta(
+                seconds=int(settings.UNATTACHED_FILE_RETENTION_SECONDS)
+            )
+        elif locked.status == StoredFile.Status.REJECTED:
+            locked.retain_until = timezone.now() + timedelta(
+                seconds=int(settings.REJECTED_FILE_RETENTION_SECONDS)
+            )
+        locked.save(update_fields=["status", "scan_status", "retain_until", "updated_at"])
         append_audit_event(
             organization=locked.organization,
             actor=actor,

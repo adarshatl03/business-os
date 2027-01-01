@@ -1417,6 +1417,81 @@
         ],
         "type": "string"
       },
+      "FileDownloadResponse": {
+        "properties": {
+          "downloadOrigin": {
+            "format": "uri",
+            "type": "string"
+          },
+          "downloadUrl": {
+            "format": "uri",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "downloadOrigin",
+          "downloadUrl",
+          "expiresAt",
+          "fileId",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "FileMetadataResponse": {
+        "properties": {
+          "checksum": {
+            "type": "string"
+          },
+          "classification": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "scanStatus": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "checksum",
+          "classification",
+          "contentType",
+          "fileId",
+          "filename",
+          "requestId",
+          "scanStatus",
+          "sizeBytes",
+          "status"
+        ],
+        "type": "object"
+      },
       "FileUploadFinalizeResponse": {
         "properties": {
           "checksum": {
@@ -3273,6 +3348,137 @@
           "unavailable"
         ],
         "type": "string"
+      },
+      "RecordAttachment": {
+        "properties": {
+          "contentType": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fieldId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "recordId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "contentType",
+          "createdAt",
+          "fieldId",
+          "fileId",
+          "filename",
+          "id",
+          "recordId",
+          "sizeBytes"
+        ],
+        "type": "object"
+      },
+      "RecordAttachmentLink": {
+        "properties": {
+          "expectedRecordVersion": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "fieldId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fieldId",
+          "fileId"
+        ],
+        "type": "object"
+      },
+      "RecordAttachmentLinkResponse": {
+        "properties": {
+          "attachment": {
+            "$ref": "#/components/schemas/RecordAttachment"
+          },
+          "recordVersion": {
+            "type": "integer"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "attachment",
+          "recordVersion",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "RecordAttachmentList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecordAttachment"
+            },
+            "type": "array"
+          },
+          "recordId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "recordVersion": {
+            "type": "integer"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "recordId",
+          "recordVersion",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "RecordAttachmentUnlinkResponse": {
+        "properties": {
+          "recordId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "recordVersion": {
+            "type": "integer"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "recordId",
+          "recordVersion",
+          "requestId"
+        ],
+        "type": "object"
       },
       "RecordCreate": {
         "properties": {
@@ -9205,6 +9411,96 @@
         ]
       }
     },
+    "/api/v1/organizations/{organization_id}/files/{file_id}": {
+      "get": {
+        "operationId": "organizations_files_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileMetadataResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/files/{file_id}/download": {
+      "post": {
+        "operationId": "organizations_files_download_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileDownloadResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
     "/api/v1/organizations/{organization_id}/files/{file_id}/finalize": {
       "post": {
         "operationId": "organizations_files_finalize_create",
@@ -9900,6 +10196,168 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RecordResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/records/{record_id}/attachments": {
+      "get": {
+        "operationId": "organizations_records_attachments_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordAttachmentList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      },
+      "post": {
+        "operationId": "organizations_records_attachments_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordAttachmentLink"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordAttachmentLink"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordAttachmentLink"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordAttachmentLinkResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/records/{record_id}/attachments/{attachment_id}": {
+      "delete": {
+        "operationId": "organizations_records_attachments_destroy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attachment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordAttachmentUnlinkResponse"
                 }
               }
             },

@@ -221,6 +221,38 @@ class FileMetadataTests(TestCase):
                 created_by=self.owner,
             )
 
+    def test_deleted_record_cannot_receive_attachment(self) -> None:
+        stored = self._ready_file()
+        self.record.deleted_at = timezone.now()
+        self.record.save(update_fields=["deleted_at", "updated_at"])
+        with self.assertRaises(ValidationError):
+            RecordAttachment.objects.create(
+                organization=self.organization,
+                record=self.record,
+                field=self.attachment_field,
+                file=stored,
+                created_by=self.owner,
+            )
+
+    def test_image_field_rejects_pdf_file(self) -> None:
+        image_field = EntityField.objects.create(
+            organization=self.organization,
+            entity=self.entity,
+            alias="photos",
+            label="Photos",
+            field_type=EntityField.FieldType.ATTACHMENT,
+            configuration={"kind": "image"},
+        )
+        stored = self._ready_file()
+        with self.assertRaises(ValidationError):
+            RecordAttachment.objects.create(
+                organization=self.organization,
+                record=self.record,
+                field=image_field,
+                file=stored,
+                created_by=self.owner,
+            )
+
 
 class FileTenantIsolationTests(TransactionTestCase):
     def setUp(self) -> None:

@@ -6,6 +6,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 
+from entities.attachment_fields import normalize_attachment_configuration
 from entities.models import EntityField
 from records.models import EntityRecord
 from tenancy.models import Organization
@@ -214,8 +215,19 @@ class RecordAttachment(models.Model):
             raise ValidationError({"field": "Field must belong to the record entity."})
         if self.field_id and self.field.field_type != EntityField.FieldType.ATTACHMENT:
             raise ValidationError({"field": "Attachments require an attachment field."})
+        if self.record_id and self.record.deleted_at is not None:
+            raise ValidationError({"record": "Deleted records cannot receive attachments."})
         if self.file_id and self.file.status != StoredFile.Status.READY:
             raise ValidationError({"file": "Only ready files can be attached."})
+        attachment_field = (
+            self.field_id and self.field.field_type == EntityField.FieldType.ATTACHMENT
+        )
+        if attachment_field and self.file_id:
+            configuration = normalize_attachment_configuration(self.field.configuration)
+            if self.file.content_type not in configuration["allowedTypes"]:
+                raise ValidationError({"file": "This file type is not allowed for the field."})
+            if self.file.size_bytes > configuration["maxFileBytes"]:
+                raise ValidationError({"file": "This file exceeds the field size limit."})
 
     def save(self, *args, **kwargs) -> None:  # type: ignore[no-untyped-def]
         self.full_clean()

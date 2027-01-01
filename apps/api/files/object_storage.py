@@ -85,6 +85,32 @@ def head_object(object_key: str) -> dict[str, Any] | None:
         raise
 
 
+def delete_object(object_key: str) -> None:
+    config = require_object_storage_settings()
+    s3_client().delete_object(Bucket=config["bucket"], Key=object_key)
+
+
+def list_object_keys(*, prefix: str) -> list[str]:
+    config = require_object_storage_settings()
+    keys: list[str] = []
+    token: str | None = None
+    while True:
+        kwargs: dict[str, Any] = {"Bucket": config["bucket"], "Prefix": prefix}
+        if token:
+            kwargs["ContinuationToken"] = token
+        page = s3_client().list_objects_v2(**kwargs)
+        for item in page.get("Contents") or []:
+            key = str(item.get("Key") or "")
+            if key:
+                keys.append(key)
+        if not page.get("IsTruncated"):
+            break
+        token = str(page.get("NextContinuationToken") or "")
+        if not token:
+            break
+    return keys
+
+
 def read_object_bytes(object_key: str, *, max_bytes: int) -> bytes:
     config = require_object_storage_settings()
     body = s3_client().get_object(Bucket=config["bucket"], Key=object_key)["Body"]
